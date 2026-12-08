@@ -59,14 +59,13 @@ body.ecxRoomMode { overflow: hidden; }
 .livePage.ecxRoom {
   position: fixed; inset: 0; z-index: 55;
   display: grid;
-  grid-template-columns: 15% minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 48px minmax(120px, 1fr) minmax(120px, 1fr) auto;
   grid-template-areas:
-    "rail top"
-    "rail board"
-    "rail stage"
-    "rail status"
-    "rail bottom";
+    "top"
+    "stage"
+    "board"
+    "bottom";
   background: #081929; color: #fff;
   border: 0; border-radius: 0; padding: 0; gap: 0; overflow: hidden;
 }
@@ -202,7 +201,8 @@ body.ecxRoomMode .ecxRecBadge { display: inline-flex; }
 @media (max-width: 760px) and (orientation: portrait) {
   .livePage.ecxRoom {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "top" "board" "stage" "status" "bottom";
+    grid-template-rows: 48px minmax(120px, 1fr) minmax(120px, 1fr) auto;
+    grid-template-areas: "top" "stage" "board" "bottom";
   }
   .livePage.ecxRoom .livePeople {
     position: fixed; top: 0; bottom: 0; inset-inline-start: 0; width: 78vw;
@@ -387,6 +387,399 @@ body.ecxRailCollapsed .ecxRailToggle { margin-inline-start: 0; }
 .ecxBoardGrip span { display: block; width: 40px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.45); }
 .livePage.ecxRoom .boardBox { bottom: 66px; height: 42%; max-height: 46%; min-height: 170px; overflow: hidden; }
 .livePage.ecxRoom .boardBox .boardCanvas { max-height: calc(100% - 96px); }
+
+/*ECX-RESKIN-1980*/
+/* ---- palette, so the room reads like the reference ---- */
+.livePage.ecxRoom { background: #303a4c; }
+.livePage.ecxRoom .liveHeader { background: #080f1e; }
+.livePage.ecxRoom .controls { background: #080e1d; }
+.livePage.ecxRoom .livePeople { background: #313b4d; border-inline-start-color: #49556a; }
+.livePage.ecxRoom .stageWrap { background: #303a4c; }
+.livePage.ecxRoom > .ecxLk { background: #313b4d; }
+body.ecxRoomMode #ecxBoardBar { background: #313b4d; }
+.livePage.ecxRoom .personChip { background: #49556a; border-color: #49556a; color: #fff; }
+.livePage.ecxRoom .personChip.me { background: #1ca1f1; border-color: #1ca1f1; }
+.livePage.ecxRoom .personChip .ecxPchipAv { background: #e085b6 !important; color: #2b1620; }
+
+/* ---- one-row top bar: name centred, exit at the end, menu at the start ---- */
+.livePage.ecxRoom .liveHeader {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  gap: 8px; padding: 4px 8px; min-height: 46px;
+}
+.livePage.ecxRoom .liveHeader > div:first-child {
+  order: 2; justify-content: center; text-align: center;
+  flex-wrap: nowrap; overflow: hidden; min-width: 0;
+}
+.livePage.ecxRoom .liveHeader > div:first-child .liveDot,
+.livePage.ecxRoom .liveHeader > div:first-child small,
+.livePage.ecxRoom .liveHeader > div:first-child .liveClock { display: none; }
+.livePage.ecxRoom .liveHeader b { font-size: 14.5px; font-weight: 700; color: #fff; }
+.livePage.ecxRoom .liveHeader .headerBtns { order: 1; justify-content: flex-start; flex-wrap: nowrap; gap: 6px; }
+.livePage.ecxRoom .liveHeader .headerBtns > button:not(.ecxExitBtn) { display: none; }
+.livePage.ecxRoom .liveHeader .ecxExitBtn {
+  order: 3; width: 38px; height: 38px; min-width: 38px; border-radius: 10px;
+  background: #e5484d; color: #fff; font-size: 16px;
+}
+.livePage.ecxRoom .ecxMenuBtn { order: 0; width: 38px; height: 38px; border-radius: 10px; background: #1b2436; }
+
+/* ---- flat dock: five icon-only slots, red when off ---- */
+.livePage.ecxRoom .controls {
+  max-width: 100%; width: 100%; margin: 0; border-radius: 0;
+  min-height: 58px; padding: 4px 8px; gap: 2px;
+  display: flex; align-items: center; justify-content: space-around;
+  box-shadow: 0 -1px 0 rgba(255,255,255,.06) inset;
+}
+.livePage.ecxRoom .controls button.control,
+.livePage.ecxRoom .controls .ecxChatFab {
+  width: 48px; height: 48px; border-radius: 0; background: transparent;
+  color: #cfd8e6; box-shadow: none;
+}
+.livePage.ecxRoom .controls button.control svg { width: 22px; height: 22px; }
+.livePage.ecxRoom .controls button.control small { display: none; }
+.livePage.ecxRoom .controls button.control.off { background: #e5484d; color: #fff; border-radius: 12px; }
+.livePage.ecxRoom .controls button.control.active { background: #1ca1f1; color: #fff; border-radius: 12px; }
+.livePage.ecxRoom .controls button.control.rec { background: #e5484d; color: #fff; border-radius: 12px; }
+.livePage.ecxRoom .controls .ecxMenuBtn { background: transparent; color: #cfd8e6; }
+
+/* the dock keeps five slots: everything else lives in the ... sheet */
+.livePage.ecxRoom .controls button.control.ecxInMenu { display: none !important; }
+
+/*ECX-RESKIN2-1980*/
+.livePage.ecxRoom.ecxBoardOpen .stageWrap { display: none; }
+.livePage.ecxRoom.ecxBoardOpen > .ecxLk { display: none; }
+.livePage.ecxRoom.ecxBoardOpen .boardBox {
+  grid-area: stage; position: static; inset: auto; display: block;
+  height: 100%; max-height: none; min-height: 0; overflow: auto;
+  background: #fff; border-radius: 0; padding: 0; padding-inline-start: 56px; box-sizing: border-box;
+}
+.livePage.ecxRoom .boardBox.ecxRailMin { padding-inline-start: 34px; }
+.livePage.ecxRoom.ecxBoardOpen .boardBox .boardHead {
+  position: sticky; top: 0; z-index: 6; background: #fff;
+  border-bottom: 1px solid #e6edf6; margin: 0; padding: 4px 6px;
+}
+.livePage.ecxRoom.ecxBoardOpen .boardBox .boardCanvas {
+  display: block; width: 100%; max-height: none; touch-action: none; background: #fff;
+}
+.livePage.ecxRoom .boardBox.ecxPan { cursor: grab; }
+.livePage.ecxRoom .boardCanvas.ecxLocked { cursor: not-allowed; }
+.ecxToolRail {
+  position: absolute; left: 4px; top: 54px; z-index: 7;
+  width: 48px; display: flex; flex-direction: column; gap: 4px; align-items: center;
+  background: #fff; border: 1px solid #e6edf6; border-radius: 12px; padding: 5px 0;
+  box-shadow: 0 4px 14px rgba(16,43,80,.08);
+}
+.ecxToolRail .ecxT {
+  width: 38px; height: 38px; border: 0; border-radius: 10px; background: transparent;
+  color: #33475f; display: grid; place-items: center; padding: 0; cursor: pointer;
+}
+.ecxToolRail .ecxT.on { background: #1ca1f1; color: #fff; }
+.ecxToolRail .ecxRailChev {
+  width: 26px; height: 30px; border: 0; background: transparent; color: #64748b;
+  font-size: 18px; line-height: 1; cursor: pointer; padding: 0;
+}
+.livePage.ecxRoom .boardBox.ecxRailMin .ecxToolRail { width: 30px; }
+.livePage.ecxRoom .boardBox.ecxRailMin .ecxToolRail .ecxT { display: none; }
+.ecxInkPop {
+  position: absolute; left: 56px; top: 210px; z-index: 8; display: none;
+  grid-template-columns: repeat(4, 26px); gap: 6px; padding: 8px;
+  background: #fff; border: 1px solid #e6edf6; border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(16,43,80,.14);
+}
+.ecxInkPop.on { display: grid; }
+.ecxInkPop button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; cursor: pointer; }
+.livePage.ecxRoom #ecxBoardBar { flex: 1 1 100%; gap: 5px; padding: 0; background: transparent; }
+.livePage.ecxRoom #ecxBoardBar .ecxB {
+  width: 32px; height: 32px; min-width: 32px; border-radius: 9px; padding: 0;
+  background: #f1f5fb; color: #33475f; display: grid; place-items: center;
+}
+.livePage.ecxRoom #ecxBoardBar .ecxSave { background: #16a34a; color: #fff; }
+.livePage.ecxRoom #ecxBoardBar .ecxTrash { background: #e5484d; color: #fff; }
+.livePage.ecxRoom #ecxBoardBar .ecxPin.on { background: #1ca1f1; color: #fff; }
+.livePage.ecxRoom #ecxBoardBar .ecxLock.on { background: #e5484d; color: #fff; }
+.livePage.ecxRoom #ecxBoardBar .ecxPageNum {
+  font: 700 12.5px/1 inherit; color: #102b50; padding: 0 4px; min-width: 34px; text-align: center;
+}
+.livePage.ecxRoom #ecxBoardBar .ecxDots .ecxD { background: #cbd5e1; }
+.livePage.ecxRoom #ecxBoardBar .ecxDots .ecxD.on { background: #38d39f; }
+.livePage.ecxRoom .controls { flex-wrap: wrap; row-gap: 2px; }
+.ecxAttendRow {
+  flex: 1 1 100%; display: flex; align-items: center; gap: 8px;
+  padding: 4px 6px 0; color: #cfd8e6; font-size: 12px;
+}
+.ecxAttendLabel { font-weight: 700; white-space: nowrap; }
+.ecxAttendChips { display: flex; gap: 4px; flex: 1 1 auto; overflow: hidden; }
+.ecxAttendChip {
+  width: 22px; height: 22px; border-radius: 50%; background: #e085b6; color: #2b1620;
+  display: grid; place-items: center; font: 700 11px/1 inherit;
+}
+.ecxAttendChev { border: 0; background: transparent; color: #cfd8e6; cursor: pointer; padding: 2px; display: grid; place-items: center; }
+.livePage.ecxRoom.ecxChatOpen { transform: none !important; }
+.livePage.ecxRoom.ecxChatOpen .liveChat {
+  display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 62;
+  max-height: none; border-radius: 0; background: #1b2436; padding: 0;
+}
+.livePage.ecxRoom.ecxChatOpen .liveChat .ecxChatBack {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  background: #080f1e; color: #fff; font-size: 15px;
+}
+.livePage.ecxRoom.ecxChatOpen .liveChat .ecxChatBack .ecxB {
+  width: 34px; height: 34px; border: 0; border-radius: 9px; background: #1b2436; color: #fff; cursor: pointer;
+}
+.livePage.ecxRoom .liveChat .ecxChatBack { display: none; }
+.livePage.ecxRoom.ecxChatOpen .liveChat .chatBox { flex: 1 1 auto; overflow: auto; padding: 10px; }
+.livePage.ecxRoom.ecxChatOpen .liveChat .joinRow { padding: 8px 10px; }
+#ecxRaiseCount {
+  position: fixed; inset-inline: 10px; bottom: 118px; z-index: 61;
+  background: #f5c451; color: #2b2100; font: 700 12.5px/1.3 inherit;
+  padding: 7px 10px; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.18);
+}
+#ecxMuteNote, #ecxMuteSent {
+  position: fixed; inset-inline: 12px; top: 60px; z-index: 63;
+  background: #1ca1f1; color: #fff; font: 700 12.5px/1.3 inherit;
+  padding: 8px 12px; border-radius: 10px; text-align: center;
+}
+
+/*ECX-ROOM2-1981*/
+/* ---------- their room: video on top, board below, dock at the bottom ---------- */
+.livePage.ecxRoom > .ecxLk, .livePage.ecxRoom > .liveFree { display: none !important; }
+.livePage.ecxRoom > .liveChat, .livePage.ecxRoom > .livePeople { display: none; }
+.livePage.ecxRoom > #ecxRoomWrap { grid-area: stage !important; display: flex !important; min-height: 0; }
+.livePage.ecxRoom > #ecxRoomWrap > .stageWrap { flex: 1 1 auto; min-width: 0; height: 100%; }
+.livePage.ecxRoom {
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: 48px minmax(120px, 1fr) minmax(120px, 1fr) auto !important;
+  grid-template-areas: "top" "stage" "board" "bottom" !important;
+  background: #080e1d !important;
+  gap: 0 !important;
+}
+.livePage.ecxRoom .liveHeader {
+  grid-area: top; background: #080f1e; flex-wrap: nowrap !important;
+  padding: 4px 8px !important; row-gap: 0 !important;
+  height: 48px !important; min-height: 0 !important; max-height: 48px !important;
+  overflow: hidden; align-items: center;
+}
+.livePage.ecxRoom .liveHeader > * { flex: 0 1 auto !important; order: 0 !important; }
+.livePage.ecxRoom .liveHeader .liveClock { display: none !important; }
+.livePage.ecxRoom .liveHeader b { font-size: 14px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.livePage.ecxRoom .liveHeader .headerBtns { flex: 0 0 auto !important; order: 0 !important; }
+.livePage.ecxRoom .stageWrap,
+.livePage.ecxRoom.ecxBoardOpen .stageWrap {
+  display: grid !important; grid-area: stage; background: #0b1220;
+  border-radius: 0; min-height: 0; position: relative;
+}
+.livePage.ecxRoom .controls { grid-area: bottom; background: #080e1d; }
+.livePage.ecxRoom .boardBox { display: none !important; grid-area: board; }
+
+.livePage.ecxRoom.ecxBoardOpen .boardBox {
+  display: flex !important; flex-direction: column; min-height: 0;
+  grid-area: board !important; position: relative !important; inset: auto !important;
+  background: #fff; border-radius: 14px 14px 0 0; margin: 2px 0 0;
+  padding: 0 0 0 46px; overflow: hidden; box-sizing: border-box;
+}
+.livePage.ecxRoom.ecxBoardOpen .boardBox .boardHead {
+  position: static; display: flex; align-items: center; gap: 5px; flex-wrap: nowrap;
+  padding: 2px 8px; background: #fff; border-bottom: 0; margin: 0; overflow: hidden;
+}
+.livePage.ecxRoom.ecxBoardOpen .boardBox .boardHead > div:first-child { display: none; }
+.livePage.ecxRoom.ecxBoardOpen .boardBox .boardHead .boardTools { display: none; }
+.livePage.ecxRoom .boardBox .boardCanvas {
+  flex: 1 1 auto; width: 100% !important; height: auto !important; min-height: 0;
+  display: block; background: #fff; touch-action: none; border-radius: 0 0 0 12px;
+}
+
+/* ---------- their rail: pinned to the left edge of the white panel ---------- */
+.livePage.ecxRoom .boardBox .ecxToolRail {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 46px; z-index: 7;
+  display: flex; flex-direction: column; gap: 6px; align-items: center;
+  background: #fff; border: 0; border-right: 1px solid #eef2f8; border-radius: 0;
+  padding: 8px 0; box-shadow: none; overflow: visible;
+}
+.livePage.ecxRoom .boardBox .ecxToolRail .ecxT { width: 34px; height: 34px; border-radius: 10px; color: #1b2b45; }
+.livePage.ecxRoom .boardBox .ecxToolRail .ecxT.on { background: #1ca1f1; color: #fff; }
+.livePage.ecxRoom .boardBox .ecxRailChev {
+  display: grid; place-items: center; position: absolute; left: 40px; top: 42%;
+  width: 18px; height: 36px; border: 0; border-radius: 0 9px 9px 0; padding: 0;
+  background: #fff; box-shadow: 1px 0 6px rgba(16,43,80,.14); color: #64748b;
+  font-size: 17px; line-height: 1; cursor: pointer; z-index: 9;
+}
+.livePage.ecxRoom .boardBox.ecxRailMin { padding-left: 14px; }
+.livePage.ecxRoom .boardBox.ecxRailMin .ecxToolRail { width: 14px; border-right: 0; }
+.livePage.ecxRoom .boardBox.ecxRailMin .ecxToolRail .ecxT { display: none; }
+.livePage.ecxRoom .boardBox.ecxRailMin .ecxRailChev { left: 6px; }
+.livePage.ecxRoom .ecxInkPop { left: 50px; top: 92px; }
+
+/* ---------- their board strip: green Save pill, red trash, circles, counter ---------- */
+.livePage.ecxRoom #ecxBoardBar {
+  display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0;
+  padding: 0; background: transparent; flex-wrap: nowrap !important;
+  height: 34px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+}
+.livePage.ecxRoom #ecxBoardBar::-webkit-scrollbar { display: none; }
+.livePage.ecxRoom #ecxBoardBar > * { flex: 0 0 auto; }
+.livePage.ecxRoom #ecxBoardBar .ecxB {
+  width: 30px; height: 30px; min-width: 30px; border-radius: 50%; padding: 0;
+  background: #fff; border: 1px solid #dfe7f2; color: #33475f; display: grid; place-items: center;
+}
+.livePage.ecxRoom #ecxBoardBar .ecxSave {
+  width: auto; min-width: 66px; border-radius: 15px; padding: 0 12px; gap: 5px;
+  background: #16a34a; border-color: #16a34a; color: #fff;
+  display: inline-flex; align-items: center; justify-content: center;
+  font: 700 12.5px/1 inherit;
+}
+.livePage.ecxRoom #ecxBoardBar .ecxSave svg { width: 14px; height: 14px; }
+.livePage.ecxRoom #ecxBoardBar .ecxTrash { border-color: #f2b8ba; color: #e5484d; background: #fff; }
+.livePage.ecxRoom #ecxBoardBar .ecxPin.on { background: #1ca1f1; border-color: #1ca1f1; color: #fff; }
+.livePage.ecxRoom #ecxBoardBar .ecxLock.on { background: #e5484d; border-color: #e5484d; color: #fff; }
+.livePage.ecxRoom #ecxBoardBar .ecxPageNum {
+  font: 700 12.5px/1 inherit; color: #102b50; padding: 0 3px; min-width: 32px; text-align: center;
+}
+.livePage.ecxRoom #ecxBoardBar .ecxDots .ecxD { background: #cbd5e1; }
+.livePage.ecxRoom #ecxBoardBar .ecxDots .ecxD.on { background: #38d39f; }
+
+/* ---------- their dock: dark rounded squares, icons only ---------- */
+.livePage.ecxRoom .controls {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 6px 8px; min-height: 0 !important; flex-wrap: wrap; row-gap: 4px;
+}
+.livePage.ecxRoom .controls button.control,
+.livePage.ecxRoom .controls .ecxChatFab {
+  width: 46px; height: 46px; min-width: 46px; border-radius: 12px; padding: 0;
+  background: #0d1723; border: 0; color: #cbd5e1; display: grid; place-items: center;
+}
+.livePage.ecxRoom .controls button.control small { display: none; }
+.livePage.ecxRoom .controls button.control.off { background: #0d1723; color: #ff5a5f; }
+.livePage.ecxRoom .controls button.control.active { background: #1ca1f1; color: #fff; }
+
+/* ---------- their right column: mute-all card, tabs, chat or people ---------- */
+.ecxSideBar {
+  position: fixed; top: 44px; right: 0; width: 86vw; max-width: 380px; z-index: 60;
+  display: none; background: #222d3d; border-radius: 14px 0 0 0; padding: 8px 8px 6px;
+  box-sizing: border-box; box-shadow: -6px 8px 24px rgba(0,0,0,.35);
+}
+body.ecxSideOpen .ecxSideBar { display: block; }
+.ecxSideBar .ecxMuteAllCard {
+  width: 100%; display: grid; justify-items: center; gap: 5px; padding: 12px 8px;
+  margin-bottom: 8px; border: 0; border-radius: 12px; background: #2c3849; color: #eaf1f8;
+  font: 700 13px/1.3 inherit; cursor: pointer;
+}
+.ecxSideBar .ecxTabs { display: flex; gap: 4px; }
+.ecxSideBar .ecxTab {
+  flex: 1 1 0; border: 0; background: transparent; color: #cfd8e6; cursor: pointer;
+  font: 700 12.5px/1.2 inherit; padding: 9px 4px; border-radius: 10px;
+  display: grid; justify-items: center; gap: 4px;
+}
+.ecxSideBar .ecxTab.on { background: #1ca1f1; color: #fff; }
+.ecxSideBar .ecxSideClose {
+  position: absolute; top: 6px; left: 6px; width: 26px; height: 26px; border: 0;
+  border-radius: 8px; background: #2c3849; color: #cfd8e6; font-size: 16px; line-height: 1; cursor: pointer;
+}
+.livePage.ecxRoom.ecxSideOpen.ecxChatOpen .liveChat,
+.livePage.ecxRoom.ecxSideOpen.ecxPeopleOpen .livePeople {
+  position: fixed !important; left: auto !important; right: 0 !important;
+  top: calc(var(--ecxSideTop, 120px) + var(--ecxSideFix, 0px)) !important; bottom: 78px !important;
+  width: 86vw !important; max-width: 380px !important; z-index: 59 !important;
+  display: flex !important; flex-direction: column; border-radius: 0 !important;
+  background: #1b2436; overflow: hidden; box-shadow: -6px 8px 24px rgba(0,0,0,.35);
+}
+.livePage.ecxRoom .liveChat .chatBox { flex: 1 1 auto; overflow: auto; padding: 10px; }
+.livePage.ecxRoom .liveChat .joinRow { padding: 8px 10px; }
+
+
+/* the room header must stay inside its 48px row */
+.livePage.ecxRoom .liveHeader > div:first-child { min-width: 0 !important; overflow: hidden; }
+.livePage.ecxRoom .liveHeader b { font-size: 13px !important; line-height: 1.1 !important; display: block; }
+.livePage.ecxRoom .liveHeader .headerBtns { gap: 4px !important; align-items: center; }
+.livePage.ecxRoom .liveHeader .headerBtns > * { height: 36px !important; min-height: 36px !important; }
+.livePage.ecxRoom .liveHeader .ecxRecBadge { font-size: 11px !important; padding: 2px 6px !important; }
+/* the app's own hint boxes never belong inside the board strip */
+.livePage.ecxRoom .boardHead .hintBox,
+.livePage.ecxRoom #ecxBoardBar .hintBox,
+.livePage.ecxRoom .boardBox .controlHint { display: none !important; }
+/* attendee row sits on its own line above the dock buttons */
+.livePage.ecxRoom .controls { align-content: center; }
+.livePage.ecxRoom .ecxAttendRow { order: -1; flex: 1 1 100% !important; justify-content: flex-start; padding: 0 4px; }
+.livePage.ecxRoom .ecxAttendLabel { font-size: 11.5px; }
+
+
+/* the strip is the only thing in the board head, and it reads left to right like theirs */
+.livePage.ecxRoom .boardHead > *:not(#ecxBoardBar) { display: none !important; }
+.livePage.ecxRoom #ecxBoardBar { direction: ltr; justify-content: flex-start; }
+/* the header holds everything inside its row */
+.livePage.ecxRoom .liveHeader > div:first-child { display: flex; align-items: center; min-width: 0; overflow: hidden; }
+.livePage.ecxRoom .liveHeader > div:first-child > * { margin: 0 !important; }
+.livePage.ecxRoom .liveHeader .ecxRecBadge { display: none !important; }
+/* the attendee row keeps its text inside the bar */
+.livePage.ecxRoom .ecxAttendLabel { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46vw; }
+.livePage.ecxRoom .ecxAttendRow { min-width: 0; overflow: hidden; }
+
+
+/* nothing but our own controls lives in the strip */
+.livePage.ecxRoom #ecxBoardBar > *:not([class*="ecx"]) { display: none !important; }
+/* the attendee row gets its own line above the dock buttons */
+.livePage.ecxRoom .controls { flex-wrap: wrap !important; }
+.livePage.ecxRoom .ecxAttendRow { flex: 1 1 100% !important; order: -1; min-width: 0; overflow: hidden; justify-content: flex-start; }
+.livePage.ecxRoom .ecxAttendChips { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.livePage.ecxRoom .ecxAttendChips::-webkit-scrollbar { display: none; }
+
+
+.livePage.ecxRoom .ecxAttendRow { overflow: visible !important; padding-inline-start: 8px !important; }
+.livePage.ecxRoom .controls { overflow: visible !important; }
+
+/* ---------- their raised-hand chip ---------- */
+#ecxRaiseChip {
+  position: fixed; right: 10px; bottom: 74px; z-index: 58;
+  display: flex; align-items: center; gap: 6px; font-size: 20px; line-height: 1;
+  background: #fff; border-radius: 999px; padding: 5px 8px 5px 10px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.2); cursor: pointer;
+}
+#ecxRaiseChip b {
+  font: 700 12px/1 inherit; color: #2b2100; background: #f5c451;
+  border-radius: 999px; padding: 4px 7px;
+}
+
+/* ---------- their small "your screen" tile ---------- */
+.ecxShareTile {
+  position: absolute; top: 8px; left: 8px; width: 132px; z-index: 8;
+  border-radius: 8px; overflow: hidden; background: #0b1220;
+  box-shadow: 0 4px 12px rgba(0,0,0,.35);
+}
+.ecxShareTile video { display: block; width: 100%; height: 74px; object-fit: cover; }
+.ecxShareTile span {
+  display: block; background: rgba(10,16,28,.82); color: #fff;
+  font: 700 10.5px/1 inherit; padding: 4px 6px;
+}
+#ecxToast {
+  position: fixed; inset-inline: 12px; top: 60px; z-index: 63;
+  background: #1ca1f1; color: #fff; font: 700 12.5px/1.3 inherit;
+  padding: 8px 12px; border-radius: 10px; text-align: center;
+}
+#ecxMuteNote {
+  position: fixed; inset-inline: 12px; top: 60px; z-index: 63;
+  background: #1ca1f1; color: #fff; font: 700 12.5px/1.3 inherit;
+  padding: 8px 12px; border-radius: 10px; text-align: center;
+}
+
+/*ECX-HOME-1981*/
+button.primary, a.primary, .primary.full {
+  height: 44px !important; min-height: 44px !important;
+  font-size: 14px !important; padding: 0 14px !important; border-radius: 12px !important;
+}
+button.primary svg, a.primary svg { width: 13px !important; height: 13px !important; }
+button.primary.full { font-size: 13px !important; gap: 6px !important; }
+.homeHead h1 { font-size: 22px !important; }
+.greeting { font-size: 17px !important; }
+.panel > label, .panel h3 { font-size: 13px !important; }
+.classCard b { font-size: 15px !important; }
+.classCard small { font-size: 11.5px !important; }
+.classCard { border-radius: 14px !important; }
+.homeHead { padding: 6px 0 !important; }
+.greetRow { margin: 2px 0 6px !important; }
+.panel { padding: 10px 12px !important; }
+button.primary.full { width: auto !important; max-width: 100% !important; }
+button.secondary.small, a.secondary.small {
+  height: 34px !important; min-height: 34px !important; font-size: 12.5px !important;
+}
+button.secondary.small svg { width: 14px !important; height: 14px !important; }
 
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#102b50"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="EduCircle"><link rel="apple-touch-icon" href="data:image/png;base64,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"><link rel="icon" type="image/png" sizes="192x192" href="data:image/png;base64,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"><script>window.ECX_LIVEFIX_1974=1</script></head>
@@ -2026,10 +2419,19 @@ function ecxBoardBtnMount() {
       if (!page) return;
       const open = page.classList.toggle('ecxBoardOpen');
       btn.classList.toggle('active', open);
+      try { ecxReskinSync(); } catch (_) {}
     });
     const rec = bar.querySelector('button.control.rec');
     if (rec && rec.parentNode === bar) bar.insertBefore(btn, rec);
     else bar.appendChild(btn);
+  }
+  const page = document.querySelector('.livePage.ecxRoom');
+  if (teacher && page && !page.__ecxBoardInit) {
+    page.__ecxBoardInit = true;
+    if (!page.classList.contains('ecxBoardOpen')) {
+      page.classList.add('ecxBoardOpen');
+      btn.classList.add('active');
+    }
   }
 }
 
@@ -2272,6 +2674,634 @@ function ecxBoardChrome() {
   ecxBoardHeaderWire();
   ecxBoardNavUpdate();
   ecxSelfViewRule();
+}
+
+/* ===== ECX reskin step one: board as the stage, tool rail, top strip (v19.8.0) ===== */
+
+const ECX_TOOLS = ['pen', 'pan', 'eraser', 'highlighter'];
+let ecxTool = 'pen';
+let ecxInk = '#111827';
+let ecxInkWidth = 3;
+let ecxLocked = false;
+let ecxPinned = false;
+
+const ECX_INKS = ['#111827', '#e5484d', '#1ca1f1', '#38d39f', '#f5c451', '#e085b6', '#7c5cff'];
+
+function ecxToolSvg(kind) {
+  const s = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">';
+  if (kind === 'pen') return s + '<path d="M4 20l4-1 10-10-3-3L5 16z"/><path d="M14 6l3 3"/></svg>';
+  if (kind === 'pan') return s + '<path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>';
+  if (kind === 'eraser') return s + '<path d="M4 16l7-7 6 6-4 4H7z"/><path d="M13 5l6 6"/></svg>';
+  if (kind === 'highlighter') return s + '<path d="M5 19l3-1 9-9-2-2-9 9z"/><path d="M3 21h18"/></svg>';
+  if (kind === 'color') return s + '<circle cx="12" cy="12" r="8" fill="currentColor" stroke="none"/></svg>';
+  if (kind === 'trash') return s + '<path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>';
+  if (kind === 'pin') return s + '<path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/></svg>';
+  if (kind === 'full') return s + '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  if (kind === 'lock') return s + '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
+  if (kind === 'save') return s + '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h7V4"/></svg>';
+  if (kind === 'undo') return s + '<path d="M9 7L4 12l5 5"/><path d="M4 12h9a6 6 0 016 6"/></svg>';
+  if (kind === 'redo') return s + '<path d="M15 7l5 5-5 5"/><path d="M20 12h-9a6 6 0 00-6 6"/></svg>';
+  return s + '</svg>';
+}
+
+function ecxBoardBoxEl() {
+  return document.querySelector('.livePage.ecxRoom .boardBox');
+}
+
+function ecxBoardPageNum() {
+  const b = ecxBoardBarEl;
+  if (!b) return;
+  let n = b.querySelector('.ecxPageNum');
+  if (!n) {
+    n = document.createElement('span');
+    n.className = 'ecxPageNum';
+    if (b.firstChild) b.insertBefore(n, b.firstChild);
+    else b.appendChild(n);
+  }
+  const label = (ecxBoardIdx + 1) + ' / ' + ecxBoards.length;
+  if (n.textContent !== label) n.textContent = label;
+}
+
+function ecxBoardSized() {
+  const box = ecxBoardBoxEl();
+  const c = ecxBoardCanvas();
+  if (!box || !c) return;
+  const w = Math.max(320, Math.round(box.clientWidth * 1.35));
+  const h = Math.max(240, Math.round((box.clientHeight - 96) * 1.35));
+  if (Math.abs(c.width - w) < 8 && Math.abs(c.height - h) < 8) return;
+  let old = null;
+  try {
+    if (c.width && c.height) {
+      old = document.createElement('canvas');
+      old.width = c.width;
+      old.height = c.height;
+      old.getContext('2d').drawImage(c, 0, 0);
+    }
+  } catch (_) {}
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  if (old) {
+    try { g.drawImage(old, 0, 0, w, h); } catch (_) {}
+  }
+}
+
+function ecxBoardRailMount() {
+  const box = ecxBoardBoxEl();
+  if (!box) return;
+  let rail = box.querySelector('.ecxToolRail');
+  if (!rail) {
+    rail = document.createElement('div');
+    rail.className = 'ecxToolRail';
+    for (const t of ECX_TOOLS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ecxT' + (t === ecxTool ? ' on' : '');
+      b.dataset.tool = t;
+      b.setAttribute('aria-label', t);
+      b.innerHTML = ecxToolSvg(t);
+      b.addEventListener('click', () => ecxToolPick(t));
+      rail.appendChild(b);
+    }
+    const col = document.createElement('button');
+    col.type = 'button';
+    col.className = 'ecxT ecxColorBtn';
+    col.dataset.tool = 'color';
+    col.setAttribute('aria-label', 'اللون');
+    col.innerHTML = ecxToolSvg('color');
+    col.style.color = ecxInk;
+    col.addEventListener('click', ecxColorPop);
+    rail.appendChild(col);
+    const chev = document.createElement('button');
+    chev.type = 'button';
+    chev.className = 'ecxRailChev';
+    chev.textContent = '‹';
+    chev.setAttribute('aria-label', 'تصغير شريط الأدوات');
+    chev.addEventListener('click', () => box.classList.toggle('ecxRailMin'));
+    rail.appendChild(chev);
+    box.appendChild(rail);
+  }
+  if (!box.querySelector('.ecxInkPop')) {
+    const pop = document.createElement('div');
+    pop.className = 'ecxInkPop';
+    for (const ink of ECX_INKS) {
+      const s = document.createElement('button');
+      s.type = 'button';
+      s.style.background = ink;
+      s.setAttribute('aria-label', ink);
+      s.addEventListener('click', () => {
+        ecxInk = ink;
+        const b = box.querySelector('.ecxColorBtn');
+        if (b) b.style.color = ink;
+        pop.classList.remove('on');
+      });
+      pop.appendChild(s);
+    }
+    box.appendChild(pop);
+  }
+  for (const b of rail.querySelectorAll('.ecxT[data-tool]')) {
+    const want = b.dataset.tool === 'color' ? 'ecxT ecxColorBtn' : 'ecxT' + (b.dataset.tool === ecxTool ? ' on' : '');
+    if (b.className !== want) b.className = want;
+  }
+}
+
+function ecxToolPick(t) {
+  if (ECX_TOOLS.indexOf(t) >= 0) ecxTool = t;
+  const box = ecxBoardBoxEl();
+  if (box) box.classList.toggle('ecxPan', t === 'pan');
+}
+
+function ecxColorPop() {
+  const box = ecxBoardBoxEl();
+  const pop = box && box.querySelector('.ecxInkPop');
+  if (pop) pop.classList.toggle('on');
+}
+
+function ecxPointOn(c, e) {
+  const r = c.getBoundingClientRect();
+  return {
+    x: (e.clientX - r.left) * (c.width / (r.width || 1)),
+    y: (e.clientY - r.top) * (c.height / (r.height || 1)),
+  };
+}
+
+function ecxBoardDrawWire() {
+  const c = ecxBoardCanvas();
+  if (!c || c.__ecxDraw) return;
+  c.__ecxDraw = true;
+  let drawing = false;
+  let last = null;
+  let panFrom = null;
+  const onDown = (e) => {
+    if (ecxLocked) return;
+    if (ecxTool === 'pan') {
+      e.stopPropagation();
+      e.preventDefault();
+      const box = ecxBoardBoxEl();
+      panFrom = { x: e.clientX, y: e.clientY, sl: box ? box.scrollLeft : 0, st: box ? box.scrollTop : 0 };
+      try { c.setPointerCapture(e.pointerId); } catch (_) {}
+      return;
+    }
+    e.stopPropagation();
+    e.preventDefault();
+    drawing = true;
+    last = ecxPointOn(c, e);
+    const g = c.getContext('2d');
+    g.globalCompositeOperation = ecxTool === 'eraser' ? 'destination-out' : 'source-over';
+    g.globalAlpha = ecxTool === 'highlighter' ? 0.32 : 1;
+    g.strokeStyle = ecxInk;
+    g.fillStyle = ecxInk;
+    const w = ecxTool === 'highlighter' ? ecxInkWidth * 5 : ecxTool === 'eraser' ? ecxInkWidth * 6 : ecxInkWidth;
+    g.lineWidth = w;
+    g.beginPath();
+    g.arc(last.x, last.y, w / 2, 0, Math.PI * 2);
+    g.fill();
+    try { c.setPointerCapture(e.pointerId); } catch (_) {}
+  };
+  const onMove = (e) => {
+    if (panFrom) {
+      const box = ecxBoardBoxEl();
+      if (box) {
+        box.scrollLeft = panFrom.sl - (e.clientX - panFrom.x);
+        box.scrollTop = panFrom.st - (e.clientY - panFrom.y);
+      }
+      return;
+    }
+    if (!drawing || ecxLocked) return;
+    e.stopPropagation();
+    const p = ecxPointOn(c, e);
+    const g = c.getContext('2d');
+    g.globalCompositeOperation = ecxTool === 'eraser' ? 'destination-out' : 'source-over';
+    g.globalAlpha = ecxTool === 'highlighter' ? 0.32 : 1;
+    g.beginPath();
+    g.moveTo(last.x, last.y);
+    g.lineTo(p.x, p.y);
+    g.stroke();
+    last = p;
+  };
+  const onUp = () => {
+    if (drawing) {
+      const g = c.getContext('2d');
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = 'source-over';
+      ecxBoardDirty = true;
+      ecxBoardCapture(c);
+      ecxBoardNavUpdate();
+    }
+    drawing = false;
+    panFrom = null;
+  };
+  c.addEventListener('pointerdown', onDown, true);
+  c.addEventListener('pointermove', onMove, true);
+  c.addEventListener('pointerup', onUp, true);
+  c.addEventListener('pointercancel', onUp, true);
+  c.addEventListener('pointerleave', onUp, true);
+}
+
+function ecxBoardTrash() {
+  const c = ecxBoardCanvas();
+  if (!c || ecxLocked) return;
+  const i = ecxBoardIdx;
+  const snap = ecxBoardSnapshot();
+  if (snap) {
+    const arr = ecxUndo.get(i) || [];
+    arr.push(snap);
+    if (arr.length > ECX_UNDO_MAX) arr.shift();
+    ecxUndo.set(i, arr);
+    ecxRedo.set(i, []);
+  }
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, c.width, c.height);
+  ecxBoards[i] = { data: '', saved: (ecxBoards[i] && ecxBoards[i].saved) || '' };
+  ecxBoardDirty = true;
+  ecxBoardNavUpdate();
+}
+
+function ecxBoardFullscreen() {
+  try {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+  } catch (_) {}
+}
+
+function ecxBoardStripMount() {
+  const bar = ecxBoardBarEl;
+  if (!bar || bar.querySelector('.ecxSave')) return;
+  const mk = (cls, icon, label, fn) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ecxB ' + cls;
+    b.innerHTML = ecxToolSvg(icon);
+    b.setAttribute('aria-label', label);
+    b.title = label;
+    b.addEventListener('click', fn);
+    return b;
+  };
+  const save = mk('ecxSave', 'save', 'حفظ صورة السبورة', () => {
+    const b = document.querySelector('.livePage.ecxRoom .boardTools .primary');
+    if (b) b.click();
+  });
+  save.innerHTML = ecxToolSvg('save') + '<span>حفظ</span>';
+  const trash = mk('ecxTrash', 'trash', 'مسح السبورة', ecxBoardTrash);
+  const undo = mk('ecxUndo', 'undo', 'رجوع خطوة', ecxBoardUndo);
+  const redo = mk('ecxRedo', 'redo', 'تقدّم خطوة', ecxBoardRedo);
+  bar.insertBefore(redo, bar.firstChild);
+  bar.insertBefore(undo, bar.firstChild);
+  bar.insertBefore(trash, bar.firstChild);
+  bar.insertBefore(save, bar.firstChild);
+  const pin = mk('ecxPin', 'pin', 'تثبيت السبورة', () => {
+    ecxPinned = !ecxPinned;
+    pin.classList.toggle('on', ecxPinned);
+    const box = ecxBoardBoxEl();
+    if (box) box.classList.toggle('ecxPinned', ecxPinned);
+  });
+  const full = mk('ecxFull', 'full', 'ملء الشاشة', ecxBoardFullscreen);
+  const lock = mk('ecxLock', 'lock', 'قفل السبورة', () => {
+    ecxLocked = !ecxLocked;
+    lock.classList.toggle('on', ecxLocked);
+    const c = ecxBoardCanvas();
+    if (c) c.classList.toggle('ecxLocked', ecxLocked);
+  });
+  bar.appendChild(pin);
+  bar.appendChild(full);
+  bar.appendChild(lock);
+  ecxBoardPageNum();
+}
+
+/* nothing that is not one of our strip controls may sit in the strip */
+function ecxBoardStripClean() {
+  const bar = ecxBoardBarEl;
+  if (!bar) return;
+  const ours = /(^|\s)(ecxB|ecxPageNum|ecxDots|ecxPage|ecxPrev|ecxNext|ecxPlus)(\s|$)/;
+  for (const kid of Array.prototype.slice.call(bar.children)) {
+    if (kid.classList && ours.test(kid.className)) continue;
+    if (kid.style.display !== 'none') kid.style.display = 'none';
+  }
+}
+
+function ecxBoardStageSync() {
+  const page = document.querySelector('.livePage.ecxRoom');
+  const box = ecxBoardBoxEl();
+  if (!page || !box) return;
+  const open = page.classList.contains('ecxBoardOpen');
+  if (open !== box.__ecxOpen) {
+    box.__ecxOpen = open;
+    if (open) {
+      ecxBoardSized();
+      if (ecxBoards[ecxBoardIdx] && ecxBoards[ecxBoardIdx].data) ecxBoardPaint(ecxBoardIdx);
+    }
+  }
+  if (open) {
+    ecxBoardRailMount();
+    ecxBoardDrawWire();
+    ecxBoardStripMount();
+    ecxBoardPageNum();
+    ecxBoardDots();
+    ecxBoardStripClean();
+  }
+}
+
+/* ---- attendee row above the dock ---- */
+function ecxAttendRowMount() {
+  const bar = document.querySelector('.livePage.ecxRoom .controls');
+  if (!bar) return;
+  let row = bar.querySelector('.ecxAttendRow');
+  if (!row) {
+    row = document.createElement('div');
+    row.className = 'ecxAttendRow';
+    const label = document.createElement('span');
+    label.className = 'ecxAttendLabel';
+    const chips = document.createElement('span');
+    chips.className = 'ecxAttendChips';
+    const chev = document.createElement('button');
+    chev.type = 'button';
+    chev.className = 'ecxAttendChev';
+    chev.setAttribute('aria-label', 'كل الحاضرين');
+    chev.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 15 12 9 18 15"/></svg>';
+    chev.addEventListener('click', () => ecxSideOpen('people'));
+    row.appendChild(label);
+    row.appendChild(chips);
+    row.appendChild(chev);
+    bar.insertBefore(row, bar.firstChild);
+  }
+  const people = Array.prototype.slice.call(document.querySelectorAll('.livePage.ecxRoom .personChip'));
+  const label = row.querySelector('.ecxAttendLabel');
+  const want = 'الحاضرون (' + people.length + ')';
+  if (label && label.textContent !== want) label.textContent = want;
+  const chips = row.querySelector('.ecxAttendChips');
+  if (chips && chips.childElementCount !== Math.min(people.length, 6)) {
+    chips.textContent = '';
+    for (const p of people.slice(0, 6)) {
+      const av = p.querySelector('.ecxPchipAv');
+      const s = document.createElement('span');
+      s.className = 'ecxAttendChip';
+      s.textContent = av ? av.textContent : ((p.textContent || '?').trim()[0] || '?');
+      if (av && av.style.background) s.style.background = av.style.background;
+      chips.appendChild(s);
+    }
+  }
+}
+
+/* ---- chat as its own full screen view ---- */
+function ecxChatViewMount() {
+  const old = document.querySelector('.livePage.ecxRoom .liveChat .ecxChatBack');
+  if (old && old.parentNode) old.parentNode.removeChild(old);
+}
+
+
+
+
+/* ---- mute all students ---- */
+function ecxMuteAll() {
+  const room = ecxLkRoom;
+  if (!room || !room.localParticipant) return false;
+  try {
+    const msg = JSON.stringify({ t: 'ecxmut', at: Date.now() });
+    room.localParticipant.publishData(new TextEncoder().encode(msg), { reliable: true });
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/* ---- raise hand count for the teacher ---- */
+const ecxRaised = new Map();
+
+
+function ecxDockExtras() {
+  const page = document.querySelector('.livePage.ecxRoom');
+  if (!page) return;
+  const ctx = window.ECX_LIVE_CTX || {};
+  const teacher = ctx.role === 'teacher' || ctx.role === 'admin';
+  const panel = document.querySelector('.ecxMenuPanel');
+  if (panel && !panel.querySelector('.ecxMuteAll')) {
+    if (teacher) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ecxMuteAll';
+      b.textContent = 'كتم الكل';
+      b.addEventListener('click', () => {
+        page.classList.remove('ecxMenuOpen');
+        if (ecxMuteAll()) ecxToast('اتبعت كتم المايك للكل');
+      });
+      panel.appendChild(b);
+    }
+    const c = document.createElement('button');
+    c.type = 'button';
+    c.className = 'ecxChatOpenBtn';
+    c.textContent = 'الدردشة';
+    c.addEventListener('click', () => ecxSideOpen('chat'));
+    panel.appendChild(c);
+  }
+  const fab = page.querySelector('.controls .ecxChatFab');
+  if (fab && !fab.__ecxChat) {
+    fab.__ecxChat = true;
+    fab.addEventListener('click', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      ecxSideOpen('chat');
+    }, true);
+  }
+}
+
+function ecxReskinSync() {
+  const pg = document.querySelector('.livePage.ecxRoom');
+  if (pg) {
+    /* the app sets the room grid itself, so the layout has to be written inline */
+    const open = pg.classList.contains('ecxBoardOpen');
+    const rows = open
+      ? '48px minmax(120px, 1fr) minmax(120px, 1fr) auto'
+      : '48px minmax(120px, 1fr) 0px auto';
+    if (pg.style.getPropertyValue('grid-template-rows') !== rows) {
+      pg.style.setProperty('grid-template-columns', 'minmax(0, 1fr)', 'important');
+      pg.style.setProperty('grid-template-rows', rows, 'important');
+      pg.style.setProperty('grid-template-areas', '"top" "stage" "board" "bottom"', 'important');
+    }
+  }
+  ecxBoardStageSync();
+  ecxAttendRowMount();
+  ecxSideMount();
+  ecxSideFit();
+  ecxRaiseChipMount();
+  ecxDockExtras();
+  ecxShareTile();
+}
+
+/* ====================== v19.8.1 their room: side panel, chips, share tile ====================== */
+let ecxSideTab = 'chat';
+
+function ecxToast(text, ms) {
+  const old = document.getElementById('ecxToast');
+  if (old && old.parentNode) old.parentNode.removeChild(old);
+  const n = document.createElement('div');
+  n.id = 'ecxToast';
+  n.textContent = text;
+  document.body.appendChild(n);
+  setTimeout(() => { if (n.parentNode) n.parentNode.removeChild(n); }, ms || 4000);
+}
+
+function ecxSideFit() {
+  const page = document.querySelector('.livePage.ecxRoom');
+  const bar = document.querySelector('.ecxSideBar');
+  if (!page || !bar) return;
+  const root = document.documentElement;
+  if (!page.classList.contains('ecxSideOpen')) {
+    root.style.removeProperty('--ecxSideTop');
+    root.style.removeProperty('--ecxSideFix');
+    return;
+  }
+  const r = bar.getBoundingClientRect();
+  if (r.height < 10) return;
+  root.style.setProperty('--ecxSideTop', Math.round(r.bottom) + 'px');
+  const panel = page.querySelector('.liveChat');
+  if (panel) {
+    const pr = panel.getBoundingClientRect();
+    const want = Math.round(r.bottom);
+    const fix = want - Math.round(pr.top);
+    if (Math.abs(fix) > 0.5) root.style.setProperty('--ecxSideFix', fix + 'px');
+  }
+}
+
+function ecxSideOpen(tab) {
+  const page = document.querySelector('.livePage.ecxRoom');
+  if (!page) return;
+  const want = tab || ecxSideTab || 'chat';
+  const same = page.classList.contains('ecxSideOpen') && ecxSideTab === want;
+  ecxSideTab = want;
+  page.classList.toggle('ecxSideOpen', !same);
+  page.classList.toggle('ecxChatOpen', !same && want === 'chat');
+  page.classList.toggle('ecxPeopleOpen', !same && want === 'people');
+  page.classList.remove('ecxMenuOpen', 'ecxRailOpen');
+  document.body.classList.toggle('ecxSideOpen', !same);
+  ecxSideMount();
+  ecxSideFit();
+}
+
+const ECX_SIDE_ICONS = {
+  chat: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.9-.9L3 21l1.9-4.9A8.4 8.4 0 0 1 4 11.5a8.4 8.4 0 0 1 8.5-8.4 8.4 8.4 0 0 1 8.5 8.4z"/></svg>',
+  people: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  mute: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ff5a5f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="2" x2="22" y2="22"/><path d="M18.9 5.1A5 5 0 0 0 12 3v6"/><path d="M12 12a3 3 0 0 0 3-3"/><path d="M19 10v1a7 7 0 0 1-11.6 5.2"/><path d="M5 10v1a7 7 0 0 0 7 7"/><line x1="12" y1="19" x2="12" y2="22"/></svg>',
+};
+
+function ecxSideMount() {
+  const page = document.querySelector('.livePage.ecxRoom');
+  if (!page) return;
+  const ctx = window.ECX_LIVE_CTX || {};
+  const teacher = ctx.role === 'teacher' || ctx.role === 'admin';
+  let bar = document.querySelector('.ecxSideBar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.className = 'ecxSideBar';
+    document.body.appendChild(bar);
+  }
+  if (teacher && !bar.querySelector('.ecxMuteAllCard')) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'ecxMuteAllCard';
+    card.innerHTML = ECX_SIDE_ICONS.mute + '<span>كتم الكل</span>';
+    card.addEventListener('click', () => {
+      if (ecxMuteAll()) ecxToast('اتبعت كتم المايك للكل');
+    });
+    bar.appendChild(card);
+  }
+  if (!teacher) {
+    const card = bar.querySelector('.ecxMuteAllCard');
+    if (card && card.parentNode) card.parentNode.removeChild(card);
+  }
+  if (!bar.querySelector('.ecxTabs')) {
+    const tabs = document.createElement('div');
+    tabs.className = 'ecxTabs';
+    const mk = (id, label) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ecxTab';
+      b.dataset.tab = id;
+      b.innerHTML = ECX_SIDE_ICONS[id] + '<span>' + label + '</span>';
+      b.addEventListener('click', () => ecxSideOpen(id));
+      return b;
+    };
+    tabs.appendChild(mk('chat', 'الدردشة'));
+    tabs.appendChild(mk('people', 'الحاضرون'));
+    bar.appendChild(tabs);
+  }
+  if (!bar.querySelector('.ecxSideClose')) {
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'ecxSideClose';
+    x.setAttribute('aria-label', 'إغلاق');
+    x.textContent = '›';
+    x.addEventListener('click', () => ecxSideOpen(ecxSideTab));
+    bar.appendChild(x);
+  }
+  const n = document.querySelectorAll('.livePage.ecxRoom .personChip').length;
+  for (const b of bar.querySelectorAll('.ecxTab')) {
+    const on = b.dataset.tab === ecxSideTab && page.classList.contains('ecxSideOpen');
+    b.classList.toggle('on', on);
+    const label = b.dataset.tab === 'people' ? 'الحاضرون (' + n + ')' : 'الدردشة';
+    const sp = b.querySelector('span');
+    if (sp && sp.textContent !== label) sp.textContent = label;
+  }
+}
+
+/* raised hands: their yellow hand with a count badge */
+function ecxRaiseChipMount() {
+  const page = document.querySelector('.livePage.ecxRoom');
+  if (!page) return;
+  const ctx = window.ECX_LIVE_CTX || {};
+  const teacher = ctx.role === 'teacher' || ctx.role === 'admin';
+  let el = document.getElementById('ecxRaiseChip');
+  const stale = Date.now() - 120000;
+  for (const [k, v] of ecxRaised) if (v < stale) ecxRaised.delete(k);
+  if (!teacher || !ecxRaised.size) {
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+    return;
+  }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'ecxRaiseChip';
+    document.body.appendChild(el);
+  }
+  const names = Array.from(ecxRaised.keys());
+  const want = '✋<b>' + names.length + '</b>';
+  if (el.innerHTML !== want) el.innerHTML = want;
+  el.title = names.join('، ');
+}
+
+/* their small "your screen" tile while sharing */
+function ecxShareTile() {
+  const page = document.querySelector('.livePage.ecxRoom');
+  const stage = page && page.querySelector('.stageWrap');
+  if (!stage) return;
+  const v = stage.querySelector('video.stageVideo') || stage.querySelector('video');
+  const st = v && v.srcObject;
+  const track = st && st.getVideoTracks ? st.getVideoTracks()[0] : null;
+  const s = track && track.getSettings ? track.getSettings() : {};
+  const sharing = !!(s && (s.displaySurface === 'monitor' || s.displaySurface === 'window' || s.displaySurface === 'browser'));
+  let tile = stage.querySelector('.ecxShareTile');
+  if (!sharing) {
+    if (tile && tile.parentNode) tile.parentNode.removeChild(tile);
+    return;
+  }
+  if (!tile) {
+    tile = document.createElement('div');
+    tile.className = 'ecxShareTile';
+    const tv = document.createElement('video');
+    tv.autoplay = true;
+    tv.muted = true;
+    tv.playsInline = true;
+    const lb = document.createElement('span');
+    lb.textContent = 'شاشتك';
+    tile.appendChild(tv);
+    tile.appendChild(lb);
+    stage.appendChild(tile);
+  }
+  const tv = tile.querySelector('video');
+  if (tv && st && tv.srcObject !== st) {
+    tv.srcObject = st;
+    tv.play().catch(() => {});
+  }
 }
 
 /* ====================== boards, exit, landscape (v19.2.2) ======================
@@ -3210,7 +4240,28 @@ setInterval(function () {
     try {
       var txt = new TextDecoder().decode(payload);
       var m = JSON.parse(txt);
-      if (m && m.t === 'raise') { dbg.raised++; playChime(); raiseBanner(m.name); return; }
+      if (m && m.t === 'raise') {
+        dbg.raised++;
+        try { ecxRaised.set(String(m.name || 'طالب'), Date.now()); ecxRaiseChipMount(); } catch (_) {}
+        playChime();
+        raiseBanner(m.name);
+        return;
+      }
+      if (m && m.t === 'ecxmut') {
+        try {
+          const el = document.querySelector('.stageWrap video.stageVideo');
+          const st = el && el.srcObject;
+          if (st) st.getAudioTracks().forEach((t) => { t.enabled = false; });
+          const b = document.getElementById('ecxMuteNote');
+          if (b) b.parentNode.removeChild(b);
+          const note = document.createElement('div');
+          note.id = 'ecxMuteNote';
+          note.textContent = 'المعلم كتم المايك عند الكل';
+          document.body.appendChild(note);
+          setTimeout(() => { if (note.parentNode) note.parentNode.removeChild(note); }, 6000);
+        } catch (_) {}
+        return;
+      }
       if (!m || m.t !== 'ecxboard' || !m.img) return;
       dbg.recv++;
       var i = (typeof m.i === 'number' && m.i >= 0) ? m.i : 0;
@@ -3236,10 +4287,10 @@ setInterval(function () {
     } catch (e) { dbg.attached = false; dbg.err = 'listen:' + String(e && e.message || e); }
   }
   dbg.attach = attach;
-  setInterval(function () { dbg.tries++; attach(); ensureRaiseBtn(); try { ecxLiveFixes(); } catch (_) {} var oldStrip = document.getElementById('ecxPeopleStrip'); if (oldStrip && oldStrip.parentNode) oldStrip.parentNode.removeChild(oldStrip); }, 1200);
+  setInterval(function () { dbg.tries++; attach(); ensureRaiseBtn(); try { ecxLiveFixes(); } catch (_) {} try { ecxReskinSync(); } catch (_) {} var oldStrip = document.getElementById('ecxPeopleStrip'); if (oldStrip && oldStrip.parentNode) oldStrip.parentNode.removeChild(oldStrip); }, 1200);
 })();
 
-function xy({room:a,user:c,role:u,live:h=!1,onEndLive:p,onExit:y,setNotice:j,onLibrary:C}){try{window.ECX_LIVE_CTX={cid:a.id,code:a.code,uid:c.id,name:c.name,role:u,live:!!h,teacherId:a.teacherId||a.ownerUid||""};window.ECX_LK_SYNC&&window.ECX_LK_SYNC()}catch(ecxLiveErr){}const P=w.useRef(null),_=w.useRef(null),q=w.useRef(null),W=w.useRef(null),Q=w.useRef(!1),he=w.useRef(null),[R,ee]=w.useState("camera"),[ae,Se]=w.useState(!1),[Be,ve]=w.useState(""),[B,O]=w.useState(!1),[ie,pe]=w.useState(!1),[ce,Pe]=w.useState(0),[ke,qe]=w.useState(null),[Te,Me]=w.useState(!1),[Oe,Fe]=w.useState(""),[$,xe]=w.useState(xf[1]),[A,N]=w.useState(3),[I,v]=w.useState(!0),[E,G]=w.useState(!1),[le,ue]=w.useState(!1),[je,Ce]=w.useState(0),[we,Re]=w.useState(()=>gy(a.id)),[ze,Rt]=w.useState("");function _t(T){T&&T.preventDefault&&T.preventDefault();const Y=ze.trim();if(!Y)return;const H=[...we,{id:"c"+Date.now(),name:c.name,userId:c.id,text:Y,at:Date.now()}];Re(H),vy(a.id,H),Rt("")}const Mt=w.useRef(h);Mt.current=h,w.useRef(!1);const hn=a.live&&a.live.lessonId||"";async function et(T,Y){if(!T||!T.size)return!1;try{let H=hn;if(!H){const lt=$f(a.id,{title:l("بث مباشر — {d}",{d:new Date().toLocaleDateString("ar-EG")}),byName:c.name});H=lt?lt.id:""}const He=(a.lessons||[]).find(lt=>lt.id===H),tt=(He?He.title:l("بث مباشر"))+" — "+new Date().toLocaleDateString("ar-EG");return await Qf({classId:a.id,lessonId:H,title:tt,mime:T.type||"video/webm",size:T.size,duration:Y||0,blob:T,byId:c.id,byName:c.name}),j(l("التسجيل اتحفظ في تسجيلات الفصل.")),!0}catch{return j(l("مش قادر أحفظ تسجيل البث. جرّب تاني من تبويب «التسجيل».")),!1}}const L=w.useRef(!1),X=w.useRef(null);w.useEffect(()=>{X.current=_.current}),w.useEffect(()=>{L.current=E},[E]),w.useEffect(()=>()=>{const T=X.current;try{ecxBoardSaveAll({canvas:T,classId:a.id,code:a.code,title:a.title,byId:c.id,byName:c.name,notice:j,clearAfter:!1})}catch{}const Y=W.current;if(Y){W.current=null;try{Y.stop()}catch{}Promise.resolve(Y.done).then(async H=>{if(!(!H||!H.size)){if(Mt.current){await et(H,Math.max(1,Math.round(H.size/3e4)));return}try{await bl({title:l("تسجيل {title}",{title:a.title}),kind:"recording",filename:`educircle-recording-${a.code}-${Xa()}.webm`,mime:H.type||"video/webm",size:H.size,blob:H,uploadedBy:c.id,uploaderName:c.name,classId:a.id}),j(l("التسجيل وقف واتحفظ تلقائيًا في مكتبة المواد."))}catch{}}}).catch(()=>{})}},[]),w.useEffect(()=>{let T=!1;async function Y(){Se(!1),ve("");try{const H=R==="camera"?await hy():await py();if(T){H.getTracks().forEach(tt=>tt.stop());return}q.current=H;const He=P.current;He&&(He.srcObject=H,He.muted=!0,He.play().catch(()=>{})),Se(!0)}catch(H){T||ve(my(H,R))}}return Y(),()=>{T=!0;const H=q.current;H&&(H.getTracks().forEach(He=>He.stop()),q.current=null)}},[R,je]);const[Ie,Ee]=w.useState(Date.now()),We=h&&a.live&&a.live.startedAt?a.live.startedAt:0;w.useEffect(()=>{if(!We)return;Ee(Date.now());const T=setInterval(()=>Ee(Date.now()),1e3);return()=>clearInterval(T)},[We]);const dt=We?Math.max(0,Math.floor((Ie-We)/1e3)):0,Le=(()=>{const T=dt,Y=Math.floor(T/3600),H=Math.floor(T%3600/60),He=T%60,tt=lt=>String(lt).padStart(2,"0");return Y>0?tt(Y)+":"+tt(H)+":"+tt(He):tt(H)+":"+tt(He)})();w.useEffect(()=>{if(!B)return;const T=setInterval(()=>Pe(Y=>Y+1),1e3);return()=>clearInterval(T)},[B]),w.useEffect(()=>{if(!B)return;const T=Y=>{Y.preventDefault(),Y.returnValue=""};return window.addEventListener("beforeunload",T),()=>window.removeEventListener("beforeunload",T)},[B]);function V(){if(typeof MediaRecorder>"u"){j(l("المتصفح ده مش بيدعم التسجيل."));return}const T=q.current;if(!T){j(l("مفيش كاميرا شغالة. اسمح للمتصفح بالكاميرا الأول وبعدها دوس تسجيل."));return}try{const Y=yy(T);W.current=Y,Y.start(),O(!0),pe(!1),Pe(0),qe(null),Fe("")}catch(Y){j(l("المتصفح مش قادر يبدأ التسجيل: ")+Y.message)}}async function ye(){const T=W.current;if(!T)return;O(!1),T.stop();let Y=null;try{Y=await T.done}catch{Y=null}if(W.current=null,!Y||Y.size===0){j(l("التسجيل طلع فاضي. جرّب تاني واتأكد إن الكاميرا شغالة."));return}if(pe(!1),h){await et(Y,ce);return}const H=`educircle-recording-${a.code}-${Xa()}.webm`;hc(Y,H),qe({blob:Y,filename:H,size:Y.size}),j(l("التسجيل نزل في مجلد التنزيلات على جهازك."))}async function wt(){if(ke){Me(!0);try{await bl({title:l("تسجيل {title}",{title:a.title}),kind:"recording",filename:ke.filename,mime:ke.blob.type||"video/webm",size:ke.size,blob:ke.blob,uploadedBy:c.id,uploaderName:c.name}),Fe(l("التسجيل اتحفظ في مكتبة المواد. تقدر تلاقيه هناك وتنزّله تاني في أي وقت."))}catch(T){j(l("مش قادر أحفظ التسجيل في المكتبة: ")+T.message)}Me(!1)}}function ft(){const T=W.current;if(T)try{ie?(T.resume(),pe(!1)):(T.pause(),pe(!0))}catch{}}async function Ts(){const T=W.current,Y=ce;if(T){O(!1);try{T.stop()}catch{}let H=null;try{H=await T.done}catch{H=null}W.current=null,await et(H,Y)}p&&p()}const Gt=w.useRef(!1);w.useEffect(()=>{!h||!ae||Gt.current||u!=="teacher"&&u!=="admin"||B||W.current||(Gt.current=!0,V())},[h,ae,B]);function Xt(){const T=q.current;if(!T)return;const Y=!I;T.getAudioTracks().forEach(H=>{H.enabled=Y}),v(Y)}w.useEffect(()=>{Pt();const T=()=>Pt();return window.addEventListener("resize",T),()=>window.removeEventListener("resize",T)},[]);function Pt(){const T=_.current;if(!T)return;const Y=T.getBoundingClientRect(),H=Math.min(window.devicePixelRatio||1,2),He=Math.max(320,Math.round((Y.width||320)*H)),tt=Math.max(220,Math.round((Y.height||220)*H));if(T.width===He&&T.height===tt)return;const lt=document.createElement("canvas");lt.width=T.width,lt.height=T.height,T.width&&T.height&&lt.getContext("2d").drawImage(T,0,0),T.width=He,T.height=tt;const gn=T.getContext("2d");gn.lineCap="round",gn.lineJoin="round",lt.width&&lt.height&&gn.drawImage(lt,0,0,He,tt)}function Vt(T){const Y=_.current,H=Y.getBoundingClientRect();return{x:(T.clientX-H.left)*(Y.width/(H.width||1)),y:(T.clientY-H.top)*(Y.height/(H.height||1))}}function pn(){const T=_.current,Y=T?T.width/700:1;return Math.max(1,A*Math.max(Y,.6))}function On(T){const H=_.current.getContext("2d");H.fillStyle=$,H.beginPath(),H.arc(T.x,T.y,pn()/2,0,Math.PI*2),H.fill()}function mn(T,Y){const H=_.current.getContext("2d");H.strokeStyle=$,H.lineWidth=pn(),H.beginPath(),H.moveTo(T.x,T.y),H.lineTo(Y.x,Y.y),H.stroke()}function pr(T){var H,He;Q.current=!0;const Y=Vt(T);he.current=Y,On(Y),G(!0),(He=(H=T.currentTarget).setPointerCapture)==null||He.call(H,T.pointerId)}function Rs(T){if(!Q.current)return;const Y=Vt(T),H=he.current;H&&mn(H,Y),he.current=Y}function es(){Q.current=!1,he.current=null}function Ps(){const T=_.current;T.getContext("2d").clearRect(0,0,T.width,T.height),G(!1)}function ts(){const T=_.current;if(!T)return;if(!E&&!ecxBoardAny()){j(l("ارسم حاجة على السبورة الأول، وبعدها احفظ الصورة."));return}ecxBoardSaveAll({classId:a.id,code:a.code,title:a.title,byId:c.id,byName:c.name,notice:Fe,setBusy:ue,clearAfter:!0})}const ns=[{id:a.teacherId,name:a.teacherName||l("غير معروف"),label:l("المعلم")},...(a.assistants||[]).map(T=>({id:T.id,name:T.name,label:T.kind==="trainer"?l("مدرب"):l("مساعد")}))],Wt=(a.members||[]).length,yn=l(u==="teacher"?"مدرس":u==="admin"?"أدمن":"طالب"),Zt=u==="teacher"||u==="admin";return s.jsxs("section",{className:"livePage",children:[s.jsxs("div",{className:"liveHeader",children:[s.jsxs("div",{children:[s.jsx("span",{className:"liveDot"}),l("فصل محلي"),s.jsx("b",{children:a.title}),s.jsx("small",{children:l("الكود: {code} · إنت: {name} ({role})",{code:a.code,name:c.name,role:l(yn)})}),h&&s.jsxs("span",{className:"liveClock",children:[s.jsx("span",{className:"liveDot"})," ",l("مدة البث")," ",Le]})]}),s.jsxs("div",{className:"headerBtns",children:[s.jsxs("button",{className:"secondary small",onClick:C,children:[s.jsx(Ol,{size:15})," ",l("مكتبة المواد")]}),s.jsx("button",{className:"ecxExitBtn",title:l("مغادرة"),"aria-label":l("مغادرة"),onClick:()=>{if(window.ECX_IS_OWNER&&typeof Ts==="function"){if(window.confirm("تقفل المحاضرة للكل؟"))Ts();return}y()},children:"→"}),h&&Zt&&p&&ecxIsOwner(a)&&s.jsxs("button",{className:"danger small",onClick:Ts,children:[s.jsx(rr,{size:15})," ",l("إنهاء البث")]})]})]}),s.jsxs("div",{className:"stageWrap",children:[s.jsx("video",{ref:P,className:"stageVideo",autoPlay:!0,playsInline:!0,muted:!0}),!ae&&!Be&&s.jsx("div",{className:"stageMsg",children:l("جارٍ تشغيل الكاميرا…")}),Be&&s.jsxs("div",{className:"stageMsg error",children:[s.jsx("p",{children:Be}),s.jsxs("button",{className:"secondary small",onClick:()=>Ce(T=>T+1),children:[s.jsx(cm,{size:14})," ",l("إعادة التشغيل")]})]}),B&&s.jsxs("div",{className:"recBadge",children:[s.jsx("span",{className:"recDot"})," ",l(ie?"متوقف مؤقتًا":"جاري التسجيل")," ",ni(ce)]})]}),h&&window.ECX_LK_NO_SERVER&&window.ECX_LK_NO_SERVER()&&s.jsx("p",{className:"liveNote",children:l("البث بين جهازين مختلفين محتاج سيرفر فيديو (LiveKit أو زيها). اللي بتشوفه هنا كاميرا جهازك إنت، مش كاميرا المعلم. لما نوصل للسيرفر، البث هيشتغل بين الأجهزة.")}),h&&s.jsxs("p",{className:"liveFree",children:[s.jsx(En,{size:14})," ",l("مفيش مدة محددة للبث: بيفضل شغال ساعة أو ساعتين أو أكتر، والعدّاد بيمشي لفوق. اللي بيقفله بس هو زرار «إنهاء البث» من المعلم.")]}),s.jsxs("div",{className:"controls",children:[s.jsxs("button",{className:R==="camera"?"control active":"control",onClick:()=>{B||((window.ecxLiveCamToggle&&window.ecxLiveCamToggle())||ee("camera"))},disabled:B,children:[s.jsx(ir,{}),s.jsx("small",{children:l("كاميرا")})]}),navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia&&s.jsxs("button",{className:R==="screen"?"control active":"control",onClick:()=>{B||ee("screen")},disabled:B,children:[s.jsx(lm,{}),s.jsx("small",{children:l("مشاركة الشاشة")})]}),s.jsxs("button",{className:I?"control":"control off",onClick:Xt,children:[I?s.jsx(Cf,{}):s.jsx(Sf,{}),s.jsx("small",{children:l("الصوت")})]}),Zt&&!B&&s.jsxs("button",{className:"control rec",onClick:V,children:[s.jsx(uf,{}),s.jsx("small",{children:l("ابدأ التسجيل")})]}),Zt&&B&&s.jsxs("button",{className:"control",onClick:ft,children:[ie?s.jsx(uf,{}):s.jsx(rr,{}),s.jsx("small",{children:l(ie?"استئناف":"إيقاف مؤقت")})]}),Zt&&B&&s.jsxs("button",{className:"control end",onClick:ye,children:[s.jsx(rr,{}),s.jsx("small",{children:l("إيقاف التسجيل")})]}),!Zt&&s.jsxs("div",{className:"controlHint",children:[s.jsx(Jt,{size:16})," ",l("التسجيل للمدرس — إنت تقدر تشوف السبورة وتنزّل المواد.")]}),s.jsx("p",{className:"hintBox",children:l(h?"التسجيل شغال مع البث لوحده. لما تدوس «إنهاء البث» بيتحفظ في تسجيلات الفصل، وتلاقيه في تبويب «التسجيل».":"لو خرجت من الفصل والتسجيل شغال، بيتوقف ويتحفظ في مكتبة المواد تلقائيًا.")})]}),h&&s.jsxs(s.Fragment,{children:[s.jsxs("div",{className:"livePeople",children:[s.jsxs("h3",{children:[s.jsx(Jt,{size:17})," ",l("الحاضرون على الجهاز ده ({n})",{n:1+ns.length})]}),s.jsxs("div",{className:"peopleList",children:[s.jsxs("span",{className:"personChip me",children:[c.name," (",l("إنت"),")"]}),ns.map(T=>s.jsxs("span",{className:"personChip",children:[T.name," (",T.label,")"]},T.id))]}),Wt>0&&s.jsx("p",{className:"muted",children:l("وفي {n} عضو في الفصل على الجهاز ده.",{n:Wt})})]}),s.jsxs("div",{className:"liveChat",children:[s.jsxs("h3",{children:[s.jsx(dn,{size:17})," ",l("الدردشة")]}),s.jsxs("div",{className:"chatBox",children:[we.length===0&&s.jsx("p",{className:"muted",children:l("لسه مفيش رسايل.")}),we.map(T=>s.jsxs("div",{className:"chatMsg",children:[s.jsxs("div",{className:"chatHead",children:[s.jsx("b",{children:T.name}),s.jsx("small",{children:new Date(T.at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"})})]}),s.jsx("p",{children:T.text})]},T.id))]}),s.jsxs("form",{onSubmit:_t,className:"joinRow",children:[s.jsx("input",{value:ze,onChange:T=>Rt(T.target.value),placeholder:l("اكتب رسالة…")}),s.jsxs("button",{className:"primary",children:[s.jsx(wc,{size:15}),l("إرسال")]})]})]})]}),ke&&s.jsxs("div",{className:"clipCard",children:[s.jsxs("div",{children:[s.jsx("b",{children:l("التسجيل جاهز")}),s.jsxs("small",{children:[ke.filename," · ",l("{n} كيلوبايت",{n:Math.max(1,Math.round(ke.size/1024))})]})]}),s.jsxs("div",{className:"clipBtns",children:[s.jsxs("button",{className:"secondary small",onClick:()=>hc(ke.blob,ke.filename),children:[s.jsx(lr,{size:14})," ",l("تنزيل تاني")]}),s.jsxs("button",{className:"primary small",onClick:wt,disabled:Te,children:[s.jsx(ff,{size:14})," ",l(Te?"بيتحفظ…":"احفظه في المكتبة")]})]})]}),Oe&&s.jsx("p",{className:"savedNote",children:Oe}),s.jsxs("div",{className:"boardBox",children:[s.jsxs("div",{className:"boardHead",children:[s.jsxs("div",{children:[s.jsxs("h3",{children:[s.jsx(jc,{size:18}),l("السبورة")]}),s.jsx("p",{children:l(Zt?"اكتب أو ارسم بالماوس أو بإيدك على الشاشة اللمس، وبعدها احفظ الصورة.":"سبورة المدرس — تقدر تشوفها وتنزّل صورها من المكتبة.")})]}),s.jsxs("div",{className:"boardTools",children:[xf.map(T=>s.jsx("button",{className:$===T?"swatch active":"swatch",style:{background:T},onClick:()=>xe(T),"aria-label":l("لون {c}",{c:T})},T)),s.jsxs("select",{value:A,onChange:T=>N(Number(T.target.value)),className:"penSize",children:[s.jsx("option",{value:2,children:l("رفيع")}),s.jsx("option",{value:3,children:l("عادي")}),s.jsx("option",{value:6,children:l("عريض")})]}),s.jsxs("button",{className:"secondary small",onClick:Ps,children:[s.jsx(em,{size:14})," ",l("مسح")]}),s.jsxs("button",{className:"primary small",onClick:ts,disabled:le,children:[s.jsx(ff,{size:14})," ",l(le?"بيتحفظ…":"حفظ صورة السبورة")]})]})]}),s.jsx("canvas",{ref:_,className:"boardCanvas",onPointerDown:pr,onPointerMove:Rs,onPointerUp:es,onPointerLeave:es,onPointerCancel:es})]})]})}const jy={pdf:"PDF",image:l("صورة"),recording:l("تسجيل"),file:l("ملف")};function wy(a,c){const u=String(a||"").toLowerCase();return u.includes("pdf")||/\.pdf$/i.test(c||"")?"pdf":u.startsWith("image/")?"image":u.startsWith("video/")||u.startsWith("audio/")?"recording":"file"}function ky(a){const c=Number(a)||0;return c<1024?c+l(" بايت"):c<1024*1024?(c/1024).toFixed(0)+l(" كيلوبايت"):(c/(1024*1024)).toFixed(1)+l(" ميجابايت")}function Ny(a){try{return new Date(a).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"})}catch{return""}}function Sy({kind:a}){return a==="pdf"?s.jsx(ar,{}):a==="image"?s.jsx(rm,{}):a==="recording"?s.jsx(ir,{}):s.jsx(tm,{})}function Cy({user:a,role:c,setNotice:u,onBack:h,classId:p="",className:y=""}){const[j,C]=w.useState([]),[P,_]=w.useState(""),[q,W]=w.useState(!0),[Q,he]=w.useState(!1),R=c==="teacher"||c==="admin";async function ee(){W(!0);try{C((await _c()).filter(z=>!z||z.kind!=="board"))}catch(O){u(l("مش قادر أقرأ المكتبة: ")+O.message)}W(!1)}w.useEffect(()=>{ee()},[]);async function ae(O){const ie=Array.from(O.target.files||[]);if(ie.length){he(!0);try{for(const pe of ie)await bl({title:pe.name,kind:wy(pe.type,pe.name),filename:pe.name,mime:pe.type||"application/octet-stream",size:pe.size,blob:pe,uploadedBy:a.id,uploaderName:a.name,classId:p});u(l("تم رفع {n} ملف على المكتبة.",{n:ie.length})),await ee()}catch(pe){u(l("الرفع فشل: ")+pe.message)}he(!1),O.target.value=""}}async function Se(O){try{const ie=await Af(O.id);if(!ie||!ie.blob){u(l("الملف مش موجود في المكتبة."));return}const pe=URL.createObjectURL(ie.blob),ce=document.createElement("a");ce.href=pe,ce.download=ie.filename||"file",ce.style.display="none",document.body.appendChild(ce),ce.click(),ce.remove(),setTimeout(()=>URL.revokeObjectURL(pe),15e3)}catch(ie){u(l("التنزيل فشل: ")+ie.message)}}async function Be(O){if(window.confirm(l('متأكد إنك عايز تحذف "{name}" من المكتبة؟',{name:O.title})))try{await bf(O.id),u(l("تم حذف الملف من المكتبة.")),await ee()}catch(pe){u(l("الحذف فشل: ")+pe.message)}}const B=j.filter(O=>p?O.classId===p:!0).filter(O=>{const ie=P.trim().toLowerCase();return ie?String(O.title||"").toLowerCase().includes(ie)||String(O.filename||"").toLowerCase().includes(ie)||String(O.uploaderName||"").toLowerCase().includes(ie):!0});return s.jsxs("section",{className:"materialsPage",children:[s.jsxs("div",{className:"materialsHead",children:[s.jsxs("div",{children:[s.jsxs("h2",{children:[s.jsx(Ol,{size:22})," ",l("المواد الدراسية"),y?` — ${y}`:""]}),s.jsx("p",{className:"muted",children:l(R?"ارفع ملفات PDF والكتب والصور وتسجيلات المحاضرات، والطلاب ينزّلوها من هنا.":"كل اللي المعلم رفعه هنا. اضغط تنزيل على أي ملف.")})]}),s.jsxs("button",{className:"secondary small",onClick:h,children:[s.jsx(Kp,{size:15})," ",l("رجوع")]})]}),R?s.jsxs("label",{className:Q?"uploadZone busy":"uploadZone",children:[s.jsx("input",{type:"file",multiple:!0,onChange:ae,disabled:Q}),s.jsx(li,{size:22}),s.jsx("b",{children:l(Q?"بيرفع…":"ارفع ملفات (PDF / صور / أي ملف)")}),s.jsx("small",{children:l("تقدر تختار أكتر من ملف مرة واحدة")})]}):s.jsx("p",{className:"hintBox",children:l("الرفع للمدرسين والأدمن. إنت تقدر تنزّل أي ملف من اللستة تحت.")}),s.jsxs("div",{className:"searchRow",children:[s.jsx(Lc,{size:16}),s.jsx("input",{value:P,onChange:O=>_(O.target.value),placeholder:l("دوّر على ملف بالاسم…")})]}),q&&s.jsx("p",{className:"muted",children:l("بيحمّل المكتبة…")}),!q&&B.length===0&&s.jsxs("p",{className:"emptyBox",children:[l("المكتبة فاضية لسه.")," ",l(R?"ارفع أول ملف من الزرار اللي فوق.":"استنى المدرس يرفع ملفات.")]}),s.jsx("div",{className:"materialsList",children:B.map(O=>s.jsxs("div",{className:"materialItem",children:[s.jsx("div",{className:"fileIcon",children:s.jsx(Sy,{kind:O.kind})}),s.jsxs("div",{className:"fileMeta",children:[s.jsx("b",{children:O.title}),s.jsxs("small",{children:[jy[O.kind]||l("ملف")," · ",ky(O.size)," · ",Ny(O.createdAt),O.uploaderName?" · "+l("رفعه {name}",{name:O.uploaderName}):""]})]}),s.jsxs("div",{className:"fileActions",children:[s.jsxs("button",{className:"secondary small",onClick:()=>Se(O),children:[s.jsx(lr,{size:14})," ",l("تنزيل")]}),(c==="admin"||O.uploadedBy===a.id)&&s.jsxs("button",{className:"danger small",onClick:()=>Be(O),children:[s.jsx(or,{size:14})," ",l("حذف")]})]})]},O.id))}),s.jsx("p",{className:"tiny muted",style:{marginTop:18},children:l("الملفات دي محفوظة جوه المتصفح على الجهاز ده بس. مش مرفوعة على الإنترنت، ولو مسحت بيانات المتصفح هتتمسح. خد نسخة على جهازك بأي ملف مهم.")})]})}const sh="educircle_theme_v1";function zc(){try{const a=localStorage.getItem(sh);if(a==="light"||a==="dark"||a==="system")return a}catch{}return"light"}function zy(){try{return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches}catch{return!1}}function jf(a){return a==="system"?zy()?"dark":"light":a==="dark"?"dark":"light"}function rh(a){try{document.documentElement.dataset.theme=jf(a),document.documentElement.style.colorScheme=jf(a)}catch{}}function Ey(a){try{localStorage.setItem(sh,a)}catch{}rh(a)}rh(zc());const Ec=15e4;function pc(a){let c="";for(let u=0;u<a.length;u++)c+=String.fromCharCode(a[u]);return btoa(c)}function mc(a){const c=atob(String(a||"")),u=new Uint8Array(c.length);for(let h=0;h<c.length;h++)u[h]=c.charCodeAt(h);return u}function Hc(){try{return!!(typeof crypto<"u"&&crypto.subtle&&crypto.getRandomValues)}catch{return!1}}async function lh(a,c,u){const h=new TextEncoder,p=await crypto.subtle.importKey("raw",h.encode(String(a||"")),"PBKDF2",!1,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:c,iterations:u,hash:"SHA-256"},p,{name:"AES-GCM",length:256},!1,["encrypt","decrypt"])}async function Ty(a,c){if(!Hc())throw new Error("no-crypto");const u=crypto.getRandomValues(new Uint8Array(16)),h=crypto.getRandomValues(new Uint8Array(12)),p=await lh(c,u,Ec),y=new TextEncoder().encode(JSON.stringify(a)),j=await crypto.subtle.encrypt({name:"AES-GCM",iv:h},p,y);return{app:"EduCircle",kind:"encrypted-backup",version:1,createdAt:new Date().toISOString(),kdf:{name:"PBKDF2",hash:"SHA-256",iterations:Ec,salt:pc(u)},cipher:{name:"AES-GCM",iv:pc(h)},payload:pc(new Uint8Array(j))}}async function Ry(a,c){if(!Hc())throw new Error("no-crypto");const u=Number(a&&a.kdf&&a.kdf.iterations)||Ec,h=mc(a.kdf.salt),p=mc(a.cipher.iv),y=await lh(c,h,u);let j;try{j=await crypto.subtle.decrypt({name:"AES-GCM",iv:p},y,mc(a.payload))}catch{throw new Error("bad-password")}return JSON.parse(new TextDecoder().decode(j))}const Cs="الريحاني اكاديمي";l(Cs);const si="v19.7.7",hi="educircle_chat_v1";function ah(a){try{const c=JSON.parse(localStorage.getItem(hi)||"{}")||{};return Array.isArray(c[a])?c[a]:[]}catch{return[]}}function wf(a,c){let u={};try{u=JSON.parse(localStorage.getItem(hi)||"{}")||{}}catch{u={}}u[a]=c.slice(-200),localStorage.setItem(hi,JSON.stringify(u));try{If(a,c)}catch{}}function pi(a,c,u){const h=new Blob([c],{type:u||"text/plain;charset=utf-8"}),p=URL.createObjectURL(h),y=document.createElement("a");y.href=p,y.download=a,document.body.appendChild(y),y.click(),setTimeout(()=>{URL.revokeObjectURL(p),y.remove()},1500)}function ih(a){const c=u=>String(u).padStart(2,"0");return a.getFullYear()+"-"+c(a.getMonth()+1)+"-"+c(a.getDate())}function Tc(){return ih(new Date)}function Py(a){if(!a)return"";const c=new Date(a);return isNaN(c.getTime())?"":Ul(ih(c))}function Ly(a){const c=String(a??"");return/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}function Za(a){return a.map(Ly).join(",")}const oh="16508702892";function ch(a,c){const u=(a.attendance||{})[zn()]||{},h=c.filter(C=>u[C.id]==="present").length,p=Math.max(0,c.length-h),y=[l("ملخص فصل «{title}»",{title:a.title}),l("عدد الطلاب: {n}",{n:c.length}),l("حضور النهاردة: {present} حاضر · {absent} غايب",{present:h,absent:p})],j=(a.quizzes||[]).slice(-3);return j.length===0?y.push(l("مفيش نتايج اختبارات لسه.")):j.forEach(C=>{const P=C.results||[];if(P.length===0){y.push(l("{quiz}: مفيش نتايج لسه",{quiz:C.title}));return}const _=Math.round(P.reduce((q,W)=>q+(W.total?W.score/W.total*100:0),0)/P.length);y.push(l("{quiz}: {n} نتيجة · متوسط {avg}%",{quiz:C.title,n:P.length,avg:_}))}),y.push(l("محتاج مساعدة في إيه؟")),y.join(`
+function xy({room:a,user:c,role:u,live:h=!1,onEndLive:p,onExit:y,setNotice:j,onLibrary:C}){try{window.ECX_LIVE_CTX={cid:a.id,code:a.code,uid:c.id,name:c.name,role:u,live:!!h,teacherId:a.teacherId||a.ownerUid||""};window.ECX_LK_SYNC&&window.ECX_LK_SYNC()}catch(ecxLiveErr){}const P=w.useRef(null),_=w.useRef(null),q=w.useRef(null),W=w.useRef(null),Q=w.useRef(!1),he=w.useRef(null),[R,ee]=w.useState("camera"),[ae,Se]=w.useState(!1),[Be,ve]=w.useState(""),[B,O]=w.useState(!1),[ie,pe]=w.useState(!1),[ce,Pe]=w.useState(0),[ke,qe]=w.useState(null),[Te,Me]=w.useState(!1),[Oe,Fe]=w.useState(""),[$,xe]=w.useState(xf[1]),[A,N]=w.useState(3),[I,v]=w.useState(!0),[E,G]=w.useState(!1),[le,ue]=w.useState(!1),[je,Ce]=w.useState(0),[we,Re]=w.useState(()=>gy(a.id)),[ze,Rt]=w.useState("");function _t(T){T&&T.preventDefault&&T.preventDefault();const Y=ze.trim();if(!Y)return;const H=[...we,{id:"c"+Date.now(),name:c.name,userId:c.id,text:Y,at:Date.now()}];Re(H),vy(a.id,H),Rt("")}const Mt=w.useRef(h);Mt.current=h,w.useRef(!1);const hn=a.live&&a.live.lessonId||"";async function et(T,Y){if(!T||!T.size)return!1;try{let H=hn;if(!H){const lt=$f(a.id,{title:l("بث مباشر — {d}",{d:new Date().toLocaleDateString("ar-EG")}),byName:c.name});H=lt?lt.id:""}const He=(a.lessons||[]).find(lt=>lt.id===H),tt=(He?He.title:l("بث مباشر"))+" — "+new Date().toLocaleDateString("ar-EG");return await Qf({classId:a.id,lessonId:H,title:tt,mime:T.type||"video/webm",size:T.size,duration:Y||0,blob:T,byId:c.id,byName:c.name}),j(l("التسجيل اتحفظ في تسجيلات الفصل.")),!0}catch{return j(l("مش قادر أحفظ تسجيل البث. جرّب تاني من تبويب «التسجيل».")),!1}}const L=w.useRef(!1),X=w.useRef(null);w.useEffect(()=>{X.current=_.current}),w.useEffect(()=>{L.current=E},[E]),w.useEffect(()=>()=>{const T=X.current;try{ecxBoardSaveAll({canvas:T,classId:a.id,code:a.code,title:a.title,byId:c.id,byName:c.name,notice:j,clearAfter:!1})}catch{}const Y=W.current;if(Y){W.current=null;try{Y.stop()}catch{}Promise.resolve(Y.done).then(async H=>{if(!(!H||!H.size)){if(Mt.current){await et(H,Math.max(1,Math.round(H.size/3e4)));return}try{await bl({title:l("تسجيل {title}",{title:a.title}),kind:"recording",filename:`educircle-recording-${a.code}-${Xa()}.webm`,mime:H.type||"video/webm",size:H.size,blob:H,uploadedBy:c.id,uploaderName:c.name,classId:a.id}),j(l("التسجيل وقف واتحفظ تلقائيًا في مكتبة المواد."))}catch{}}}).catch(()=>{})}},[]),w.useEffect(()=>{let T=!1;async function Y(){Se(!1),ve("");try{const H=R==="camera"?await hy():await py();if(T){H.getTracks().forEach(tt=>tt.stop());return}q.current=H;const He=P.current;He&&(He.srcObject=H,He.muted=!0,He.play().catch(()=>{})),Se(!0)}catch(H){T||ve(my(H,R))}}return Y(),()=>{T=!0;const H=q.current;H&&(H.getTracks().forEach(He=>He.stop()),q.current=null)}},[R,je]);const[Ie,Ee]=w.useState(Date.now()),We=h&&a.live&&a.live.startedAt?a.live.startedAt:0;w.useEffect(()=>{if(!We)return;Ee(Date.now());const T=setInterval(()=>Ee(Date.now()),1e3);return()=>clearInterval(T)},[We]);const dt=We?Math.max(0,Math.floor((Ie-We)/1e3)):0,Le=(()=>{const T=dt,Y=Math.floor(T/3600),H=Math.floor(T%3600/60),He=T%60,tt=lt=>String(lt).padStart(2,"0");return Y>0?tt(Y)+":"+tt(H)+":"+tt(He):tt(H)+":"+tt(He)})();w.useEffect(()=>{if(!B)return;const T=setInterval(()=>Pe(Y=>Y+1),1e3);return()=>clearInterval(T)},[B]),w.useEffect(()=>{if(!B)return;const T=Y=>{Y.preventDefault(),Y.returnValue=""};return window.addEventListener("beforeunload",T),()=>window.removeEventListener("beforeunload",T)},[B]);function V(){if(typeof MediaRecorder>"u"){j(l("المتصفح ده مش بيدعم التسجيل."));return}const T=q.current;if(!T){j(l("مفيش كاميرا شغالة. اسمح للمتصفح بالكاميرا الأول وبعدها دوس تسجيل."));return}try{const Y=yy(T);W.current=Y,Y.start(),O(!0),pe(!1),Pe(0),qe(null),Fe("")}catch(Y){j(l("المتصفح مش قادر يبدأ التسجيل: ")+Y.message)}}async function ye(){const T=W.current;if(!T)return;O(!1),T.stop();let Y=null;try{Y=await T.done}catch{Y=null}if(W.current=null,!Y||Y.size===0){j(l("التسجيل طلع فاضي. جرّب تاني واتأكد إن الكاميرا شغالة."));return}if(pe(!1),h){await et(Y,ce);return}const H=`educircle-recording-${a.code}-${Xa()}.webm`;hc(Y,H),qe({blob:Y,filename:H,size:Y.size}),j(l("التسجيل نزل في مجلد التنزيلات على جهازك."))}async function wt(){if(ke){Me(!0);try{await bl({title:l("تسجيل {title}",{title:a.title}),kind:"recording",filename:ke.filename,mime:ke.blob.type||"video/webm",size:ke.size,blob:ke.blob,uploadedBy:c.id,uploaderName:c.name}),Fe(l("التسجيل اتحفظ في مكتبة المواد. تقدر تلاقيه هناك وتنزّله تاني في أي وقت."))}catch(T){j(l("مش قادر أحفظ التسجيل في المكتبة: ")+T.message)}Me(!1)}}function ft(){const T=W.current;if(T)try{ie?(T.resume(),pe(!1)):(T.pause(),pe(!0))}catch{}}async function Ts(){const T=W.current,Y=ce;if(T){O(!1);try{T.stop()}catch{}let H=null;try{H=await T.done}catch{H=null}W.current=null,await et(H,Y)}p&&p()}const Gt=w.useRef(!1);w.useEffect(()=>{!h||!ae||Gt.current||u!=="teacher"&&u!=="admin"||B||W.current||(Gt.current=!0,V())},[h,ae,B]);function Xt(){const T=q.current;if(!T)return;const Y=!I;T.getAudioTracks().forEach(H=>{H.enabled=Y}),v(Y)}w.useEffect(()=>{Pt();const T=()=>Pt();return window.addEventListener("resize",T),()=>window.removeEventListener("resize",T)},[]);function Pt(){const T=_.current;if(!T)return;const Y=T.getBoundingClientRect(),H=Math.min(window.devicePixelRatio||1,2),He=Math.max(320,Math.round((Y.width||320)*H)),tt=Math.max(220,Math.round((Y.height||220)*H));if(T.width===He&&T.height===tt)return;const lt=document.createElement("canvas");lt.width=T.width,lt.height=T.height,T.width&&T.height&&lt.getContext("2d").drawImage(T,0,0),T.width=He,T.height=tt;const gn=T.getContext("2d");gn.lineCap="round",gn.lineJoin="round",lt.width&&lt.height&&gn.drawImage(lt,0,0,He,tt)}function Vt(T){const Y=_.current,H=Y.getBoundingClientRect();return{x:(T.clientX-H.left)*(Y.width/(H.width||1)),y:(T.clientY-H.top)*(Y.height/(H.height||1))}}function pn(){const T=_.current,Y=T?T.width/700:1;return Math.max(1,A*Math.max(Y,.6))}function On(T){const H=_.current.getContext("2d");H.fillStyle=$,H.beginPath(),H.arc(T.x,T.y,pn()/2,0,Math.PI*2),H.fill()}function mn(T,Y){const H=_.current.getContext("2d");H.strokeStyle=$,H.lineWidth=pn(),H.beginPath(),H.moveTo(T.x,T.y),H.lineTo(Y.x,Y.y),H.stroke()}function pr(T){var H,He;Q.current=!0;const Y=Vt(T);he.current=Y,On(Y),G(!0),(He=(H=T.currentTarget).setPointerCapture)==null||He.call(H,T.pointerId)}function Rs(T){if(!Q.current)return;const Y=Vt(T),H=he.current;H&&mn(H,Y),he.current=Y}function es(){Q.current=!1,he.current=null}function Ps(){const T=_.current;T.getContext("2d").clearRect(0,0,T.width,T.height),G(!1)}function ts(){const T=_.current;if(!T)return;if(!E&&!ecxBoardAny()){j(l("ارسم حاجة على السبورة الأول، وبعدها احفظ الصورة."));return}ecxBoardSaveAll({classId:a.id,code:a.code,title:a.title,byId:c.id,byName:c.name,notice:Fe,setBusy:ue,clearAfter:!0})}const ns=[{id:a.teacherId,name:a.teacherName||l("غير معروف"),label:l("المعلم")},...(a.assistants||[]).map(T=>({id:T.id,name:T.name,label:T.kind==="trainer"?l("مدرب"):l("مساعد")}))],Wt=(a.members||[]).length,yn=l(u==="teacher"?"مدرس":u==="admin"?"أدمن":"طالب"),Zt=u==="teacher"||u==="admin";return s.jsxs("section",{className:"livePage",children:[s.jsxs("div",{className:"liveHeader",children:[s.jsxs("div",{children:[s.jsx("span",{className:"liveDot"}),l("فصل محلي"),s.jsx("b",{children:a.title}),s.jsx("small",{children:l("الكود: {code} · إنت: {name} ({role})",{code:a.code,name:c.name,role:l(yn)})}),h&&s.jsxs("span",{className:"liveClock",children:[s.jsx("span",{className:"liveDot"})," ",l("مدة البث")," ",Le]})]}),s.jsxs("div",{className:"headerBtns",children:[s.jsxs("button",{className:"secondary small",onClick:C,children:[s.jsx(Ol,{size:15})," ",l("مكتبة المواد")]}),s.jsx("button",{className:"ecxExitBtn",title:l("مغادرة"),"aria-label":l("مغادرة"),onClick:()=>{if(window.ECX_IS_OWNER&&typeof Ts==="function"){if(window.confirm("تقفل المحاضرة للكل؟"))Ts();return}y()},children:"→"}),h&&Zt&&p&&ecxIsOwner(a)&&s.jsxs("button",{className:"danger small",onClick:Ts,children:[s.jsx(rr,{size:15})," ",l("إنهاء البث")]})]})]}),s.jsxs("div",{className:"stageWrap",children:[s.jsx("video",{ref:P,className:"stageVideo",autoPlay:!0,playsInline:!0,muted:!0}),!ae&&!Be&&s.jsx("div",{className:"stageMsg",children:l("جارٍ تشغيل الكاميرا…")}),Be&&s.jsxs("div",{className:"stageMsg error",children:[s.jsx("p",{children:Be}),s.jsxs("button",{className:"secondary small",onClick:()=>Ce(T=>T+1),children:[s.jsx(cm,{size:14})," ",l("إعادة التشغيل")]})]}),B&&s.jsxs("div",{className:"recBadge",children:[s.jsx("span",{className:"recDot"})," ",l(ie?"متوقف مؤقتًا":"جاري التسجيل")," ",ni(ce)]})]}),h&&window.ECX_LK_NO_SERVER&&window.ECX_LK_NO_SERVER()&&s.jsx("p",{className:"liveNote",children:l("البث بين جهازين مختلفين محتاج سيرفر فيديو (LiveKit أو زيها). اللي بتشوفه هنا كاميرا جهازك إنت، مش كاميرا المعلم. لما نوصل للسيرفر، البث هيشتغل بين الأجهزة.")}),h&&s.jsxs("p",{className:"liveFree",children:[s.jsx(En,{size:14})," ",l("مفيش مدة محددة للبث: بيفضل شغال ساعة أو ساعتين أو أكتر، والعدّاد بيمشي لفوق. اللي بيقفله بس هو زرار «إنهاء البث» من المعلم.")]}),s.jsxs("div",{className:"controls",children:[s.jsxs("button",{className:R==="camera"?"control active":"control",onClick:()=>{B||((window.ecxLiveCamToggle&&window.ecxLiveCamToggle())||ee("camera"))},disabled:B,children:[s.jsx(ir,{}),s.jsx("small",{children:l("كاميرا")})]}),navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia&&s.jsxs("button",{className:R==="screen"?"control active":"control",onClick:()=>{B||ee("screen")},disabled:B,children:[s.jsx(lm,{}),s.jsx("small",{children:l("مشاركة الشاشة")})]}),s.jsxs("button",{className:I?"control":"control off",onClick:Xt,children:[I?s.jsx(Cf,{}):s.jsx(Sf,{}),s.jsx("small",{children:l("الصوت")})]}),Zt&&!B&&s.jsxs("button",{className:"control rec",onClick:V,children:[s.jsx(uf,{}),s.jsx("small",{children:l("ابدأ التسجيل")})]}),Zt&&B&&s.jsxs("button",{className:"control",onClick:ft,children:[ie?s.jsx(uf,{}):s.jsx(rr,{}),s.jsx("small",{children:l(ie?"استئناف":"إيقاف مؤقت")})]}),Zt&&B&&s.jsxs("button",{className:"control end",onClick:ye,children:[s.jsx(rr,{}),s.jsx("small",{children:l("إيقاف التسجيل")})]}),!Zt&&s.jsxs("div",{className:"controlHint",children:[s.jsx(Jt,{size:16})," ",l("التسجيل للمدرس — إنت تقدر تشوف السبورة وتنزّل المواد.")]}),s.jsx("p",{className:"hintBox",children:l(h?"التسجيل شغال مع البث لوحده. لما تدوس «إنهاء البث» بيتحفظ في تسجيلات الفصل، وتلاقيه في تبويب «التسجيل».":"لو خرجت من الفصل والتسجيل شغال، بيتوقف ويتحفظ في مكتبة المواد تلقائيًا.")})]}),h&&s.jsxs(s.Fragment,{children:[s.jsxs("div",{className:"livePeople",children:[s.jsxs("h3",{children:[s.jsx(Jt,{size:17})," ",l("الحاضرون على الجهاز ده ({n})",{n:1+ns.length})]}),s.jsxs("div",{className:"peopleList",children:[s.jsxs("span",{className:"personChip me",children:[c.name," (",l("إنت"),")"]}),ns.map(T=>s.jsxs("span",{className:"personChip",children:[T.name," (",T.label,")"]},T.id))]}),Wt>0&&s.jsx("p",{className:"muted",children:l("وفي {n} عضو في الفصل على الجهاز ده.",{n:Wt})})]}),s.jsxs("div",{className:"liveChat",children:[s.jsxs("h3",{children:[s.jsx(dn,{size:17})," ",l("الدردشة")]}),s.jsxs("div",{className:"chatBox",children:[we.length===0&&s.jsx("p",{className:"muted",children:l("لسه مفيش رسايل.")}),we.map(T=>s.jsxs("div",{className:"chatMsg",children:[s.jsxs("div",{className:"chatHead",children:[s.jsx("b",{children:T.name}),s.jsx("small",{children:new Date(T.at).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"})})]}),s.jsx("p",{children:T.text})]},T.id))]}),s.jsxs("form",{onSubmit:_t,className:"joinRow",children:[s.jsx("input",{value:ze,onChange:T=>Rt(T.target.value),placeholder:l("اكتب رسالة…")}),s.jsxs("button",{className:"primary",children:[s.jsx(wc,{size:15}),l("إرسال")]})]})]})]}),ke&&s.jsxs("div",{className:"clipCard",children:[s.jsxs("div",{children:[s.jsx("b",{children:l("التسجيل جاهز")}),s.jsxs("small",{children:[ke.filename," · ",l("{n} كيلوبايت",{n:Math.max(1,Math.round(ke.size/1024))})]})]}),s.jsxs("div",{className:"clipBtns",children:[s.jsxs("button",{className:"secondary small",onClick:()=>hc(ke.blob,ke.filename),children:[s.jsx(lr,{size:14})," ",l("تنزيل تاني")]}),s.jsxs("button",{className:"primary small",onClick:wt,disabled:Te,children:[s.jsx(ff,{size:14})," ",l(Te?"بيتحفظ…":"احفظه في المكتبة")]})]})]}),Oe&&s.jsx("p",{className:"savedNote",children:Oe}),s.jsxs("div",{className:"boardBox",children:[s.jsxs("div",{className:"boardHead",children:[s.jsxs("div",{children:[s.jsxs("h3",{children:[s.jsx(jc,{size:18}),l("السبورة")]}),s.jsx("p",{children:l(Zt?"اكتب أو ارسم بالماوس أو بإيدك على الشاشة اللمس، وبعدها احفظ الصورة.":"سبورة المدرس — تقدر تشوفها وتنزّل صورها من المكتبة.")})]}),s.jsxs("div",{className:"boardTools",children:[xf.map(T=>s.jsx("button",{className:$===T?"swatch active":"swatch",style:{background:T},onClick:()=>xe(T),"aria-label":l("لون {c}",{c:T})},T)),s.jsxs("select",{value:A,onChange:T=>N(Number(T.target.value)),className:"penSize",children:[s.jsx("option",{value:2,children:l("رفيع")}),s.jsx("option",{value:3,children:l("عادي")}),s.jsx("option",{value:6,children:l("عريض")})]}),s.jsxs("button",{className:"secondary small",onClick:Ps,children:[s.jsx(em,{size:14})," ",l("مسح")]}),s.jsxs("button",{className:"primary small",onClick:ts,disabled:le,children:[s.jsx(ff,{size:14})," ",l(le?"بيتحفظ…":"حفظ صورة السبورة")]})]})]}),s.jsx("canvas",{ref:_,className:"boardCanvas",onPointerDown:pr,onPointerMove:Rs,onPointerUp:es,onPointerLeave:es,onPointerCancel:es})]})]})}const jy={pdf:"PDF",image:l("صورة"),recording:l("تسجيل"),file:l("ملف")};function wy(a,c){const u=String(a||"").toLowerCase();return u.includes("pdf")||/\.pdf$/i.test(c||"")?"pdf":u.startsWith("image/")?"image":u.startsWith("video/")||u.startsWith("audio/")?"recording":"file"}function ky(a){const c=Number(a)||0;return c<1024?c+l(" بايت"):c<1024*1024?(c/1024).toFixed(0)+l(" كيلوبايت"):(c/(1024*1024)).toFixed(1)+l(" ميجابايت")}function Ny(a){try{return new Date(a).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"})}catch{return""}}function Sy({kind:a}){return a==="pdf"?s.jsx(ar,{}):a==="image"?s.jsx(rm,{}):a==="recording"?s.jsx(ir,{}):s.jsx(tm,{})}function Cy({user:a,role:c,setNotice:u,onBack:h,classId:p="",className:y=""}){const[j,C]=w.useState([]),[P,_]=w.useState(""),[q,W]=w.useState(!0),[Q,he]=w.useState(!1),R=c==="teacher"||c==="admin";async function ee(){W(!0);try{C((await _c()).filter(z=>!z||z.kind!=="board"))}catch(O){u(l("مش قادر أقرأ المكتبة: ")+O.message)}W(!1)}w.useEffect(()=>{ee()},[]);async function ae(O){const ie=Array.from(O.target.files||[]);if(ie.length){he(!0);try{for(const pe of ie)await bl({title:pe.name,kind:wy(pe.type,pe.name),filename:pe.name,mime:pe.type||"application/octet-stream",size:pe.size,blob:pe,uploadedBy:a.id,uploaderName:a.name,classId:p});u(l("تم رفع {n} ملف على المكتبة.",{n:ie.length})),await ee()}catch(pe){u(l("الرفع فشل: ")+pe.message)}he(!1),O.target.value=""}}async function Se(O){try{const ie=await Af(O.id);if(!ie||!ie.blob){u(l("الملف مش موجود في المكتبة."));return}const pe=URL.createObjectURL(ie.blob),ce=document.createElement("a");ce.href=pe,ce.download=ie.filename||"file",ce.style.display="none",document.body.appendChild(ce),ce.click(),ce.remove(),setTimeout(()=>URL.revokeObjectURL(pe),15e3)}catch(ie){u(l("التنزيل فشل: ")+ie.message)}}async function Be(O){if(window.confirm(l('متأكد إنك عايز تحذف "{name}" من المكتبة؟',{name:O.title})))try{await bf(O.id),u(l("تم حذف الملف من المكتبة.")),await ee()}catch(pe){u(l("الحذف فشل: ")+pe.message)}}const B=j.filter(O=>p?O.classId===p:!0).filter(O=>{const ie=P.trim().toLowerCase();return ie?String(O.title||"").toLowerCase().includes(ie)||String(O.filename||"").toLowerCase().includes(ie)||String(O.uploaderName||"").toLowerCase().includes(ie):!0});return s.jsxs("section",{className:"materialsPage",children:[s.jsxs("div",{className:"materialsHead",children:[s.jsxs("div",{children:[s.jsxs("h2",{children:[s.jsx(Ol,{size:22})," ",l("المواد الدراسية"),y?` — ${y}`:""]}),s.jsx("p",{className:"muted",children:l(R?"ارفع ملفات PDF والكتب والصور وتسجيلات المحاضرات، والطلاب ينزّلوها من هنا.":"كل اللي المعلم رفعه هنا. اضغط تنزيل على أي ملف.")})]}),s.jsxs("button",{className:"secondary small",onClick:h,children:[s.jsx(Kp,{size:15})," ",l("رجوع")]})]}),R?s.jsxs("label",{className:Q?"uploadZone busy":"uploadZone",children:[s.jsx("input",{type:"file",multiple:!0,onChange:ae,disabled:Q}),s.jsx(li,{size:22}),s.jsx("b",{children:l(Q?"بيرفع…":"ارفع ملفات (PDF / صور / أي ملف)")}),s.jsx("small",{children:l("تقدر تختار أكتر من ملف مرة واحدة")})]}):s.jsx("p",{className:"hintBox",children:l("الرفع للمدرسين والأدمن. إنت تقدر تنزّل أي ملف من اللستة تحت.")}),s.jsxs("div",{className:"searchRow",children:[s.jsx(Lc,{size:16}),s.jsx("input",{value:P,onChange:O=>_(O.target.value),placeholder:l("دوّر على ملف بالاسم…")})]}),q&&s.jsx("p",{className:"muted",children:l("بيحمّل المكتبة…")}),!q&&B.length===0&&s.jsxs("p",{className:"emptyBox",children:[l("المكتبة فاضية لسه.")," ",l(R?"ارفع أول ملف من الزرار اللي فوق.":"استنى المدرس يرفع ملفات.")]}),s.jsx("div",{className:"materialsList",children:B.map(O=>s.jsxs("div",{className:"materialItem",children:[s.jsx("div",{className:"fileIcon",children:s.jsx(Sy,{kind:O.kind})}),s.jsxs("div",{className:"fileMeta",children:[s.jsx("b",{children:O.title}),s.jsxs("small",{children:[jy[O.kind]||l("ملف")," · ",ky(O.size)," · ",Ny(O.createdAt),O.uploaderName?" · "+l("رفعه {name}",{name:O.uploaderName}):""]})]}),s.jsxs("div",{className:"fileActions",children:[s.jsxs("button",{className:"secondary small",onClick:()=>Se(O),children:[s.jsx(lr,{size:14})," ",l("تنزيل")]}),(c==="admin"||O.uploadedBy===a.id)&&s.jsxs("button",{className:"danger small",onClick:()=>Be(O),children:[s.jsx(or,{size:14})," ",l("حذف")]})]})]},O.id))}),s.jsx("p",{className:"tiny muted",style:{marginTop:18},children:l("الملفات دي محفوظة جوه المتصفح على الجهاز ده بس. مش مرفوعة على الإنترنت، ولو مسحت بيانات المتصفح هتتمسح. خد نسخة على جهازك بأي ملف مهم.")})]})}const sh="educircle_theme_v1";function zc(){try{const a=localStorage.getItem(sh);if(a==="light"||a==="dark"||a==="system")return a}catch{}return"light"}function zy(){try{return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches}catch{return!1}}function jf(a){return a==="system"?zy()?"dark":"light":a==="dark"?"dark":"light"}function rh(a){try{document.documentElement.dataset.theme=jf(a),document.documentElement.style.colorScheme=jf(a)}catch{}}function Ey(a){try{localStorage.setItem(sh,a)}catch{}rh(a)}rh(zc());const Ec=15e4;function pc(a){let c="";for(let u=0;u<a.length;u++)c+=String.fromCharCode(a[u]);return btoa(c)}function mc(a){const c=atob(String(a||"")),u=new Uint8Array(c.length);for(let h=0;h<c.length;h++)u[h]=c.charCodeAt(h);return u}function Hc(){try{return!!(typeof crypto<"u"&&crypto.subtle&&crypto.getRandomValues)}catch{return!1}}async function lh(a,c,u){const h=new TextEncoder,p=await crypto.subtle.importKey("raw",h.encode(String(a||"")),"PBKDF2",!1,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:c,iterations:u,hash:"SHA-256"},p,{name:"AES-GCM",length:256},!1,["encrypt","decrypt"])}async function Ty(a,c){if(!Hc())throw new Error("no-crypto");const u=crypto.getRandomValues(new Uint8Array(16)),h=crypto.getRandomValues(new Uint8Array(12)),p=await lh(c,u,Ec),y=new TextEncoder().encode(JSON.stringify(a)),j=await crypto.subtle.encrypt({name:"AES-GCM",iv:h},p,y);return{app:"EduCircle",kind:"encrypted-backup",version:1,createdAt:new Date().toISOString(),kdf:{name:"PBKDF2",hash:"SHA-256",iterations:Ec,salt:pc(u)},cipher:{name:"AES-GCM",iv:pc(h)},payload:pc(new Uint8Array(j))}}async function Ry(a,c){if(!Hc())throw new Error("no-crypto");const u=Number(a&&a.kdf&&a.kdf.iterations)||Ec,h=mc(a.kdf.salt),p=mc(a.cipher.iv),y=await lh(c,h,u);let j;try{j=await crypto.subtle.decrypt({name:"AES-GCM",iv:p},y,mc(a.payload))}catch{throw new Error("bad-password")}return JSON.parse(new TextDecoder().decode(j))}const Cs="الريحاني اكاديمي";l(Cs);const si="v19.8.1",hi="educircle_chat_v1";function ah(a){try{const c=JSON.parse(localStorage.getItem(hi)||"{}")||{};return Array.isArray(c[a])?c[a]:[]}catch{return[]}}function wf(a,c){let u={};try{u=JSON.parse(localStorage.getItem(hi)||"{}")||{}}catch{u={}}u[a]=c.slice(-200),localStorage.setItem(hi,JSON.stringify(u));try{If(a,c)}catch{}}function pi(a,c,u){const h=new Blob([c],{type:u||"text/plain;charset=utf-8"}),p=URL.createObjectURL(h),y=document.createElement("a");y.href=p,y.download=a,document.body.appendChild(y),y.click(),setTimeout(()=>{URL.revokeObjectURL(p),y.remove()},1500)}function ih(a){const c=u=>String(u).padStart(2,"0");return a.getFullYear()+"-"+c(a.getMonth()+1)+"-"+c(a.getDate())}function Tc(){return ih(new Date)}function Py(a){if(!a)return"";const c=new Date(a);return isNaN(c.getTime())?"":Ul(ih(c))}function Ly(a){const c=String(a??"");return/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}function Za(a){return a.map(Ly).join(",")}const oh="16508702892";function ch(a,c){const u=(a.attendance||{})[zn()]||{},h=c.filter(C=>u[C.id]==="present").length,p=Math.max(0,c.length-h),y=[l("ملخص فصل «{title}»",{title:a.title}),l("عدد الطلاب: {n}",{n:c.length}),l("حضور النهاردة: {present} حاضر · {absent} غايب",{present:h,absent:p})],j=(a.quizzes||[]).slice(-3);return j.length===0?y.push(l("مفيش نتايج اختبارات لسه.")):j.forEach(C=>{const P=C.results||[];if(P.length===0){y.push(l("{quiz}: مفيش نتايج لسه",{quiz:C.title}));return}const _=Math.round(P.reduce((q,W)=>q+(W.total?W.score/W.total*100:0),0)/P.length);y.push(l("{quiz}: {n} نتيجة · متوسط {avg}%",{quiz:C.title,n:P.length,avg:_}))}),y.push(l("محتاج مساعدة في إيه؟")),y.join(`
 `)}function Iy(a){const c=String(a||"").trim().split(/\s+/).filter(Boolean);if(c.length===0)return"?";const u=c[0][0]||"",h=c.length>1?c[1][0]:c[0][1]||"";return(u+h).toUpperCase()}function Dy(a){const c=["#1676bd","#1d7a42","#5b3fbd","#b13434","#a8641b","#0f7b78"];let u=0;const h=String(a||"");for(let p=0;p<h.length;p++)u=u*31+h.charCodeAt(p)>>>0;return c[u%c.length]}function rt({name:a,userId:c,size:u=40}){const[h,p]=w.useState(""),[y,j]=w.useState(0);w.useEffect(()=>{let P=!0;return Tm(c).then(_=>{P&&p(_||"")}),()=>{P=!1}},[c,y]),w.useEffect(()=>{const P=()=>j(_=>_+1);return window.addEventListener("educircle-avatar",P),()=>window.removeEventListener("educircle-avatar",P)},[]);const C={width:u,height:u,fontSize:Math.max(11,Math.round(u*.38))};return h?s.jsx("img",{className:"avatarImg",src:h,alt:a||"",style:C}):s.jsx("span",{className:"avatarInitials",style:{...C,background:Dy(a)},children:Iy(a)})}function _y(a,c=200){return new Promise((u,h)=>{const p=new FileReader;p.onerror=()=>h(new Error("read")),p.onload=()=>{const y=new Image;y.onerror=()=>h(new Error("image")),y.onload=()=>{const j=document.createElement("canvas");j.width=c,j.height=c;const C=j.getContext("2d"),P=Math.min(y.width,y.height);C.drawImage(y,(y.width-P)/2,(y.height-P)/2,P,P,0,0,c,c),u(j.toDataURL("image/jpeg",.85))},y.src=p.result},p.readAsDataURL(a)})}function Rc(a){try{return new Date(a).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"})}catch{return""}}function My(){const[a,c]=w.useState(()=>ay()),[u,h]=w.useState("home"),[p,y]=w.useState(null),[j,C]=w.useState(""),[P,_]=w.useState(""),[q,W]=w.useState(""),[Q,he]=w.useState({mode:"local",reason:"init"}),[R,ee]=w.useState(typeof navigator>"u"?!0:navigator.onLine),[ae,Se]=w.useState(null);w.useEffect(()=>{let L=!0;try{ECX_noticeFn=O}catch{}const ECX_sync=We=>{L&&he(We.ready?{mode:"cloud",reason:""}:{mode:"local",reason:We.reason})},ECXretry=()=>{if(Bl().ready)return;Zr().then(ECX_sync).catch(()=>{})};Zr().then(ECX_sync).catch(()=>{}),setTimeout(ECXretry,4e3),setTimeout(ECXretry,12e3);const X=()=>{ee(!0),Al(),ECXretry()},Ie=()=>ee(!1);window.addEventListener("online",X),window.addEventListener("offline",Ie);const Ee=setInterval(()=>{ECXretry(),Al(),ECX_tick()},1e4),ECXf=()=>{ECX_tick(),ECXretry()},ECXv=()=>{document.visibilityState==="visible"&&(ECX_tick(),ECXretry())};window.addEventListener("focus",ECXf),document.addEventListener("visibilitychange",ECXv),setTimeout(()=>ECX_tick(),2500);return()=>{L=!1,window.removeEventListener("online",X),window.removeEventListener("offline",Ie),window.removeEventListener("focus",ECXf),document.removeEventListener("visibilitychange",ECXv),clearInterval(Ee)}},[]);const[Be,ve]=w.useState(!1),[B,O]=w.useState(""),[ie,pe]=w.useState(()=>!fi()),[ce,Pe]=w.useState(()=>Ml()),[ke,qe]=w.useState(!1),[Te,Me]=w.useState(!1),[Oe,Fe]=w.useState(0),[$,xe]=w.useState(bn());w.useEffect(()=>{if(!B)return;const L=setTimeout(()=>O(""),3200);return()=>clearTimeout(L)},[B]);const A=a?a.role:null,N=Om(a&&a.id),I=a?Nc(a.id).filter(L=>!L.read&&L.kind==="announce").length:0;w.useEffect(()=>{document.title=l(Cs)},[]),w.useEffect(()=>{const ECXb=()=>{Pe(Ml()),Fe(X=>X+1)};return window.addEventListener("ec-refresh",ECXb),()=>window.removeEventListener("ec-refresh",ECXb)},[]),w.useEffect(()=>{try{window.scrollTo(0,0)}catch{}},[u,p]);function v(){Pe(Ml()),Fe(L=>L+1)}function E(L,X){c(L),Pe(Ml()),h("home"),y(null),O(l("أهلاً {name} · دخلت كـ {role}",{name:L.name,role:l(Tn[L.role])}))}async function G(L){const X=Xr();let Ie=0;try{const Ee=JSON.parse(localStorage.getItem(hi)||"{}")||{};return X.forEach(Le=>{Ic(Le),Ie++,Ee[Le.id]&&If(Le.id,Ee[Le.id])}),(await _c()).forEach(Le=>{Le.classId&&(Df(Le.classId,Le),Ie++)}),(await gi({})).forEach(Le=>{Le.classId&&(_f(Le.classId,Le),Ie++)}),await Al(),await Pf("users/"+L,{migrated:!0,migratedAt:Date.now(),migratedRooms:X.length}),Ie}catch{return Ie}}async function le(L){if(!(!L||!Bl().ready))try{const X=await km("users/"+L),Ie=Xr();Ie.length>0&&(!X||!X.migrated)&&Se({busy:!1,done:0,total:Ie.length,error:"",uid:L})}catch{}}function ue(L){const X=String(L&&L.code||L&&L.message||"");return X.includes("email-already-in-use")?l("الإيميل ده معمول بيه حساب قبل كده. جرّب تسجيل الدخول."):X.includes("invalid-email")?l("الإيميل مش مظبوط."):X.includes("weak-password")?l("كلمة المرور ضعيفة. خلّيها ٦ حروف على الأقل."):X.includes("network")?l("مفيش نت. جرّب تاني لما النت يرجع."):X.includes("operation-not-allowed")?l("تسجيل الدخول بالإيميل مش مفعّل في فايربيز. فعّله من Authentication ← Sign-in method."):X.includes("unauthorized-domain")?l("اللينك ده مش مصرّح بيه في فايربيز. ضيفه في Authentication ← Settings ← Authorized domains."):l("حصلت مشكلة في السحابة: {m}",{m:X.slice(0,90)})}async function je(L){const X=await iy(L);if(!X.ok)return X;if(!Bl().ready)try{await Zr()}catch{}if(Bl().ready)try{const Ie=await pf(L.name,L.email,L.password);fc(X.user.id,Ie.uid),mf({uid:Ie.uid,name:L.name,email:L.email,phone:L.phone,dob:L.dob||"",role:L.role}),await Al(),le(Ie.uid),ECX_repairCodes()}catch(Ie){const ECXc=String(Ie&&Ie.code||"");if(ECXc.indexOf("email-already-in-use")!==-1){try{const Ee=await vm(L.email,L.password);fc(X.user.id,Ee.uid),mf({uid:Ee.uid,name:L.name,email:L.email,role:L.role}),await Al(),le(Ee.uid),ECX_repairCodes()}catch{try{Es(Dt().filter(z=>z.id!==X.user.id)),localStorage.getItem(fr)===X.user.id&&localStorage.removeItem(fr)}catch{}return{ok:!1,error:l("الإيميل ده معمول بيه حساب قبل كده. سجّل الدخول بكلمة المرور القديمة، أو استعمل «نسيت كلمة السر»، أو إيميل تاني.")}}}else O(ue(Ie))}if(L&&L.role==="student"){try{localStorage.setItem("educircle_join_first_v1","1")}catch{}}return E(X.user),X}async function Ce(L,X){if(Bl().ready)try{const Ee=await vm(L,X),We=await dc(L,X);return We.ok&&(fc(We.user.id,Ee.uid),E(We.user),le(Ee.uid),ECX_repairCodes()),We}catch(Ee){if(!String(Ee&&Ee.code||"").includes("user-not-found")){const Ie2=await dc(L,X);return Ie2.ok&&E(Ie2.user),Ie2}try{const dt=await pf("",L,X),Le=await dc(L,X);if(Le.ok)return fc(Le.user.id,dt.uid),mf({uid:dt.uid,name:Le.user.name,email:L,phone:Le.user.phone||"",role:Le.user.role}),E(Le.user),le(dt.uid),Le}catch{}}const Ie=await dc(L,X);return Ie.ok&&E(Ie.user),Ie}async function we(L){try{return await xm(L),{ok:!0}}catch(X){return{ok:!1,error:ue(X)}}}function Re(){jm(),oy(),c(null),Pe(Ml()),h("home"),y(null),qe(!1),O(l("خرجت من الحساب."))}async function ze(L){if(!a)return{ok:!1,error:l("مفيش حساب مفتوح.")};const X=await cy(a.id,L);return X.ok&&(Qm(a.id),c(null),Pe(Ml()),h("home"),y(null),qe(!1),Me(!1),pe(!fi()),O(l("تم حذف الحساب نهائيًا."))),X}function Rt(L){const X=ry(L);if(qe(!1),!X.ok){O(X.error);return}c(X.user),h("home"),y(null),v(),O(l("دخلت بحساب {name} ({role})",{name:X.user.name,role:l(Tn[X.user.role])}))}function _t(L,X,Ie){X&&bm(X),C(Ie||""),y(L),h("class"),v()}function Mt(L){hm(L||(bn()==="en"?"ar":"en")),xe(bn())}function hn(L){if(L==="home"){h("home"),y(null);return}h(L)}const et=p?fn(p):null;return s.jsxs("div",{className:"app",children:[s.jsxs("header",{className:"topbar",children:[s.jsxs("div",{className:"brand",children:[s.jsx("div",{className:"brandIcon",children:s.jsx(nm,{})}),s.jsxs("div",{children:[s.jsx("b",{children:l(Cs)}),s.jsx("small",{children:l("التعليم يجمعنا")})]})]}),s.jsxs("div",{className:"topActions",children:[s.jsxs("span",{className:Q.mode==="cloud"&&R?"modeChip cloud":"modeChip local",children:[Q.mode==="cloud"&&R?l("سحابي"):l("محلي")," · ",si]}),a&&s.jsxs(s.Fragment,{children:[s.jsxs("button",{className:"navBtn langBtn",onClick:()=>Mt(),"aria-label":"Language",children:[s.jsx(Nf,{size:16})," ",bn()==="en"?"AR":"EN"]}),s.jsxs("span",{className:"userEmail",children:[a.name," · ",l(Tn[A])]}),s.jsxs("button",{className:"navBtn bellBtn",onClick:()=>h("notifications"),"aria-label":l("الإشعارات"),children:[s.jsx(yc,{size:17}),N>0&&s.jsx("span",{className:"badge",children:N}),s.jsx("span",{className:"bellLabel",children:l("إشعارات")})]})]})]})]}),(!R||Q.reason==="file"||Q.reason==="load")&&s.jsx("div",{className:"cloudBanner",children:R?l("{why}. كل حاجة بتتحفظ على الجهاز وهتترفع لما تفتحه من لينك.",{why:mi(Q.reason)}):l("مفيش نت — التطبيق شغال على البيانات المحفوظة، وكل حاجة بتتحفظ وهتترفع لوحدها لما النت يرجع.")}),ae&&s.jsx("div",{className:"migOverlay",children:s.jsxs("div",{className:"migCard",children:[s.jsx("h3",{children:l("عندك بيانات على الجهاز — نرفعها للسحابة؟")}),s.jsx("p",{className:"muted",children:l("عندك {n} فصل على الجهاز ده. لو رفعتهم هيبقوا متاحين على أي جهاز بنفس الحساب. مش بنمسح حاجة من جهازك.",{n:ae.total})}),ae.error&&s.jsx("p",{className:"errorText",children:ae.error}),s.jsxs("div",{className:"formButtons",children:[s.jsxs("button",{className:"primary",disabled:ae.busy,onClick:async()=>{Se({...ae,busy:!0,error:""});const L=await G(ae.uid);Se({...ae,busy:!1,done:L,error:""}),O(l("اترفع {n} عنصر للسحابة.",{n:L})),setTimeout(()=>Se(null),900)},children:[s.jsx(li,{size:16})," ",ae.busy?l("بيرفع…"):l("ارفع بيانات الجهاز")]}),s.jsx("button",{className:"secondary",disabled:ae.busy,onClick:()=>Se(null),children:l("بعدين")})]}),s.jsx("p",{className:"hintBox",children:l("لو قفلت الصفحة في النص، تفتح تاني وهيسألك تكمل من غير ما يكرر حاجة.")})]})}),s.jsxs("main",{children:[!a?s.jsx(by,{initialMode:"landing",onBack:null,accounts:ce,onSwitch:Rt,onSignUp:async L=>je(L),onSignIn:async(L,X)=>Ce(L,X),onForgot:async L=>we(L)},a?"signup-mode":"auth-mode"):u==="notifications"?s.jsx(Fy,{user:a,role:A,onBack:()=>h("home"),onOpenClass:(L,X)=>_t(L,X),refresh:v,setNotice:O}):u==="classes"?s.jsx(Oy,{user:a,role:A,version:Oe,onOpenClass:L=>_t(L,null),onChanged:v,setNotice:O}):u==="settings"?s.jsx(qy,{user:a,role:A,switchLang:Mt,onUserUpdate:L=>{c(L),v()},accounts:ce,onSwitch:Rt,onNewAccount:()=>h("signup"),onLogout:Re,onDeleteAccount:ze,setNotice:O}):u==="trainees"?s.jsx(Vy,{user:a,version:Oe,onOpenClass:L=>_t(L,null,"attendance")}):u==="chats"?s.jsx(Hy,{user:a,version:Oe,role:A,onOpenChat:L=>_t(L,null,"chat"),onChanged:v,setNotice:O}):u==="classroom"&&et?s.jsx(xy,{room:et,user:a,role:A,focusBoard:Be,live:Te,onEndLive:()=>{et&&Ff(et.id),Me(!1),h("class"),C(""),_(""),v(),O(l("خلصت البث. التسجيل اتحفظ في الدرس."))},onExit:()=>{Me(!1),h("class"),ve(!1)},setNotice:O,onLibrary:()=>h("materials")}):u==="materials"&&et?s.jsx(Cy,{user:a,role:A,classId:et.id,className:et.title,setNotice:O,onBack:()=>h("class")}):u==="class"&&et?s.jsx(Uy,{room:et,user:a,role:A,tab:j,setTab:C,lessonId:P,setLessonId:_,attDay:q,setAttDay:W,onBack:()=>{h("home"),y(null)},onOpenApp:L=>{if(L==="materials"){h("materials");return}if(L==="live"){Me(!0),ve(!1),h("classroom");return}if(L==="recording"){Me(!1),ve(!1),h("classroom");return}if(L==="board"){Me(!1),ve(!0),h("classroom");return}},refresh:v,setNotice:O},et.id+"-"+Oe):s.jsx(By,{user:a,role:A,accounts:ce,version:Oe,onOpenClass:(L,X)=>_t(L,X),onOpenLive:L=>{y(L),Me(!0),ve(!1),h("classroom"),v()},onChanged:v,setNotice:O}),B&&s.jsxs("div",{className:"notice",role:"status",children:[s.jsx("span",{children:B}),s.jsx("button",{onClick:()=>O(""),children:"×"})]})]}),a&&u!=="signup"&&s.jsx("nav",{className:"tabbar",children:[{key:"home",label:l("الرئيسية"),icon:s.jsx(sm,{size:20})},{key:"classes",label:l("الفصول"),icon:s.jsx(Jr,{size:20})},{key:"notifications",label:l("الإشعارات"),icon:s.jsx(yc,{size:20})},{key:"chats",label:l("الدردشة"),icon:s.jsx(dn,{size:20})},{key:"settings",label:l("الإعدادات"),icon:s.jsx(zf,{size:20})},{key:"trainees",label:l("المتدربون"),icon:s.jsx(Jt,{size:20})}].map(L=>{const X=L.key==="home"?["home","class","classroom","materials"].includes(u):u===L.key;return s.jsxs("button",{className:X?"tabBtn active":"tabBtn",onClick:()=>hn(L.key),children:[L.icon,s.jsx("small",{children:L.label}),L.key==="notifications"&&N>0&&s.jsx("span",{className:"tabBadge",children:N}),L.key==="chats"&&I>0&&s.jsx("span",{className:"tabBadge",children:I})]},L.key)})}),s.jsxs("footer",{children:[l(Cs)," © 2026 · ",l("منصة تعليمية قيد الإعداد")]})]},$)}function Ay({onCreate:a}){const[c,u]=w.useState(""),[h,p]=w.useState(""),[y,j]=w.useState(""),[C,P]=w.useState(""),[_,q]=w.useState(""),[W,Q]=w.useState(""),[Xa,Xb]=w.useState("");function he(R){R&&R.preventDefault&&R.preventDefault(),Q("");if(!Xa){Q(l("اختار نوع الحساب الأول."));return}if(C!==_){Q(l("الباسوردين مش زي بعض."));return}a({name:c,email:h,phone:"",password:C,role:Xa})}if(!Xa)return s.jsxs("section",{className:"panel authPanel",children:[s.jsx("h2",{children:l("أهلاً بيك")}),s.jsx("p",{className:"muted",children:l("أول حساب على الجهاز ده. اختار نوعه: معلم بيعمل فصول، ولا طالب بينضم بكود الفصل؟")}),s.jsxs("div",{className:"authRoleRow",children:[s.jsxs("button",{className:"roleBtn",onClick:()=>Xb("teacher"),children:[s.jsx(ir,{size:20}),s.jsx("b",{children:l("إنشاء حساب معلم")}),s.jsx("small",{children:l("يعمل فصول ويديرها")})]}),s.jsxs("button",{className:"roleBtn",onClick:()=>Xb("student"),children:[s.jsx(Jr,{size:20}),s.jsx("b",{children:l("إنشاء حساب طالب")}),s.jsx("small",{children:l("ينضم للفصول بكود")})]})]}),s.jsx("p",{className:"hintBox",children:l("مفيش أي باسورد جاهز في البرنامج. الحساب بيتعمل مرة واحدة على الجهاز ده.")})]});return s.jsxs("section",{className:"panel authPanel",children:[s.jsx("h2",{children:l(Xa==="student"?"إنشاء حساب طالب":"إنشاء حساب معلم")}),s.jsxs("form",{onSubmit:he,className:"form",children:[s.jsx("label",{children:l("الاسم")}),s.jsx("input",{value:c,onChange:R=>u(R.target.value),placeholder:l("اسمك")}),s.jsx("label",{children:l("البريد الإلكتروني")}),s.jsx("input",{type:"email",value:h,onChange:R=>p(R.target.value),placeholder:"name@example.com",dir:"ltr",inputMode:"email",required:!0}),s.jsx("label",{children:l("كلمة المرور")}),s.jsx("input",{type:"password",value:C,onChange:R=>P(R.target.value),placeholder:l("٦ أحرف على الأقل"),required:!0}),s.jsx("label",{children:l("كلمة المرور تاني")}),s.jsx("input",{type:"password",value:_,onChange:R=>q(R.target.value),placeholder:l("نفس كلمة المرور"),required:!0}),W&&s.jsx("p",{className:"errorText",children:W}),s.jsx("div",{className:"formButtons",children:s.jsx("button",{className:"primary",children:l("إنشاء حساب")})})]}),s.jsx("button",{type:"button",className:"linkBtn",onClick:()=>{Q(""),Xb("")},children:[s.jsx(xt,{size:14}),l("رجوع")]})]})}function by({accounts:a,onSwitch:c,onSignUp:u,onSignIn:h,onForgot:p,onBack:y,initialMode:j}){const[C,P]=w.useState(""),[_,q]=w.useState(j||"landing"),[W,Q]=w.useState(""),[he,R]=w.useState(""),[ee,ae]=w.useState(""),[Se,Be]=w.useState(""),[ve,B]=w.useState(""),[O,ie]=w.useState(""),[pe,ce]=w.useState(""),[Pe,ke]=w.useState(!1),[ecxEye1,ecxEye1s]=w.useState(!1),[ecxEye2,ecxEye2s]=w.useState(!1),[ecxD,ecxDs]=w.useState(""),[ecxM,ecxMs]=w.useState(""),[ecxY,ecxYs]=w.useState(""),[ecxPh,ecxPhs]=w.useState(""),qe=[{role:"teacher",label:l("إنشاء حساب معلم"),icon:s.jsx(ir,{size:18}),hint:l("يعمل فصول ويديرها")},{role:"student",label:l("إنشاء حساب طالب"),icon:s.jsx(Jr,{size:18}),hint:l("ينضم للفصول")}];function Te($){ce(""),B(""),ie(""),q($)}async function Me($){$&&$.preventDefault&&$.preventDefault(),ce("");const xe=he.trim(),A=ee.trim();if(!xe){ce(l("اكتب اسمك."));return}if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(A)){ce(l("الإيميل مش مظبوط. اكتبه زي name@example.com."));return}if(String(ve).length<6){ce(l("كلمة المرور لازم ٦ حروف على الأقل."));return}if(ve!==O){ce(l("كلمتين المرور مش زي بعض."));return}if(!ecxD&&!ecxM&&!ecxY){ce(l("نسيت تاريخ الميلاد."));return}if((ecxD||ecxM||ecxY)&&!(ecxD&&ecxM&&ecxY)){ce(l("كمّل تاريخ الميلاد: يوم وشهر وسنة."));return}if(ecxD&&(+ecxD<1||+ecxD>31)){ce(l("اليوم لازم يكون من 1 لـ 31."));return}if(ecxM&&(+ecxM<1||+ecxM>12)){ce(l("الشهر لازم يكون من 1 لـ 12."));return}if(ecxY&&(+ecxY<1900||+ecxY>new Date().getFullYear())){ce(l("سنة الميلاد مش مظبوطة."));return}if(!ecxPh){ce(l("نسيت رقم التليفون."));return}if(ecxPh&&!/^\+?[0-9]{7,15}$/.test(ecxPh.replace(/[\s-]/g,""))){ce(l("اكتب رقم هاتف صح."));return}ke(!0);const I=await u({name:xe,email:A,phone:ecxPh.replace(/[\s-]/g,""),password:ve,password2:O,role:W,dob:ecxD&&ecxM&&ecxY?ecxY+"-"+String(ecxM).padStart(2,"0")+"-"+String(ecxD).padStart(2,"0"):""});ke(!1),I&&!I.ok&&ce(I.error)}async function Oe(){if(ce(""),P(""),!ee.trim()){ce(l("اكتب الإيميل الأول."));return}if(!p){ce(l("استعادة كلمة السر محتاجة السحابة. افتح التطبيق من اللينك."));return}ke(!0);const $=await p(ee.trim());ke(!1),$&&$.ok?P(l("بعتنالك إيميل فيه لينك تغيير كلمة السر. بص على الإنبوكس (وكمان Spam).")):ce($&&$.error||l("مش قادر أبعت الإيميل دلوقتي."))}async function Fe($){if($&&$.preventDefault&&$.preventDefault(),ce(""),!ee.trim()){ce(l("اكتب الإيميل."));return}if(!ve){ce(l("اكتب كلمة المرور."));return}ke(!0);const xe=await h(ee.trim(),ve);ke(!1),xe&&!xe.ok&&ce(xe.error)}return s.jsxs(s.Fragment,{children:[y&&s.jsx("div",{className:"rowBtns",style:{marginBottom:12},children:s.jsxs("button",{className:"secondary small",onClick:y,children:[s.jsx(xt,{size:15}),l("رجوع للإعدادات")]})}),s.jsxs("section",{className:"hero",children:[s.jsxs("div",{children:[s.jsx("span",{className:"eyebrow",children:l("منصتك التعليمية")}),s.jsx("h1",{children:l(Cs)}),s.jsx("p",{children:l("فصول، دروس، سبورة، تسجيل للمحاضرات، ومكتبة مواد في مكان واحد.")})]}),s.jsxs("div",{className:"heroArt",children:[s.jsx("div",{className:"heroCircle",children:s.jsx(ir,{size:54})}),s.jsx("span",{children:l(Cs)})]})]}),_==="landing"&&s.jsxs(s.Fragment,{children:[s.jsxs("section",{className:"panel authPanel",children:[s.jsx("h2",{style:{marginTop:0},children:l("أهلاً بيك")}),s.jsxs("div",{className:"authChoices",children:[s.jsxs("button",{className:"authChoice primaryChoice",onClick:()=>Te("signup"),children:[s.jsx("span",{className:"authIcon",children:s.jsx(Xn,{size:22})}),s.jsx("b",{children:l("إنشاء حساب جديد")}),s.jsx("small",{children:l("حساب جديد — معلم أو طالب.")})]}),s.jsxs("button",{className:"authChoice",onClick:()=>Te("login"),children:[s.jsx("span",{className:"authIcon",children:s.jsx(df,{size:22})}),s.jsx("b",{children:l("تسجيل الدخول")}),s.jsx("small",{children:l("عندك حساب بالفعل — دخول بالإيميل وكلمة المرور.")})]})]})]}),a.length>0&&s.jsxs("section",{className:"panel",children:[s.jsx("h3",{style:{marginTop:0},children:l("حسابات على الجهاز ده")}),s.jsx("p",{className:"muted",children:l("ادخل بحساب موجود من غير ما تكتب باسورد.")}),a.map($=>s.jsxs("div",{className:"roomItem",children:[s.jsxs("div",{children:[s.jsx("b",{children:$.name}),s.jsxs("small",{children:[l(Tn[$.role])," · ",$.email]})]}),s.jsx("button",{className:"secondary small",onClick:()=>c($.id),children:l("دخول")})]},$.id))]})]}),_==="login"&&s.jsxs("section",{className:"panel authPanel",children:[s.jsx("h2",{style:{marginTop:0},children:l("تسجيل الدخول")}),s.jsx("p",{className:"muted",children:l("ادخل بالإيميل وكلمة المرور بتوع حسابك.")}),s.jsxs("form",{onSubmit:Fe,className:"form",children:[s.jsx("label",{children:l("البريد الإلكتروني")}),s.jsx("input",{type:"email",value:ee,onChange:$=>ae($.target.value),dir:"ltr",placeholder:"name@example.com",inputMode:"email"}),s.jsx("label",{children:l("كلمة المرور")}),s.jsx("input",{type:"password",value:ve,onChange:$=>B($.target.value),placeholder:l("كلمة المرور")}),pe&&s.jsx("p",{className:"errorText",children:pe}),s.jsxs("div",{className:"formButtons",children:[s.jsxs("button",{className:"primary",disabled:Pe,children:[s.jsx(df,{size:16})," ",l("تسجيل الدخول")]}),s.jsx("button",{type:"button",className:"secondary",onClick:()=>Te("signup"),children:l("إنشاء حساب")})]})]}),s.jsx("button",{type:"button",className:"linkBtn",onClick:Oe,disabled:Pe,children:l("نسيت كلمة السر؟")}),C&&s.jsx("p",{className:"hintBox",children:C}),s.jsxs("button",{type:"button",className:"linkBtn",onClick:()=>Te("landing"),children:[s.jsx(xt,{size:14}),l("رجوع")]})]}),_==="signup"&&s.jsxs("section",{className:"panel authPanel",children:[s.jsx("h2",{style:{marginTop:0},children:l(W?(W==="student"?"إنشاء حساب طالب":"إنشاء حساب معلم"):"اعمل حساب جديد")}),s.jsx("p",{className:"muted",children:l(W?"نوع الحساب:":"اختار نوع الحساب الأول:")}),s.jsx("div",{className:"roleButtons",children:qe.map($=>s.jsxs("button",{className:W===$.role?"roleBtn selected":"roleBtn",onClick:()=>Q($.role),children:[$.icon,s.jsx("b",{children:$.label}),s.jsx("small",{children:$.hint})]},$.role))}),!!W&&s.jsxs("form",{onSubmit:Me,className:"form",children:[s.jsx("label",{children:l("الاسم")}),s.jsx("input",{value:he,onChange:$=>R($.target.value),placeholder:l("اسمك")}),s.jsx("label",{children:l("البريد الإلكتروني")}),s.jsx("input",{type:"email",value:ee,onChange:$=>ae($.target.value),dir:"ltr",placeholder:"name@example.com",inputMode:"email"}),s.jsx("label",{children:l("رقم الهاتف")}),s.jsx("input",{type:"tel",value:ecxPh,onChange:$=>ecxPhs($.target.value),dir:"ltr",placeholder:"01xxxxxxxxx",inputMode:"tel",autoComplete:"tel"}),s.jsx("label",{children:l("تاريخ الميلاد")}),s.jsxs("div",{className:"ecxDobRow",children:[s.jsx("input",{value:ecxD,onChange:$=>ecxDs($.target.value.replace(/[^0-9]/g,"").slice(0,2)),placeholder:l("يوم"),inputMode:"numeric",maxLength:2,"aria-label":l("يوم")}),s.jsx("input",{value:ecxM,onChange:$=>ecxMs($.target.value.replace(/[^0-9]/g,"").slice(0,2)),placeholder:l("شهر"),inputMode:"numeric",maxLength:2,"aria-label":l("شهر")}),s.jsx("input",{value:ecxY,onChange:$=>ecxYs($.target.value.replace(/[^0-9]/g,"").slice(0,4)),placeholder:l("سنة"),inputMode:"numeric",maxLength:4,"aria-label":l("سنة")})]}),s.jsx("label",{children:l("كلمة المرور")}),s.jsxs("div",{className:"ecxPwWrap",children:[s.jsx("input",{type:ecxEye1?"text":"password",value:ve,onChange:$=>B($.target.value),placeholder:l("٦ أحرف على الأقل")}),s.jsx("button",{type:"button",className:ecxEye1?"ecxEye on":"ecxEye","aria-label":l("إظهار كلمة المرور"),onClick:()=>ecxEye1s(!ecxEye1),children:"👁"})]}),s.jsx("label",{children:l("كلمة المرور تاني")}),s.jsxs("div",{className:"ecxPwWrap",children:[s.jsx("input",{type:ecxEye2?"text":"password",value:O,onChange:$=>ie($.target.value),placeholder:l("نفس كلمة المرور")}),s.jsx("button",{type:"button",className:ecxEye2?"ecxEye on":"ecxEye","aria-label":l("إظهار كلمة المرور"),onClick:()=>ecxEye2s(!ecxEye2),children:"👁"})]}),pe&&s.jsx("p",{className:"errorText",children:pe}),s.jsxs("div",{className:"formButtons",children:[s.jsxs("button",{className:"primary",disabled:Pe,children:[s.jsx(Xn,{size:16})," ",l("إنشاء حساب")]}),s.jsx("button",{type:"button",className:"secondary",onClick:()=>Te("login"),children:l("تسجيل الدخول")})]})]}),s.jsxs("button",{type:"button",className:"linkBtn",onClick:()=>Te("landing"),children:[s.jsx(xt,{size:14}),l("رجوع")]})]})]})}let ECX_BUSY=!1;function By({user:a,role:c,version:u,onOpenClass:h,onOpenLive:p,onChanged:y,setNotice:j}){const[C,P]=w.useState(()=>Zn(a)),[_,q]=w.useState(""),[W,Q]=w.useState(""),[he,R]=w.useState(""),[ECX_dl,ECX_dlSet]=w.useState(null);const[ECX_jf,ECX_jfSet]=w.useState(()=>{try{return localStorage.getItem("educircle_join_first_v1")==="1"}catch{return!1}});const ECX_joinFirst=ECX_jf&&!ECX_dl;function ECX_jfDone(){try{localStorage.removeItem("educircle_join_first_v1")}catch{}ECX_jfSet(!1)}w.useEffect(()=>{P(Zn(a))},[a,u]);w.useEffect(()=>{const ECXdc=ECX_take();if(!ECXdc)return;R(ECXdc),ECX_peek(ECXdc).then(ECXv=>{ECXv&&ECX_dlSet(ECXv)}).catch(()=>{})},[]);const ee=c==="teacher"||c==="trainer"||c==="admin",[ae,Se]=w.useState(()=>gf(a));w.useEffect(()=>{Se(gf(a))},[a,u]);const Be=Fm(),ve=Tc(),B=bc(ve),O=C.filter(N=>{const I=N.schedule||{};return I.date?I.date===ve:!!I.day&&I.day===B});function ie(){return Te?ch(Te,Me):""}function pe(){if(!Te)return;const N="https://wa.me/"+oh+"?text="+encodeURIComponent(ie());window.open(N,"_blank","noopener"),j(l("فتحت واتساب بالملخص. لو مش فتح، استخدم «نسخ الملخص»."))}async function ce(){try{await navigator.clipboard.writeText(ie()),j(l("الملخص اتنسخ. الصقه في واتساب عند المساعد."))}catch{j(l("النسخ مش مسموح هنا. اختار النص وانسخه بإيدك."))}}const Pe=[];c==="student"&&C.forEach(N=>{(N.quizzes||[]).forEach(I=>{const v=(I.results||[]).find(E=>E.userId===a.id);v&&Pe.push({key:N.id+"-"+I.id,room:N,quiz:I.title,score:v.score,total:v.total,at:v.at})})});const ke=_.trim().toLowerCase(),qe=qc(),Te=C[0],Me=Te?(Te.members||[]).map(N=>qe.find(I=>I.id===N)).filter(Boolean):[],Oe=ke?C.filter(N=>N.title.toLowerCase().includes(ke)):[],Fe=[],$=[];if(ke){const N=new Set;C.forEach(I=>{const v=[],E=qe.find(G=>G.id===I.teacherId);E&&v.push({u:E,role:E.role}),(I.members||[]).forEach(G=>{const le=qe.find(ue=>ue.id===G);le&&v.push({u:le,role:le.role})}),v.forEach(({u:G,role:le})=>{if(!G.name.toLowerCase().includes(ke))return;const ue=I.id+"-"+G.id;N.has(ue)||(N.add(ue),Fe.push({key:ue,name:G.name,userId:G.id,role:le,room:I}))}),(I.lessons||[]).forEach(G=>{String(G.title||"").toLowerCase().includes(ke)&&$.push({key:I.id+"-"+G.id,title:G.title,room:I})})})}function xe(){const N=Ac({title:W.trim()||l("فصل جديد"),teacherId:a.id,teacherName:a.name});Cn({classId:N.id,className:N.title,kind:"class",tkey:"تم إنشاء فصل «{title}»",vars:{title:N.title}}),Q(""),P(Zn(a)),y(),j(l("تم إنشاء الفصل. كوده: {code}",{code:N.code})),h(N.id)}async function A(ECXc){if(ECX_BUSY)return;ECX_BUSY=!0;let N;try{N=await Hf(typeof ECXc==="string"&&ECXc?ECXc:he,a)}catch(ECXerr){N={ok:!1,error:l("مش قادر أبعت الطلب دلوقتي. جرّب تاني.")}}ECX_BUSY=!1;if(!N||!N.ok){j(N&&N.error?N.error:l("مش قادر أبعت الطلب دلوقتي. جرّب تاني."));return}ECX_drop();if(N.status==="member"){R(""),y(),j(l("إنت عضو في الفصل ده بالفعل.")),h(N.room.id);return}R(""),y(),ECX_dlSet(null),ECX_jfDone(),Se(gf(a)),ECX_tick(),j(l("طلب الانضمام اتبعت. مستني موافقة المعلم."))}return s.jsxs(s.Fragment,{children:[s.jsx("section",{className:"homeHead",children:s.jsxs("div",{children:[s.jsx("h1",{children:l("فصولك")}),s.jsxs("p",{className:"muted",children:[l("{n} فصل",{n:C.length})," · ",a.name," (",l(Tn[c]),")"]})]})}),s.jsxs("div",{className:"greetRow",children:[s.jsx(rt,{name:a.name,userId:a.id,size:46}),s.jsx("h2",{className:"greeting",children:l("أهلاً يا {name}",{name:a.name})})]}),ECX_joinFirst&&s.jsxs("section",{className:"panel joinFirstPanel",children:[s.jsx("h3",{style:{marginTop:0},children:l("انضم لفصلك بكود")}),s.jsx("p",{className:"muted",children:l("اكتب كود الفصل اللي المعلم ادّاه لك، وهنبعتله طلب انضمام.")}),s.jsxs("div",{className:"joinRow",children:[s.jsx("input",{value:he,onChange:N=>R(N.target.value.toUpperCase()),placeholder:"EDU-ABCDE",autoFocus:!0}),s.jsx("button",{className:"primary",onClick:()=>A(he),children:l("انضم إلى هذا الفصل")})]}),s.jsx("button",{type:"button",className:"linkBtn",onClick:ECX_jfDone,children:l("بعدين")})]}),O.length>0&&s.jsxs("section",{className:"panel todayBox",children:[s.jsxs("h3",{style:{marginTop:0},children:[s.jsx(ri,{size:18})," ",l("عندك حصة النهاردة")]}),O.map(N=>s.jsxs("button",{className:"todayRow",onClick:()=>h(N.id),children:[s.jsxs("div",{children:[s.jsx("b",{children:N.title}),s.jsxs("small",{children:[N.schedule&&N.schedule.time?l("الساعة {time}",{time:N.schedule.time}):l("الوقت مش محدد"),N.schedule&&N.schedule.date?" · "+Ul(N.schedule.date):""]})]}),s.jsx(xt,{size:16})]},"t"+N.id))]}),!ECX_joinFirst&&s.jsxs("section",{className:"panel searchPanel",children:[s.jsxs("div",{className:"searchRow",children:[s.jsx(Lc,{size:16}),s.jsx("input",{value:_,onChange:N=>q(N.target.value),placeholder:l("ابحث عن فصل أو مدرس أو طالب أو درس")})]}),ke&&s.jsxs("div",{className:"searchResults",children:[Oe.length===0&&Fe.length===0&&$.length===0&&s.jsx("p",{className:"emptyBox",children:l("مفيش حاجة اسمها «{q}» في فصولك. جرّب اسم تاني، أو ابحث بكود الفصل.",{q:_.trim()})}),s.jsx("b",{className:"searchGroup",children:l("الفصول")}),Oe.length===0&&s.jsx("p",{className:"muted",children:l("مفيش فصول بالاسم ده.")}),Oe.map(N=>s.jsxs("button",{className:"searchRowItem",onClick:()=>h(N.id),children:[s.jsx("span",{className:"searchIcon",children:s.jsx(Jr,{size:16})}),s.jsxs("div",{children:[s.jsx("b",{children:N.title}),s.jsx("small",{children:N.teacherName||l("بدون معلم")})]})]},"c"+N.id)),s.jsx("b",{className:"searchGroup",children:l("الأشخاص")}),Fe.length===0&&s.jsx("p",{className:"muted",children:l("مفيش حد بالاسم ده.")}),Fe.map(N=>s.jsxs("button",{className:"searchRowItem",onClick:()=>h(N.room.id),children:[s.jsx(rt,{name:N.name,userId:N.userId,size:32}),s.jsxs("div",{children:[s.jsx("b",{children:N.name}),s.jsxs("small",{children:[l(Tn[N.role])," · ",N.room.title]})]})]},N.key)),s.jsx("b",{className:"searchGroup",children:l("الدروس")}),$.length===0&&s.jsx("p",{className:"muted",children:l("مفيش دروس بالاسم ده.")}),$.map(N=>s.jsxs("button",{className:"searchRowItem",onClick:()=>h(N.room.id,null,"lessons"),children:[s.jsx("span",{className:"searchIcon",children:s.jsx(ar,{size:16})}),s.jsxs("div",{children:[s.jsx("b",{children:N.title}),s.jsx("small",{children:N.room.title})]})]},N.key))]})]}),ee&&s.jsxs("section",{className:"panel",children:[s.jsx("label",{children:l("اسم الفصل الجديد")}),s.jsx("input",{value:W,onChange:N=>Q(N.target.value),placeholder:l("مثال: ميكاترونكس — المستوى الأول")}),s.jsxs("button",{className:"primary full",onClick:xe,children:[s.jsx(Fl,{size:18})," ",l("إنشاء فصل جديد")]})]}),ECX_dl&&s.jsxs("section",{className:"panel",children:[s.jsx("h3",{style:{marginTop:0},children:l("دعوة للانضمام")}),s.jsx("p",{className:"muted",children:l("هتنضم لفصل «{title}» — المعلم: {teacher}",{title:ECX_dl.title||l("فصل"),teacher:ECX_dl.teacherName||l("غير معروف")})}),s.jsxs("button",{className:"primary full",onClick:()=>A(ECX_dl.code||""),children:[s.jsx(Fl,{size:18})," ",l("انضم للفصل ده")]})]}),!ECX_joinFirst&&s.jsxs("section",{className:"panel",children:[s.jsx("label",{children:l("عندك كود فصل؟")}),s.jsxs("div",{className:"joinRow",children:[s.jsx("input",{value:he,onChange:N=>R(N.target.value.toUpperCase()),placeholder:"EDU-ABCDE"}),s.jsx("button",{className:"primary",onClick:A,children:l("انضمام إلى هذا الفصل")})]})]}),ae.length>0&&s.jsxs("section",{className:"panel",children:[s.jsx("h3",{style:{marginTop:0},children:l("طلبات انضمام مستنية")}),s.jsx("p",{className:"muted",children:l("الفصول دي لسه مستنية موافقة المعلم. مش هتقدر تدخلها قبل ما يوافق.")}),ae.map(N=>s.jsxs("div",{className:"roomItem",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:N.title,size:34}),s.jsxs("div",{children:[s.jsx("b",{children:N.title}),s.jsxs("small",{children:[l("المعلم"),": ",N.teacherName||l("بدون معلم")," · ",l("رقم الفصل"),": ",N.code]})]})]}),s.jsx("span",{className:"roleChip pendingChip",children:l("مستني الموافقة")})]},"p"+N.id))]}),s.jsxs("div",{className:"classGrid",children:[C.length===0&&s.jsxs("p",{className:"emptyBox",children:[l("لسه مفيش فصول.")," ",l(ee?"اعمل فصلك الأول من فوق.":"اطلب من المعلم كود الفصل وانضم بيه.")]}),C.map(N=>s.jsxs("div",{className:"classCard",children:[s.jsx("div",{className:"classCardIcon",children:s.jsx(Jr,{size:22})}),s.jsxs("button",{className:"classCardMain",onClick:()=>h(N.id),children:[s.jsx("b",{children:N.title}),s.jsxs("small",{className:"teacherLine",children:[s.jsx(Jt,{size:13})," ",N.teacherName||l("بدون معلم")]}),s.jsxs("small",{className:"scheduleLine",children:[s.jsx(ri,{size:13})," ",ui(N)]}),s.jsxs("span",{className:"classMeta",children:[s.jsx(Jt,{size:13})," ",l("{n} طالب",{n:(N.members||[]).length})]})]}),di(N)&&s.jsxs("span",{className:"liveTag",children:[s.jsx("span",{className:"liveDot"})," ",l("مباشر الآن")]}),di(N)?s.jsxs("button",{className:"primary joinNow",onClick:()=>p(N.id),children:[s.jsx(Kt,{size:15})," ",l("انضمام إلى الفصل")]}):Be[N.id]&&s.jsx("button",{className:"primary joinNow",onClick:()=>h(N.id,Be[N.id]),children:l("انضمام")})]},N.id))]}),ee&&Te&&s.jsxs("section",{className:"panel",children:[s.jsxs("h3",{style:{marginTop:0},children:[s.jsx(dn,{size:18})," ",l("مساعد الفصل")," — ",Te.title]}),s.jsx("p",{className:"muted",children:l("ملخص سريع لفصلك الأساسي: عدد الطلاب، حضور النهاردة، ومتوسط نتايج الاختبارات.")}),s.jsx("pre",{className:"summaryBox",children:ie()}),s.jsxs("div",{className:"rowBtns",children:[s.jsxs("button",{className:"primary small",onClick:pe,children:[s.jsx(dn,{size:15})," ",l("اسأل المساعد")]}),s.jsxs("button",{className:"secondary small",onClick:ce,children:[s.jsx(vc,{size:15})," ",l("نسخ الملخص")]})]}),s.jsxs("p",{className:"hintBox",children:[s.jsx(En,{size:14})," ",l("الملخص بيروح لمساعدك على واتساب، والرد بيرجعلك هناك. التطبيق نفسه لسه مفيش عنده سيرفر، فمش بيرد جواه.")]})]}),c==="student"&&s.jsxs("section",{className:"panel",children:[s.jsxs("h3",{style:{marginTop:0},children:[s.jsx(Jp,{size:18})," ",l("درجاتي ونتايج الاختبارات")]}),Pe.length===0&&s.jsx("p",{className:"muted",children:l("لسه مفيش نتايج. لما تحل اختبار في أي فصل، الدرجة هتظهر هنا.")}),Pe.map(N=>s.jsxs("button",{className:"gradeRow",onClick:()=>h(N.room.id,null,"quizzes"),children:[s.jsxs("div",{children:[s.jsx("b",{children:N.quiz}),s.jsxs("small",{children:[N.room.title,N.at?" · "+Py(N.at):""]})]}),s.jsxs("span",{className:N.total&&N.score/N.total>=.5?"gradeChip":"gradeChip low",children:[N.score,"/",N.total]})]},N.key))]})]})}function Oy({user:a,role:c,version:u,onOpenClass:h,onChanged:p,setNotice:y}){const[j,C]=w.useState(()=>Zn(a)),[P,_]=w.useState(""),[q,W]=w.useState(""),[Q,he]=w.useState("");w.useEffect(()=>{C(Zn(a))},[a,u]);const R=c==="teacher"||c==="trainer"||c==="admin",ee=Q.trim().toLowerCase(),ae=ee?j.filter(B=>String(B.title||"").toLowerCase().includes(ee)):j;function Se(B){B&&B.preventDefault&&B.preventDefault();const O=q.trim();if(!O){y(l("اكتب اسم الفصل الأول."));return}const ie=Ac({title:O,teacherId:a.id,teacherName:a.name});W(""),p(),y(l("تم إنشاء الفصل «{title}».",{title:ie.title}))}function Be(B,O){Bf(B.id,a.id),_(""),p(),y(O?l("خرجت من فصل «{title}». الفصل زي ما هو لطلابه، وتقدر ترجع بكود الفصل.",{title:B.title}):l("خرجت من فصل «{title}». الفصل نفسه زي ما هو.",{title:B.title}))}function ve(B){Ym(B.id),Km(B.id),Im(B.id),_(""),p(),y(l("تم حذف الفصل «{title}» نهائيًا.",{title:B.title}))}return s.jsxs("section",{className:"panel profilePage classesPage",children:[s.jsxs("h2",{style:{marginTop:0},children:[s.jsx(Jr,{size:20})," ",l("الفصول")]}),s.jsx("p",{className:"muted",children:l(R?"كل الفصول اللي بتديرها أو بتشارك فيها على الجهاز ده.":"الفصول اللي إنت عضو فيها.")}),R&&s.jsxs("form",{onSubmit:Se,className:"newClassForm",children:[s.jsx("input",{value:q,onChange:B=>W(B.target.value),placeholder:l("مثال: ميكاترونكس — المستوى الأول")}),s.jsxs("button",{className:"primary",children:[s.jsx(Fl,{size:16})," ",l("إنشاء فصل جديد")]})]}),j.length>2&&s.jsxs("div",{className:"classSearch",children:[s.jsx(Lc,{size:16}),s.jsx("input",{value:Q,onChange:B=>he(B.target.value),placeholder:l("ابحث باسم الفصل")})]}),ae.length===0&&s.jsx("p",{className:"emptyBox",children:l(R?"لسه مفيش فصول. اعمل فصلك الأول من فوق.":"لسه مفيش فصول. اطلب من المعلم كود الفصل وانضم بيه.")}),ae.map(B=>{const O=B.teacherId===a.id,ie=O||(B.members||[]).includes(a.id);return s.jsxs("div",{className:"classCardWrap",children:[s.jsxs("div",{className:"classCard",children:[s.jsx("div",{className:"classCardIcon",children:s.jsx(Jr,{size:22})}),s.jsxs("button",{className:"classCardMain",onClick:()=>h(B.id),children:[s.jsx("b",{children:B.title}),s.jsxs("small",{className:"teacherLine",children:[s.jsx(Jt,{size:13})," ",B.teacherName||l("بدون معلم")]}),s.jsxs("small",{className:"scheduleLine",children:[s.jsx(ri,{size:13})," ",ui(B)]}),s.jsxs("span",{className:"classMeta",children:[s.jsx(Jt,{size:13})," ",l("{n} طالب",{n:(B.members||[]).length})]})]}),di(B)&&s.jsxs("span",{className:"liveTag",children:[s.jsx("span",{className:"liveDot"})," ",l("مباشر الآن")]})]}),s.jsx("div",{className:"classActions",children:O?s.jsxs(s.Fragment,{children:[s.jsx("span",{className:"roleChip main",children:l("إنت صاحب الفصل")}),s.jsxs("div",{className:"classActionBtns",children:[s.jsxs("button",{className:"secondary small",onClick:()=>_("leave:"+B.id),children:[s.jsx(ei,{size:14})," ",l("خروج من الفصل")]}),s.jsxs("button",{className:"danger small",onClick:()=>_("delete:"+B.id),children:[s.jsx(or,{size:14})," ",l("حذف الفصل")]})]})]}):ie?s.jsxs(s.Fragment,{children:[s.jsx("span",{className:"roleChip",children:l("عضو في الفصل")}),s.jsxs("button",{className:"secondary small",onClick:()=>_("leave:"+B.id),children:[s.jsx(ei,{size:14})," ",l("خروج من الفصل")]})]}):s.jsx("span",{className:"roleChip",children:l(c==="admin"?"متابعة كأدمن":"مش عضو")})}),O&&s.jsx("p",{className:"actionHint",children:l("«خروج من الفصل» = الفصل بيفضل موجود لطلابه وتقدر ترجع بالكود. «حذف الفصل» = الفصل بيتمسح خلاص بكل اللي جواه.")}),P==="delete:"+B.id&&s.jsxs("div",{className:"dangerBox",children:[s.jsx("p",{children:s.jsx("b",{children:l("حذف الفصل نهائي")})}),s.jsx("p",{className:"muted",children:l("هيتحذف «{title}» مع دروسه واختباراته وواجباته وحضوره وشاتّه ومواده. مفيش رجوع في الخطوة دي.",{title:B.title})}),s.jsxs("div",{className:"formButtons",children:[s.jsxs("button",{className:"danger",onClick:()=>ve(B),children:[s.jsx(or,{size:15})," ",l("احذف الفصل نهائي")]}),s.jsx("button",{className:"secondary",onClick:()=>_(""),children:l("إلغاء")})]})]}),P==="leave:"+B.id&&s.jsxs("div",{className:"dangerBox",children:[s.jsx("p",{children:s.jsx("b",{children:l("خروج من الفصل")})}),s.jsx("p",{className:"muted",children:O?l("هيختفي «{title}» من قايمتك إنت بس. الفصل وطلابه وكل بياناته هيفضلوا زي ما هم، وتقدر ترجع تنضم تاني بكود الفصل. لو عايز الفصل يتمسح خالص، استخدم «حذف الفصل».",{title:B.title}):l("هيختفي «{title}» من قايمتك، وهتتشال عضويتك. الفصل وبياناته بتفضل زي ما هي، وتقدر ترجع تنضم تاني بالكود.",{title:B.title})}),s.jsxs("div",{className:"formButtons",children:[s.jsxs("button",{className:O?"secondary":"danger",onClick:()=>Be(B,O),children:[s.jsx(ei,{size:15})," ",l("اخرج من الفصل")]}),s.jsx("button",{className:"secondary",onClick:()=>_(""),children:l("إلغاء")})]})]})]},B.id)})]})}function Fy({user:a,role:c,onBack:u,onOpenClass:h,refresh:p,setNotice:y}){const[j,C]=w.useState(()=>Nc(a&&a.id)),[P,_]=w.useState(()=>vf(a));function q(){C(Nc(a&&a.id)),_(vf(a)),p()}w.useEffect(()=>{let ECXalive=!0;ECX_pullRequests(a).then(ECXr=>{ECXalive&&ECXr&&q()}).catch(()=>{});return()=>{ECXalive=!1}},[]);function W(R){Vf(R.room.id,R.request.userId),Cn({classId:R.room.id,className:R.room.title,kind:"approved",toId:R.request.userId,tkey:"تمت الموافقة على انضمامك إلى «{title}»",vars:{title:R.room.title}}),q(),y(l("وافقت على {name}.",{name:R.request.name}))}function Q(R){Wf(R.room.id,R.request.userId),Cn({classId:R.room.id,className:R.room.title,kind:"rejected",toId:R.request.userId,tkey:"المعلم رفض طلب الانضمام إلى «{title}»",vars:{title:R.room.title}}),q(),y(l("رفضت طلب {name}.",{name:R.request.name}))}function he(R){if(!R.classId){y(l("الإشعار ده مش مرتبط بفصل."));return}h(R.classId,R.id)}return s.jsxs("section",{className:"panel",children:[s.jsxs("div",{className:"panelHead",children:[s.jsxs("div",{children:[s.jsxs("h2",{style:{margin:0},children:[s.jsx(yc,{size:20}),l("الإشعارات")]}),s.jsxs("p",{className:"muted",style:{margin:"4px 0 0"},children:[l("إشعارات التطبيق بتظهر هنا. عشان يوصلك تنبيه على الموبايل قبل الحصة، فعّل التنبيهات.")," ",s.jsx("button",{type:"button",className:"secondary small",onClick:()=>{try{window.ecxPushEnable&&window.ecxPushEnable()}catch(e){}},children:l("فعّل التنبيهات")})]})]}),s.jsx("button",{className:"secondary small",onClick:u,children:l("رجوع")})]}),P.length>0&&s.jsxs("div",{className:"reqBox",children:[s.jsxs("h3",{children:[s.jsx(Xn,{size:17})," ",l("طلبات انضمام مستنية ({n})",{n:P.length})]}),s.jsx("p",{className:"muted",children:l("وافق أو ارفض، وصاحب الطلب مش بيدخل الفصل غير بعد موافقتك.")}),P.map(R=>s.jsxs("div",{className:"roomItem",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:R.request.name,userId:R.request.userId,size:36}),s.jsxs("div",{children:[s.jsx("b",{children:R.request.name}),s.jsx("small",{children:l("عايز ينضم لـ «{title}»",{title:R.room.title})})]})]}),s.jsxs("div",{className:"rowBtns",children:[s.jsxs("button",{className:"primary small",onClick:()=>W(R),children:[s.jsx(Kr,{size:14})," ",l("موافقة")]}),s.jsxs("button",{className:"danger small",onClick:()=>Q(R),children:[s.jsx(ai,{size:14})," ",l("رفض")]})]})]},R.room.id+R.request.userId))]}),s.jsx("div",{className:"rowBtns",style:{margin:"12px 0"},children:s.jsx("button",{className:"secondary small",onClick:()=>{Bm(),q(),y(l("تم تعليم كل الإشعارات كمقروءة."))},children:l("تعليم الكل كمقروء")})}),j.length===0&&s.jsx("p",{className:"emptyBox",children:l("مفيش إشعارات لسه.")}),j.map(R=>s.jsxs("div",{className:R.read?"notifRow read":"notifRow",children:[s.jsx("div",{className:"notifIcon",children:R.kind==="lesson"?s.jsx(ar,{size:16}):R.kind==="assignment"?s.jsx(gc,{size:16}):R.kind==="material"?s.jsx(Ol,{size:16}):R.kind==="request"||R.kind==="approved"?s.jsx(Xn,{size:16}):R.kind==="rejected"?s.jsx(ai,{size:16}):R.kind==="live"?s.jsx(Kt,{size:16}):R.kind==="announce"?s.jsx(xc,{size:16}):s.jsx(Jt,{size:16})}),s.jsxs("div",{className:"notifBody",children:[s.jsx("b",{children:R.tkey?l(R.tkey,R.vars):R.text}),s.jsxs("small",{children:[R.className?R.className+" · ":"",Rc(R.at)]})]}),R.classId&&s.jsx("button",{className:"primary small",onClick:()=>he(R),children:l("انضمام")})]},R.id))]})}function Uy({room:a,user:c,role:u,onBack:h,onOpenApp:p,refresh:y,setNotice:j,tab:C,setTab:P,lessonId:_,setLessonId:q,attDay:W,setAttDay:Q}){var Hs,Vs,cl;const[he,R]=w.useState(((Hs=a.schedule)==null?void 0:Hs.day)||""),[ee,ae]=w.useState(((Vs=a.schedule)==null?void 0:Vs.time)||""),[Se,Be]=w.useState(((cl=a.schedule)==null?void 0:cl.date)||""),[ve,B]=w.useState(""),[O,ie]=w.useState(()=>ah(a.id)),[pe,ce]=w.useState(""),[Pe,ke]=w.useState(""),[qe,Te]=w.useState(""),[Me,Oe]=w.useState(""),[Fe,$]=w.useState(""),[xe,A]=w.useState(""),[N,I]=w.useState("assistant"),[v,E]=w.useState(""),[G,le]=w.useState([{text:"",options:["","","",""],correct:0}]),[ue,je]=w.useState(""),[Ce,we]=w.useState({}),[Re,ze]=w.useState(!1),[Rt,_t]=w.useState(a.title),[Mt,hn]=w.useState(!1),[et,L]=w.useState(""),[X,Ie]=w.useState(zn()),Ee=W||X,We=Q||Ie,[dt,Le]=w.useState(!1),[V,ye]=w.useState(!1),[wt,ft]=w.useState(!1),[Ts,Gt]=w.useState(!1),[Xt,Pt]=w.useState(""),[Vt,pn]=w.useState(""),[On,mn]=w.useState(""),[pr,Rs]=w.useState([]),[es,Ps]=w.useState([]),[ts,ns]=w.useState({}),[Wt,yn]=w.useState(!1),[Zt,T]=w.useState(0),[Y,H]=w.useState(""),[He,tt]=w.useState(!1),[lt,gn]=w.useState(""),[en,ss]=w.useState(null),rs=Op.useRef(null),[ls,mr]=w.useState(""),[Ls,yr]=w.useState([]),[Fn,gr]=w.useState(null),me=a.teacherId===c.id||u==="admin",ot=di(a),Wl=qc(),vr=(a.members||[]).map(d=>Wl.find(F=>F.id===d)).filter(Boolean),$l=vr.filter(d=>d.role==="trainer"),Ql={admin:l("الأدمن"),teacher:l("المعلم"),trainer:l("المدرب"),student:l("الطالب")}[u]||l("إنت"),Rn=a.assistants||[];Rn.map(d=>`${d.name} (${d.kind==="trainer"?l("مدرب"):l("مساعد")})`).join(" · ");const Ve=vr.filter(d=>d.role!=="trainer");new Date().toLocaleDateString(bn()==="en"?"en-GB":"ar-EG"),w.useEffect(()=>{if(!C)return;const d=C==="chat"?"chatPanel":"classSec-"+C,F=document.getElementById(d);F&&F.scrollIntoView({behavior:"smooth",block:"start"})},[C]);const nl=yf(a);Object.values(nl).filter(d=>d==="present").length,Ve.filter(d=>nl[d.id]!=="present");const xr=yf(a,Ee),tn=Object.values(xr).filter(d=>d==="present").length,$e=Ve.filter(d=>xr[d.id]!=="present"),jr=Ve.filter(d=>xr[d.id]==="present"),at=(a.lessons||[]).find(d=>d.id===_)||null,Is=me||u==="trainer",At=me||(a.members||[]).includes(c.id),ji=me||u==="trainer",sl=[...a.teacherId&&a.teacherId!==c.id?[{id:a.teacherId,name:a.teacherName||l("المعلم"),role:"teacher"}]:[],...vr.filter(d=>d.id!==c.id).map(d=>({id:d.id,name:d.name,role:d.role}))],Ds=O.filter(d=>!d.toId||d.userId===c.id||d.toId===c.id),nn=[{key:"live",label:l("البث المباشر"),icon:s.jsx(Kt,{size:22})},{key:"attendance",label:l("الحضور"),icon:s.jsx(Ef,{size:22})},{key:"absence",label:l("الغياب"),icon:s.jsx(ai,{size:22})},{key:"lessons",label:l("الدروس"),icon:s.jsx(ar,{size:22})},{key:"materials",label:l("المواد الدراسية"),icon:s.jsx(Ol,{size:22})},{key:"quizzes",label:l("اختبارات"),icon:s.jsx(gc,{size:22})},{key:"board",label:l("السبورة"),icon:s.jsx(jc,{size:22})},{key:"recordings",label:l("التسجيل"),icon:s.jsx(ir,{size:22})},{key:"chat",label:l("الدردشة"),icon:s.jsx(dn,{size:22})}],wi=[{key:"teachers",label:l("المعلمون"),icon:s.jsx(Jt,{size:22})},{key:"materials",label:l("المواد الدراسية"),icon:s.jsx(Ol,{size:22})},{key:"quizzes",label:l("الامتحانات"),icon:s.jsx(gc,{size:22})},{key:"assignments",label:l("الواجبات"),icon:s.jsx(ar,{size:22})}],kt=l(`انضم لفصل «{title}» على {app}
 المعلم: {teacher}
 رقم الفصل: {code}
@@ -3611,5 +4662,25 @@ try{ECX_migrate()}catch{}
 
   setInterval(decorate, 1500);
 })();
-</script></body>
+</script><!-- classGrid moves above the create panels -->
+<script>(function () {
+  function mv() {
+    var g = document.querySelector('.classGrid');
+    var r = document.querySelector('.greetRow');
+    if (!g || !r || !r.parentNode) return;
+    if (r.nextElementSibling === g) return;
+    r.parentNode.insertBefore(g, r.nextSibling);
+  }
+  var t = null;
+  try {
+    new MutationObserver(function () {
+      if (t) return;
+      t = setTimeout(function () { t = null; mv(); }, 150);
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  } catch (e) {}
+  document.addEventListener('DOMContentLoaded', mv);
+  setTimeout(mv, 900);
+  setTimeout(mv, 2000);
+})();</script>
+</body>
 </html>
