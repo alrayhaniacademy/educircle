@@ -1,0 +1,27 @@
+{
+  "name": "الريحاني اكاديمي — EduCircle",
+  "short_name": "EduCircle",
+  "description": "فصول، دروس، سبورة، تسجيل للمحاضرات، ومكتبة مواد في مكان واحد.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d1723",
+  "theme_color": "#102b50",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
