@@ -1,6 +1,6 @@
 /* EduCircle service worker: makes the site installable and carries push reminders.
    Bump CACHE with every release: the name is the cache-bust, and activate() deletes every other cache. */
-const CACHE = 'educircle-shell-v19.7.2';
+const CACHE = 'educircle-shell-v19.8.37';
 const SHELL = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
