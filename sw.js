@@ -1,6 +1,6 @@
 /* EduCircle service worker: makes the site installable and carries push reminders.
    Bump CACHE with every release: the name is the cache-bust, and activate() deletes every other cache. */
-const CACHE = 'educircle-shell-v19.8.37';
+const CACHE = 'educircle-shell-v19.8.80';
 const SHELL = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -46,6 +46,13 @@ self.addEventListener('push', (event) => {
       dir: 'rtl',
       lang: 'ar',
       tag: data.tag || 'educircle',
+      /* v19.8.80: a notification that replaces another one with the same tag is silent
+         unless renotify is set. every reminder for a class reuses its tag, so every one
+         after the first arrived with no sound and no vibration. this makes each one alert. */
+      renotify: true,
+      silent: false,
+      vibrate: [200, 100, 200],
+      requireInteraction: false,
       data: { url: data.url || './' },
     }),
   );
