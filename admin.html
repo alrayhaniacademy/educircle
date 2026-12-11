@@ -227,6 +227,7 @@ tr.picked{background:#f2f8ff}
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail,
+  reauthenticateWithCredential, EmailAuthProvider, updatePassword,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getFirestore, collection, getDocs, getDocsFromServer, doc, getDoc, updateDoc, deleteDoc, deleteField, serverTimestamp,
@@ -244,7 +245,7 @@ const DELETE_API = "https://educircle-admin.abdalzyzmstf130.workers.dev";
    الصق مفتاح الموقع (Site key) هنا. لو لسه PASTE...، الفحص بيتجاهل نفسه واللوحة شغالة عادي.
    دلوقتي هو بيسجّل الطلبات بس — مفيش منع (Enforcement) متشغّل. */
 const APP_CHECK_SITE_KEY = "PASTE_RECAPTCHA_V3_SITE_KEY";
-const PANEL_VERSION = "v19.8.128";
+const PANEL_VERSION = "v19.8.130";
 
 const CFG = {
   apiKey: "AIzaSyB4PipN7GWhlQH4opMvGLcTjdY9nh-BtFc",
@@ -486,6 +487,74 @@ function deleteSummary(r) {
   return out;
 }
 
+
+/* ---------------- تغيير كلمة المرور (v19.8.130) ---------------- */
+function pwShow(msg, bad) {
+  const el = document.getElementById("pwMsg");
+  if (!el) return;
+  el.className = bad ? "err" : "okmsg";
+  el.textContent = msg || "";
+  el.style.display = msg ? "block" : "none";
+}
+
+/* نفس قواعد كلمة المرور اللي في المنصة نفسها — عشان اللي بيتغير هنا يعدّي هناك */
+function pwRuleCheck(p) {
+  const v = String(p || "");
+  if (v.length < 8) return "كلمة المرور لازم ٨ حروف على الأقل.";
+  if (!/^[A-Z]/.test(v)) return "أول حرف في كلمة المرور لازم يكون حرف إنجليزي كبير زي A.";
+  if (/[A-Z]/.test(v.slice(1))) return "باقي حروف كلمة المرور لازم تكون صغيرة — الحرف الكبير في الأول بس.";
+  if (!/[0-9]/.test(v)) return "لازم تحط رقم في كلمة المرور.";
+  if (!/[^A-Za-z0-9]/.test(v)) return "لازم تحط رمز في كلمة المرور زي ! أو @ أو #.";
+  return "";
+}
+
+function pwErrText(code) {
+  const c = String(code || "");
+  if (/wrong-password|invalid-credential|invalid-login-credentials/i.test(c)) return "كلمة المرور الحالية غلط.";
+  if (/weak-password/i.test(c)) return "كلمة المرور الجديدة ضعيفة — جرّب واحدة أقوى.";
+  if (/requires-recent-login/i.test(c)) return "فايربيز طلب تسجيل دخول جديد — اعمل خروج وادخل تاني وجرّب.";
+  if (/too-many-requests/i.test(c)) return "محاولات كتير في وقت قصير — استنى شوية وجرّب تاني.";
+  if (/network-request-failed|unavailable|offline/i.test(c)) return "مفيش نت — اتأكد من الاتصال وجرّب تاني.";
+  if (/user-disabled/i.test(c)) return "الحساب ده موقوف.";
+  return "مش قادر أكمّل: " + (c || "خطأ مش معروف");
+}
+
+async function changePassword() {
+  const val = (id) => { const el = document.getElementById(id); return el ? el.value : ""; };
+  const btn = document.getElementById("pwBtn");
+  const cur = val("pwCur");
+  const n1 = val("pwNew");
+  const n2 = val("pwNew2");
+  const me = auth.currentUser;
+
+  if (!me) return pwShow("الجلسة انتهت — سجّل دخول تاني.", true);
+  if (!cur) return pwShow("اكتب كلمة المرور الحالية.", true);
+  const bad = pwRuleCheck(n1);
+  if (bad) return pwShow(bad, true);
+  if (n1 !== n2) return pwShow("كلمتين المرور مش زي بعض.", true);
+
+  const restore = () => { if (btn) { btn.disabled = false; btn.textContent = "تغيير كلمة المرور"; } };
+  if (btn) { btn.disabled = true; btn.textContent = "بيغيّر…"; }
+  pwShow("", false);
+
+  try {
+    await reauthenticateWithCredential(me, EmailAuthProvider.credential(me.email || ADMIN_EMAIL, cur));
+  } catch (e) {
+    restore();
+    return pwShow(pwErrText(e && e.code), true);
+  }
+
+  try {
+    await updatePassword(me, n1);
+    ["pwCur", "pwNew", "pwNew2"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
+    pwShow("كلمة المرور اتغيرت ✅ — استخدم الجديدة من المرة الجاية لما تدخل.", false);
+  } catch (e) {
+    pwShow(pwErrText(e && e.code), true);
+  } finally {
+    restore();
+  }
+}
+
 function countText(n) {
   if (n === 1) return "حساب واحد";
   if (n === 2) return "حسابين";
@@ -652,6 +721,28 @@ function viewReady() {
       </div>
     </div>
 
+    <section class="card pwcard">
+      <h2>تغيير كلمة المرور</h2>
+      <p class="hint">بتغيّر كلمة سر حسابك في المنصة من هنا، من غير إيميل ولا لينك. لازم تكتب كلمة المرور الحالية لأن فايربيز بيطلب تأكيد إنك صاحب الحساب قبل التغيير.</p>
+      <form id="pwForm" autocomplete="off">
+        <div class="field">
+          <label for="pwCur">كلمة المرور الحالية</label>
+          <input id="pwCur" type="password" autocomplete="current-password" dir="ltr" placeholder="كلمة المرور الحالية" />
+        </div>
+        <div class="field">
+          <label for="pwNew">كلمة المرور الجديدة</label>
+          <input id="pwNew" type="password" autocomplete="new-password" dir="ltr" placeholder="Ahmed@123" />
+        </div>
+        <div class="field">
+          <label for="pwNew2">تأكيد كلمة المرور الجديدة</label>
+          <input id="pwNew2" type="password" autocomplete="new-password" dir="ltr" placeholder="نفس كلمة المرور الجديدة" />
+        </div>
+        <p class="note" style="margin:0 0 10px">كلمة المرور: ٨ حروف على الأقل، أول حرف كبير إنجليزي، والباقي صغير، وفيه رقم ورمز (زي Ahmed@123).</p>
+        <div id="pwMsg" class="okmsg" style="display:none"></div>
+        <button class="btn" id="pwBtn" type="submit">تغيير كلمة المرور</button>
+      </form>
+    </section>
+
     <p class="footnote">
       القايمة دي بتتكوّن من اللي بيسجّلوا دخول على المنصة من تحديث v19.8.121. أي حساب قديم هيظهر أول ما صاحبه يدخل.
       «فصول أنشأها» = الفصول اللي هو صاحبها في السحابة، و«فصول انضم ليها» = الفصول اللي الـ uid بتاعه فيها كعضو.
@@ -780,6 +871,9 @@ function bindReady() {
   if (out) out.addEventListener("click", () => signOut(auth));
   bindRows();
   bindSelection();
+
+  const pwForm = document.getElementById("pwForm");
+  if (pwForm) pwForm.addEventListener("submit", (ev) => { ev.preventDefault(); changePassword(); });
 
   const yes = document.getElementById("yesBtn");
   if (yes) yes.addEventListener("click", async () => {
