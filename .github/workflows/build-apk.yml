@@ -1,0 +1,931 @@
+name: build-apk
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Write the project files
+        run: |
+          set -e
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p android-screen
+          cat > "android-screen/settings.gradle" <<'ECX_FILE_END'
+          pluginManagement {
+              repositories { google(); mavenCentral(); gradlePluginPortal() }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+              repositories { google(); mavenCentral(); maven { url 'https://jitpack.io' } }
+          }
+          rootProject.name = "EduCircleScreen"
+          include ':app'
+          ECX_FILE_END
+          cat > "android-screen/build.gradle" <<'ECX_FILE_END'
+          plugins {
+              id 'com.android.application' version '8.5.2' apply false
+              id 'org.jetbrains.kotlin.android' version '1.9.24' apply false
+          }
+          ECX_FILE_END
+          cat > "android-screen/gradle.properties" <<'ECX_FILE_END'
+          org.gradle.jvmargs=-Xmx1200m -XX:MaxMetaspaceSize=420m
+          org.gradle.parallel=false
+          org.gradle.daemon=false
+          org.gradle.caching=false
+          kotlin.compiler.execution.strategy=in-process
+          android.useAndroidX=true
+          android.nonTransitiveRClass=true
+          ECX_FILE_END
+          mkdir -p "android-screen/app"
+          cat > "android-screen/app/build.gradle" <<'ECX_FILE_END'
+          plugins {
+              id 'com.android.application'
+              id 'org.jetbrains.kotlin.android'
+          }
+
+          android {
+              namespace 'com.alrayhani.screenshare'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId "com.alrayhani.screenshare"
+                  minSdk 26
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+                  ndk {
+                      abiFilters 'arm64-v8a', 'armeabi-v7a'
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = '17' }
+
+              buildTypes {
+                  debug { }
+                  release { minifyEnabled false }
+              }
+              packaging {
+                  jniLibs {
+                      useLegacyPackaging = true
+                  }
+                  resources.excludes += ['META-INF/LICENSE', 'META-INF/LICENSE.txt', 'META-INF/NOTICE', 'META-INF/NOTICE.txt', 'META-INF/*.kotlin_module']
+              }
+          }
+
+          dependencies {
+              implementation 'io.livekit:livekit-android:2.31.0'
+              implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
+          }
+          ECX_FILE_END
+          mkdir -p "android-screen/app/src/main"
+          cat > "android-screen/app/src/main/AndroidManifest.xml" <<'ECX_FILE_END'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+              <application
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:label="@string/app_name"
+                  android:supportsRtl="true"
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:configChanges="orientation|screenSize|keyboardHidden|screenLayout"
+                      android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+                  <receiver
+                      android:name=".StopReceiver"
+                      android:exported="false" />
+              </application>
+          </manifest>
+          ECX_FILE_END
+          mkdir -p "android-screen/app/src/main/res/values"
+          cat > "android-screen/app/src/main/res/values/strings.xml" <<'ECX_FILE_END'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">مشاركة الشاشة</string>
+          </resources>
+          ECX_FILE_END
+          mkdir -p "android-screen/app/src/main/res/values"
+          cat > "android-screen/app/src/main/res/values/ic_launcher_background.xml" <<'ECX_FILE_END'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#1676BD</color>
+          </resources>
+          ECX_FILE_END
+          mkdir -p "android-screen/app/src/main/res/drawable"
+          cat > "android-screen/app/src/main/res/drawable/ic_launcher_fg.xml" <<'ECX_FILE_END'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M30,38h48a4,4 0 0 1 4,4v26a4,4 0 0 1 -4,4h-16l6,8h-28l6,-8h-16a4,4 0 0 1 -4,-4v-26a4,4 0 0 1 4,-4z" />
+              <path
+                  android:fillColor="#1676BD"
+                  android:pathData="M40,58l14,-9l14,9l0,-11l-14,-8l-14,8z" />
+          </vector>
+          ECX_FILE_END
+          mkdir -p "android-screen/app/src/main/res/drawable"
+          cat > "android-screen/app/src/main/res/drawable/ic_stat_share.xml" <<'ECX_FILE_END'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24"
+              android:tint="#FFFFFF">
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M3,5h18a1,1 0 0 1 1,1v10a1,1 0 0 1 -1,1h-6l2,3h-10l2,-3h-6a1,1 0 0 1 -1,-1v-10a1,1 0 0 1 1,-1z" />
+          </vector>
+          ECX_FILE_END
+          mkdir -p "android-screen/app/src/main/res/mipmap-anydpi-v26"
+          cat > "android-screen/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" <<'ECX_FILE_END'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background" />
+              <foreground android:drawable="@drawable/ic_launcher_fg" />
+          </adaptive-icon>
+          ECX_FILE_END
+          mkdir -p "android-screen/app/src/main/res/layout"
+          cat > "android-screen/app/src/main/res/layout/activity_main.xml" <<'ECX_FILE_END'
+          <?xml version="1.0" encoding="utf-8"?>
+          <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:layoutDirection="rtl"
+              android:background="#F7FAFD"
+              android:fillViewport="true">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="vertical"
+                  android:padding="20dp">
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="مشاركة الشاشة"
+                      android:textColor="#102B50"
+                      android:textSize="24sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="4dp"
+                      android:text="التطبيق ده بيبعت شاشة تليفونك للحصة على الريحاني أكاديمي. سيب التطبيق شغال في الخلفية وافتح الحصة عادي."
+                      android:textColor="#5B7189"
+                      android:textSize="13sp" />
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="16dp"
+                      android:text="كود الفصل"
+                      android:textColor="#102B50"
+                      android:textSize="14sp"
+                      android:textStyle="bold" />
+
+                  <EditText
+                      android:id="@+id/etCode"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="4dp"
+                      android:background="#FFFFFF"
+                      android:hint="EDU-ABCDE"
+                      android:inputType="textCapCharacters"
+                      android:padding="12dp"
+                      android:singleLine="true"
+                      android:textSize="16sp" />
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="12dp"
+                      android:text="إيميل حسابك في التطبيق"
+                      android:textColor="#102B50"
+                      android:textSize="14sp"
+                      android:textStyle="bold" />
+
+                  <EditText
+                      android:id="@+id/etEmail"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="4dp"
+                      android:background="#FFFFFF"
+                      android:hint="example@gmail.com"
+                      android:inputType="textEmailAddress"
+                      android:padding="12dp"
+                      android:singleLine="true"
+                      android:textSize="16sp" />
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="12dp"
+                      android:text="كلمة السر (أول مرة بس)"
+                      android:textColor="#102B50"
+                      android:textSize="14sp"
+                      android:textStyle="bold" />
+
+                  <EditText
+                      android:id="@+id/etPass"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="4dp"
+                      android:background="#FFFFFF"
+                      android:hint="كلمة سر حسابك"
+                      android:inputType="textPassword"
+                      android:padding="12dp"
+                      android:singleLine="true"
+                      android:textSize="16sp" />
+
+                  <Button
+                      android:id="@+id/btnStart"
+                      android:layout_width="match_parent"
+                      android:layout_height="52dp"
+                      android:layout_marginTop="18dp"
+                      android:background="#1676BD"
+                      android:text="شارك الشاشة"
+                      android:textColor="#FFFFFF"
+                      android:textSize="17sp"
+                      android:textStyle="bold" />
+
+                  <Button
+                      android:id="@+id/btnStop"
+                      android:layout_width="match_parent"
+                      android:layout_height="52dp"
+                      android:layout_marginTop="10dp"
+                      android:background="#E2EBF5"
+                      android:enabled="false"
+                      android:text="إيقاف المشاركة"
+                      android:textColor="#102B50"
+                      android:textSize="17sp" />
+
+                  <TextView
+                      android:id="@+id/tvStatus"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="18dp"
+                      android:text="جاهز."
+                      android:textColor="#102B50"
+                      android:textSize="16sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:id="@+id/tvDetail"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="6dp"
+                      android:text=""
+                      android:textColor="#8A9BB0"
+                      android:textSize="12sp" />
+
+              </LinearLayout>
+          </ScrollView>
+          ECX_FILE_END
+          mkdir -p "android-screen/app/src/main/java/com/alrayhani/screenshare"
+          cat > "android-screen/app/src/main/java/com/alrayhani/screenshare/Net.kt" <<'ECX_FILE_END'
+          package com.alrayhani.screenshare
+
+          import android.content.SharedPreferences
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.withContext
+          import org.json.JSONArray
+          import org.json.JSONObject
+          import java.io.OutputStreamWriter
+          import java.net.HttpURLConnection
+          import java.net.URL
+
+          object Cfg {
+              const val WORKER = "https://educircle-token.abdalzyzmstf130.workers.dev"
+              const val FB_KEY = "AIzaSyB4PipN7GWhlQH4opMvGLcTjdY9nh-BtFc"
+              const val FB_PROJECT = "educircle-2c0bf"
+          }
+
+          data class Account(val idToken: String, val uid: String, val name: String)
+
+          data class Creds(
+              val url: String,
+              val token: String,
+              val identity: String,
+              val room: String,
+              val canPublish: Boolean
+          )
+
+          object Net {
+
+              private class Resp(val code: Int, val body: String)
+
+              private fun http(
+                  urlStr: String,
+                  body: String?,
+                  contentType: String?,
+                  bearer: String?
+              ): Resp {
+                  val conn = URL(urlStr).openConnection() as HttpURLConnection
+                  conn.requestMethod = "POST"
+                  conn.connectTimeout = 20000
+                  conn.readTimeout = 25000
+                  conn.setRequestProperty("Accept", "application/json")
+                  if (contentType != null) conn.setRequestProperty("Content-Type", contentType)
+                  if (bearer != null) conn.setRequestProperty("Authorization", "Bearer " + bearer)
+                  if (body != null) {
+                      conn.doOutput = true
+                      OutputStreamWriter(conn.outputStream, "UTF-8").use { it.write(body) }
+                  }
+                  val code = conn.responseCode
+                  val stream = if (code in 200..299) conn.inputStream else (conn.errorStream ?: conn.inputStream)
+                  val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+                  conn.disconnect()
+                  return Resp(code, text)
+              }
+
+              private fun friendly(code: Int, body: String): String {
+                  try {
+                      val o = JSONObject(body)
+                      val err = o.optJSONObject("error")
+                      if (err != null) {
+                          val m = err.optString("message", "")
+                          if (m.isNotEmpty()) return m
+                      }
+                      val m2 = o.optString("message", "")
+                      if (m2.isNotEmpty()) return m2
+                      val e2 = o.optString("error", "")
+                      if (e2.isNotEmpty()) return e2
+                  } catch (_: Exception) {
+                  }
+                  return "HTTP " + code
+              }
+
+              // ---------- Firebase auth ----------
+
+              private fun signIn(email: String, password: String): JSONObject {
+                  val payload = JSONObject()
+                      .put("email", email)
+                      .put("password", password)
+                      .put("returnSecureToken", true)
+                      .toString()
+                  val r = http(
+                      "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + Cfg.FB_KEY,
+                      payload, "application/json", null
+                  )
+                  if (r.code !in 200..299) {
+                      val msg = friendly(r.code, r.body)
+                      if (msg.contains("INVALID_LOGIN_CREDENTIALS") || msg.contains("INVALID_PASSWORD") || msg.contains("EMAIL_NOT_FOUND")) {
+                          throw IllegalStateException("الإيميل أو كلمة السر غلط")
+                      }
+                      if (msg.contains("TOO_MANY_ATTEMPTS")) {
+                          throw IllegalStateException("محاولات كتير — استنى شوية وحاول تاني")
+                      }
+                      throw IllegalStateException("مشكلة في تسجيل الدخول: " + msg)
+                  }
+                  return JSONObject(r.body)
+              }
+
+              private fun refresh(refreshToken: String): JSONObject {
+                  val payload = "grant_type=refresh_token&refresh_token=" + refreshToken
+                  val r = http(
+                      "https://securetoken.googleapis.com/v1/token?key=" + Cfg.FB_KEY,
+                      payload, "application/x-www-form-urlencoded", null
+                  )
+                  if (r.code !in 200..299) throw IllegalStateException("انتهت الجلسة — اكتب كلمة السر تاني")
+                  return JSONObject(r.body)
+              }
+
+              suspend fun account(prefs: SharedPreferences, email: String, password: String): Account =
+                  withContext(Dispatchers.IO) {
+                      val savedRefresh = prefs.getString("refresh", "") ?: ""
+                      if (savedRefresh.isNotEmpty()) {
+                          try {
+                              val o = refresh(savedRefresh)
+                              val idToken = o.optString("id_token", "")
+                              val newRefresh = o.optString("refresh_token", savedRefresh)
+                              val uid = o.optString("user_id", "")
+                              if (idToken.isNotEmpty()) {
+                                  prefs.edit().putString("refresh", newRefresh).apply()
+                                  return@withContext Account(idToken, uid, prefs.getString("name", "") ?: "")
+                              }
+                          } catch (_: Exception) {
+                          }
+                      }
+                      if (password.isEmpty()) throw IllegalStateException("اكتب كلمة السر عشان الدخول")
+                      val o = signIn(email, password)
+                      val idToken = o.optString("idToken", "")
+                      val uid = o.optString("localId", "")
+                      val name = o.optString("displayName", "")
+                      val ref = o.optString("refreshToken", "")
+                      if (idToken.isEmpty()) throw IllegalStateException("تسجيل الدخول رجع من غير تصريح")
+                      prefs.edit().putString("refresh", ref).putString("name", name).putString("email", email).apply()
+                      Account(idToken, uid, name)
+                  }
+
+              // ---------- which class ----------
+
+              private fun queryClasses(idToken: String, field: String, value: String): Pair<String, String>? {
+                  val where = JSONObject()
+                      .put(
+                          "fieldFilter", JSONObject()
+                              .put("field", JSONObject().put("fieldPath", field))
+                              .put("op", "EQUAL")
+                              .put("value", JSONObject().put("stringValue", value))
+                      )
+                  val q = JSONObject().put(
+                      "structuredQuery", JSONObject()
+                          .put("from", JSONArray().put(JSONObject().put("collectionId", "classes")))
+                          .put("where", where)
+                          .put("limit", 3)
+                  )
+                  val url = "https://firestore.googleapis.com/v1/projects/" + Cfg.FB_PROJECT +
+                          "/databases/(default)/documents:runQuery"
+                  val r = http(url, q.toString(), "application/json", idToken)
+                  if (r.code !in 200..299) {
+                      throw IllegalStateException("مش قادر أقرأ فصول حسابك: " + friendly(r.code, r.body))
+                  }
+                  val arr = JSONArray(r.body)
+                  for (i in 0 until arr.length()) {
+                      val item = arr.optJSONObject(i) ?: continue
+                      val doc = item.optJSONObject("document") ?: continue
+                      val name = doc.optString("name", "")
+                      val cid = name.substringAfterLast("/")
+                      if (cid.isEmpty()) continue
+                      val title = doc.optJSONObject("fields")
+                          ?.optJSONObject("title")
+                          ?.optString("stringValue", "") ?: ""
+                      return cid to title
+                  }
+                  return null
+              }
+
+              suspend fun findClass(idToken: String, codeRaw: String): Pair<String, String> =
+                  withContext(Dispatchers.IO) {
+                      val code = codeRaw.trim()
+                      if (code.matches(Regex("^c[0-9A-Za-z]{12,}$"))) return@withContext code to ""
+                      queryClasses(idToken, "code", code)?.let { return@withContext it }
+                      queryClasses(idToken, "inviteCode", code)?.let { return@withContext it }
+                      queryClasses(idToken, "code", code.uppercase())?.let { return@withContext it }
+                      throw IllegalStateException("مش لاقي فصل بالكود ده. اتأكد من كود الفصل (زي EDU-ABCDE).")
+                  }
+
+              // ---------- livekit token from the worker ----------
+
+              private fun jwtPayload(token: String): JSONObject? {
+                  return try {
+                      val parts = token.split(".")
+                      if (parts.size < 2) return null
+                      var body = parts[1].replace('-', '+').replace('_', '/')
+                      while (body.length % 4 != 0) body += "="
+                      val bytes = android.util.Base64.decode(body, android.util.Base64.NO_WRAP)
+                      JSONObject(String(bytes, Charsets.UTF_8))
+                  } catch (_: Exception) {
+                      null
+                  }
+              }
+
+              suspend fun workerToken(idToken: String, classId: String, name: String): Creds =
+                  withContext(Dispatchers.IO) {
+                      val payload = JSONObject()
+                          .put("classId", classId)
+                          .put("name", name)
+                          .put("screen", true)
+                          .toString()
+                      val r = http(Cfg.WORKER, payload, "application/json", idToken)
+                      val body = r.body
+                      var o: JSONObject? = null
+                      try {
+                          o = JSONObject(body)
+                      } catch (_: Exception) {
+                      }
+                      val token = o?.optString("token", "") ?: ""
+                      val url = o?.optString("url", "") ?: ""
+                      if (r.code !in 200..299 || token.isEmpty() || url.isEmpty()) {
+                          throw IllegalStateException("السيرفر رفض يدّي إذن الغرفة: " + friendly(r.code, body))
+                      }
+                      val jwt = jwtPayload(token)
+                      val identity = jwt?.optString("sub", "") ?: ""
+                      val video = jwt?.optJSONObject("video")
+                      val room = video?.optString("room", "") ?: ""
+                      val canPublish = video?.optBoolean("canPublish", true) ?: true
+                      Creds(url, token, identity, room, canPublish)
+                  }
+          }
+          ECX_FILE_END
+          mkdir -p "android-screen/app/src/main/java/com/alrayhani/screenshare"
+          cat > "android-screen/app/src/main/java/com/alrayhani/screenshare/Share.kt" <<'ECX_FILE_END'
+          package com.alrayhani.screenshare
+
+          import android.app.Notification
+          import android.content.Context
+          import android.content.Intent
+          import io.livekit.android.LiveKit
+          import io.livekit.android.room.Room
+          import io.livekit.android.room.track.LocalVideoTrackOptions
+          import io.livekit.android.room.track.VideoCaptureParameter
+          import io.livekit.android.room.track.screencapture.ScreenCaptureParams
+          import kotlinx.coroutines.CoroutineScope
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.launch
+
+          object Share {
+
+              var room: Room? = null
+              var onStatus: ((String, Boolean) -> Unit)? = null
+
+              private fun say(text: String, error: Boolean = false) {
+                  onStatus?.invoke(text, error)
+              }
+
+              suspend fun start(
+                  ctx: Context,
+                  url: String,
+                  token: String,
+                  projection: Intent,
+                  notification: Notification
+              ) {
+                  old()?.let { r ->
+                      try {
+                          r.disconnect()
+                      } catch (_: Exception) {
+                      }
+                  }
+                  room = null
+
+                  val r = LiveKit.create(ctx.applicationContext)
+                  room = r
+                  r.screenShareTrackCaptureDefaults = LocalVideoTrackOptions(
+                      isScreencast = true,
+                      captureParams = VideoCaptureParameter(0, 0, 30, false)
+                  )
+
+                  say("بوصّل بغرفة الحصة…")
+                  r.connect(url, token)
+
+                  say("ببدأ المشاركة…")
+                  val ok = r.localParticipant.setScreenShareEnabled(
+                      true,
+                      ScreenCaptureParams(
+                          mediaProjectionPermissionResultData = projection,
+                          notificationId = 77,
+                          notification = notification,
+                          onStop = { stopAsync() }
+                      )
+                  )
+                  if (!ok) throw IllegalStateException("الحصة رفضت المشاركة (publish failed)")
+                  say("شاشتك بتتبعت للحصة. افتح الحصة عادي وسيب التطبيق في الخلفية.")
+              }
+
+              private fun old(): Room? = room
+
+              suspend fun stop() {
+                  val r = room
+                  room = null
+                  if (r != null) {
+                      try {
+                          r.localParticipant.setScreenShareEnabled(false)
+                      } catch (_: Exception) {
+                      }
+                      try {
+                          r.disconnect()
+                      } catch (_: Exception) {
+                      }
+                  }
+                  say("المشاركة وقفت.")
+              }
+
+              fun stopAsync() {
+                  CoroutineScope(Dispatchers.IO).launch { stop() }
+              }
+          }
+          ECX_FILE_END
+          mkdir -p "android-screen/app/src/main/java/com/alrayhani/screenshare"
+          cat > "android-screen/app/src/main/java/com/alrayhani/screenshare/StopReceiver.kt" <<'ECX_FILE_END'
+          package com.alrayhani.screenshare
+
+          import android.content.BroadcastReceiver
+          import android.content.Context
+          import android.content.Intent
+
+          class StopReceiver : BroadcastReceiver() {
+              override fun onReceive(context: Context, intent: Intent?) {
+                  Share.stopAsync()
+              }
+          }
+          ECX_FILE_END
+          mkdir -p "android-screen/app/src/main/java/com/alrayhani/screenshare"
+          cat > "android-screen/app/src/main/java/com/alrayhani/screenshare/MainActivity.kt" <<'ECX_FILE_END'
+          package com.alrayhani.screenshare
+
+          import android.app.Activity
+          import android.app.Notification
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
+          import android.app.PendingIntent
+          import android.content.Context
+          import android.content.Intent
+          import android.content.SharedPreferences
+          import android.content.pm.PackageManager
+          import android.media.projection.MediaProjectionConfig
+          import android.media.projection.MediaProjectionManager
+          import android.os.Build
+          import android.os.Bundle
+          import android.widget.Button
+          import android.widget.EditText
+          import android.widget.TextView
+          import kotlinx.coroutines.CoroutineScope
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.SupervisorJob
+          import kotlinx.coroutines.launch
+
+          class MainActivity : Activity() {
+
+              companion object {
+                  private const val REQ_CAPTURE = 101
+                  private const val REQ_NOTIF = 102
+                  private const val CHANNEL_ID = "ecx_share"
+                  private const val NOTIF_ID = 77
+              }
+
+              private lateinit var prefs: SharedPreferences
+              private lateinit var etCode: EditText
+              private lateinit var etEmail: EditText
+              private lateinit var etPass: EditText
+              private lateinit var btnStart: Button
+              private lateinit var btnStop: Button
+              private lateinit var tvStatus: TextView
+              private lateinit var tvDetail: TextView
+
+              private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+              private var roomUrl = ""
+              private var roomToken = ""
+              private var busy = false
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_main)
+
+                  prefs = getSharedPreferences("ecx_share", Context.MODE_PRIVATE)
+                  etCode = findViewById(R.id.etCode)
+                  etEmail = findViewById(R.id.etEmail)
+                  etPass = findViewById(R.id.etPass)
+                  btnStart = findViewById(R.id.btnStart)
+                  btnStop = findViewById(R.id.btnStop)
+                  tvStatus = findViewById(R.id.tvStatus)
+                  tvDetail = findViewById(R.id.tvDetail)
+
+                  etCode.setText(prefs.getString("code", "") ?: "")
+                  etEmail.setText(prefs.getString("email", "") ?: "")
+                  if ((prefs.getString("refresh", "") ?: "").isNotEmpty()) {
+                      etPass.hint = "مسجّل قبل كده — سيبها فاضية"
+                  }
+
+                  btnStart.setOnClickListener { startFlow() }
+                  btnStop.setOnClickListener { stopFlow() }
+
+                  Share.onStatus = { text, error -> runOnUiThread { show(text, error) } }
+
+                  if (Share.room != null) {
+                      show("المشاركة شغالة دلوقتي.", false)
+                      btnStop.isEnabled = true
+                      btnStart.isEnabled = false
+                  }
+
+                  askNotifications()
+              }
+
+              override fun onDestroy() {
+                  Share.onStatus = null
+                  super.onDestroy()
+              }
+
+              private fun show(text: String, error: Boolean) {
+                  tvStatus.text = text
+                  tvStatus.setTextColor(if (error) 0xFFC83C45.toInt() else 0xFF102B50.toInt())
+              }
+
+              private fun startFlow() {
+                  if (busy) return
+                  val code = etCode.text.toString().trim().uppercase()
+                  val email = etEmail.text.toString().trim()
+                  val pass = etPass.text.toString()
+
+                  if (code.isEmpty()) {
+                      show("اكتب كود الفصل الأول.", true)
+                      return
+                  }
+                  if (email.isEmpty()) {
+                      show("اكتب إيميل حسابك في التطبيق.", true)
+                      return
+                  }
+                  if (pass.isEmpty() && (prefs.getString("refresh", "") ?: "").isEmpty()) {
+                      show("أول مرة: اكتب كلمة السر بتاعة حسابك.", true)
+                      return
+                  }
+
+                  prefs.edit().putString("code", code).putString("email", email).apply()
+                  busy = true
+                  btnStart.isEnabled = false
+                  tvDetail.text = ""
+
+                  scope.launch {
+                      try {
+                          show("بسجّل الدخول…", false)
+                          val acc = Net.account(prefs, email, pass)
+                          etPass.setText("")
+
+                          show("بدوّر على الفصل…", false)
+                          val cls = Net.findClass(acc.idToken, code)
+
+                          show("بجيب إذن الغرفة…", false)
+                          val displayName = if (acc.name.isNotEmpty()) acc.name else "الأستاذ"
+                          val creds = Net.workerToken(acc.idToken, cls.first, displayName)
+                          if (!creds.canPublish) {
+                              throw IllegalStateException("الغرفة مش سامحة بالبث من الحساب ده.")
+                          }
+                          if (!creds.identity.endsWith("-screen")) {
+                              tvDetail.text = "identity=" + creds.identity + "  room=" + creds.room
+                              throw IllegalStateException(
+                                  "الوركر لسه بيرجّع نفس هوية المتصفح. لو دخلت كده هتطرد نفسك من الحصة، فمش هكمّل. محتاج تعديل سطر واحد في وركر educircle-token."
+                              )
+                          }
+                          roomUrl = creds.url
+                          roomToken = creds.token
+                          tvDetail.text = "identity=" + creds.identity + "  room=" + creds.room
+
+                          show("محتاج موافقة أندرويد على تصوير الشاشة…", false)
+                          askCapture()
+                      } catch (e: Exception) {
+                          busy = false
+                          btnStart.isEnabled = true
+                          show(e.message ?: "حصلت مشكلة", true)
+                          tvDetail.text = e.javaClass.simpleName + ": " + (e.message ?: "")
+                      }
+                  }
+              }
+
+              private fun askCapture() {
+                  val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+                  val intent = if (Build.VERSION.SDK_INT >= 34) {
+                      mpm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForUserChoice())
+                  } else {
+                      mpm.createScreenCaptureIntent()
+                  }
+                  @Suppress("DEPRECATION")
+                  startActivityForResult(intent, REQ_CAPTURE)
+              }
+
+              @Deprecated("plain Activity")
+              override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+                  super.onActivityResult(requestCode, resultCode, data)
+                  if (requestCode != REQ_CAPTURE) return
+
+                  if (resultCode != RESULT_OK || data == null) {
+                      busy = false
+                      btnStart.isEnabled = true
+                      show("مشاركة الشاشة اتلغت. دوس «شارك الشاشة» تاني ووافق على الرسالة.", true)
+                      return
+                  }
+
+                  val projection = data
+                  scope.launch {
+                      try {
+                          show("بوصّل بغرفة الحصة…", false)
+                          Share.start(this@MainActivity, roomUrl, roomToken, projection, buildShareNotification())
+                          btnStop.isEnabled = true
+                          btnStart.isEnabled = false
+                      } catch (e: Exception) {
+                          show(e.message ?: "المشاركة ما اشتغلتش", true)
+                          tvDetail.text = e.javaClass.simpleName + ": " + (e.message ?: "")
+                          btnStart.isEnabled = true
+                          btnStop.isEnabled = false
+                      } finally {
+                          busy = false
+                      }
+                  }
+              }
+
+              private fun stopFlow() {
+                  btnStop.isEnabled = false
+                  scope.launch {
+                      try {
+                          Share.stop()
+                      } catch (_: Exception) {
+                      }
+                      btnStart.isEnabled = true
+                      show("المشاركة وقفت.", false)
+                  }
+              }
+
+              private fun buildShareNotification(): Notification {
+                  val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      nm.createNotificationChannel(
+                          NotificationChannel(CHANNEL_ID, "مشاركة الشاشة", NotificationManager.IMPORTANCE_LOW)
+                      )
+                  }
+                  val stopPi = PendingIntent.getBroadcast(
+                      this, 11, Intent(this, StopReceiver::class.java),
+                      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                  )
+                  val openPi = PendingIntent.getActivity(
+                      this, 12, Intent(this, MainActivity::class.java),
+                      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                  )
+                  return Notification.Builder(this, CHANNEL_ID)
+                      .setSmallIcon(R.drawable.ic_stat_share)
+                      .setContentTitle("شاشتك بتتبعت للحصة")
+                      .setContentText("الحصة شغالة. دوس «إيقاف» لما تخلص.")
+                      .setOngoing(true)
+                      .setContentIntent(openPi)
+                      .addAction(
+                          Notification.Action.Builder(
+                              android.R.drawable.ic_menu_close_clear_cancel, "إيقاف", stopPi
+                          ).build()
+                      )
+                      .build()
+              }
+
+              private fun askNotifications() {
+                  if (Build.VERSION.SDK_INT >= 33 &&
+                      checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                  ) {
+                      requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIF)
+                  }
+              }
+          }
+          ECX_FILE_END
+          echo "project written:"
+          find android-screen -type f | sort
+
+      - name: Check the Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" || true
+          if [ ! -d "$ANDROID_HOME/platforms/android-34" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" || true
+          fi
+
+      - name: Build the APK
+        working-directory: android-screen
+        run: |
+          gradle :app:assembleDebug --no-daemon --console=plain
+          ls -l app/build/outputs/apk/debug/app-debug.apk
+          md5sum app/build/outputs/apk/debug/app-debug.apk || true
+
+      - name: Keep a copy on the run page too
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: android-screen/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish the APK on the Releases page
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          APK=android-screen/app/build/outputs/apk/debug/app-debug.apk
+          if gh release view apk >/dev/null 2>&1; then
+            gh release upload apk "$APK" --clobber
+          else
+            gh release create apk "$APK" --title "EduCircle Screen APK" --notes "تطبيق مشاركة الشاشة — آخر نسخة."
+          fi
+          echo "download: https://github.com/$GITHUB_REPOSITORY/releases/download/apk/app-debug.apk"
