@@ -45,6 +45,7 @@ button{font-family:inherit}
 .ghost:hover{border-color:#c9d8e8}
 .ghost:disabled{opacity:.5;cursor:default}
 .ghost.link{text-decoration:none;display:inline-block}
+.iconbtn{padding:6px 9px;font-size:15px;line-height:1;text-decoration:none}
 
 /* ---------- cards ---------- */
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px}
@@ -69,6 +70,7 @@ button{font-family:inherit}
 .btn.secondary{background:#eef4fa;color:var(--dark)}
 .btn.secondary:hover{background:#e4edf7}
 .note{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.8}
+.footnote div{margin-top:6px}
 .err{
   margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#fdeceb;border:1px solid #f7cdc9;
   color:#8f2b22;font-size:12.5px;line-height:1.7;
@@ -245,7 +247,7 @@ const DELETE_API = "https://educircle-admin.abdalzyzmstf130.workers.dev";
    الصق مفتاح الموقع (Site key) هنا. لو لسه PASTE...، الفحص بيتجاهل نفسه واللوحة شغالة عادي.
    دلوقتي هو بيسجّل الطلبات بس — مفيش منع (Enforcement) متشغّل. */
 const APP_CHECK_SITE_KEY = "PASTE_RECAPTCHA_V3_SITE_KEY";
-const PANEL_VERSION = "v19.8.130";
+const PANEL_VERSION = "v19.8.131";
 
 const CFG = {
   apiKey: "AIzaSyB4PipN7GWhlQH4opMvGLcTjdY9nh-BtFc",
@@ -270,7 +272,7 @@ const db = getFirestore(app);
 
 const root = document.getElementById("root");
 const S = {
-  phase: "boot",      // boot | login | denied | ready
+  phase: "boot",      // boot | login | denied | ready | password
   me: null,
   users: [],
   q: "",
@@ -670,6 +672,7 @@ function viewReady() {
       <div><b>لوحة الإدارة</b><small dir="ltr">${esc((S.me && S.me.email) || "")} · ${PANEL_VERSION}</small></div>
     </div>
     <div class="spacer"></div>
+    <button class="ghost iconbtn" id="pwNavBtn" title="تغيير كلمة المرور" aria-label="تغيير كلمة المرور"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.85 12.15 19 4"/><path d="M18 5l2 2"/><path d="M15 8l2 2"/></svg></button>
     <a class="ghost link" href="./">افتح المنصة</a>
     <button class="ghost" id="reloadBtn">تحديث</button>
     <button class="ghost" id="outBtn">خروج</button>
@@ -721,6 +724,32 @@ function viewReady() {
       </div>
     </div>
 
+
+    <div class="footnote">
+      <div>القايمة دي فيها كل اللي دخلوا المنصة مرة واحدة على الأقل.</div>
+      <div>أي حد لسه ما فتحش المنصة مش هيظهر هنا — هيظهر أول ما يفتحها.</div>
+      <div>«فصول أنشأها» = الفصول اللي هو صاحبها، و«فصول انضم ليها» = الفصول اللي انضم ليها كطالب.</div>
+      <div>«حذف» بيمسح الحساب من فايربيز خالص: بيشيل سجله من القايمة، وبيشيله من كل الفصول اللي كان فيها، وبعدها بيقولك اللي حصل بالظبط.</div>
+      <div>كلمات المرور مش متخزّنة ومش بتتعرض هنا ولا في أي مكان، ومحدش يقدر يرجّعها.</div>
+      <div>لو حد اتمسح ودخل تاني، هيرجع في القايمة من جديد كأنه حساب جديد.</div>
+    </div>
+  </div>
+  ${S.confirm ? confirmModal() : ""}`;
+}
+
+
+function viewPassword() {
+  return `
+  <div class="topbar"><div class="topbar-in">
+    <div class="brand">
+      <div class="logo">ر</div>
+      <div><b>تغيير كلمة المرور</b><small dir="ltr">${esc((S.me && S.me.email) || "")} · ${PANEL_VERSION}</small></div>
+    </div>
+    <div class="spacer"></div>
+    <button class="ghost" id="backBtn">رجوع للوحة</button>
+    <button class="ghost" id="outBtn">خروج</button>
+  </div></div>
+  <div class="wrap">
     <section class="card pwcard">
       <h2>تغيير كلمة المرور</h2>
       <p class="hint">بتغيّر كلمة سر حسابك في المنصة من هنا، من غير إيميل ولا لينك. لازم تكتب كلمة المرور الحالية لأن فايربيز بيطلب تأكيد إنك صاحب الحساب قبل التغيير.</p>
@@ -742,15 +771,16 @@ function viewReady() {
         <button class="btn" id="pwBtn" type="submit">تغيير كلمة المرور</button>
       </form>
     </section>
+  </div>`;
+}
 
-    <p class="footnote">
-      القايمة دي بتتكوّن من اللي بيسجّلوا دخول على المنصة من تحديث v19.8.121. أي حساب قديم هيظهر أول ما صاحبه يدخل.
-      «فصول أنشأها» = الفصول اللي هو صاحبها في السحابة، و«فصول انضم ليها» = الفصول اللي الـ uid بتاعه فيها كعضو.
-      «حذف» بيمسح الحساب من فايربيز نهائي، ويمسح سجله من القايمة، ويشيله من كل الفصول اللي كان عضو فيها — وبعدها بيتأكد ويقولك النتيجة. الإيميل بيرجع حر يتسجل بيه من جديد.
-      اللوحة مش بتشوف ولا بتخزّن كلمة سر أي حد — كلمات السر مشفّرة في فايربيز ومحدش يقدر يرجّعها.
-    </p>
-  </div>
-  ${S.confirm ? confirmModal() : ""}`;
+function bindPassword() {
+  const form = document.getElementById("pwForm");
+  if (form) form.addEventListener("submit", (ev) => { ev.preventDefault(); changePassword(); });
+  const back = document.getElementById("backBtn");
+  if (back) back.addEventListener("click", () => { S.phase = "ready"; render(); });
+  const out = document.getElementById("outBtn");
+  if (out) out.addEventListener("click", () => signOut(auth));
 }
 
 function userRow(u) {
@@ -810,6 +840,7 @@ function render() {
   if (S.phase === "boot") { root.innerHTML = `<div class="boot">بيتحمّل…</div>`; return; }
   if (S.phase === "login") { root.innerHTML = viewLogin(); bindLogin(); return; }
   if (S.phase === "denied") { root.innerHTML = viewDenied(); bindDenied(); return; }
+  if (S.phase === "password") { root.innerHTML = viewPassword(); bindPassword(); return; }
   root.innerHTML = viewReady();
   bindReady();
 }
@@ -872,8 +903,8 @@ function bindReady() {
   bindRows();
   bindSelection();
 
-  const pwForm = document.getElementById("pwForm");
-  if (pwForm) pwForm.addEventListener("submit", (ev) => { ev.preventDefault(); changePassword(); });
+  const pwNav = document.getElementById("pwNavBtn");
+  if (pwNav) pwNav.addEventListener("click", () => { S.phase = "password"; render(); });
 
   const yes = document.getElementById("yesBtn");
   if (yes) yes.addEventListener("click", async () => {
@@ -992,7 +1023,7 @@ onAuthStateChanged(auth, async (user) => {
     } catch (_) {}
   }
   if (!isAdmin) { S.phase = "denied"; render(); return; }
-  S.phase = "ready";
+  if (S.phase !== "password") S.phase = "ready";
   await refresh(false);
 });
 </script>
