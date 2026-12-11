@@ -36,7 +36,7 @@ button{font-family:inherit}
   background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff;font-weight:800;font-size:18px;
 }
 .brand b{display:block;font-size:15px;line-height:1.2}
-.brand small{display:block;color:var(--muted);font-size:11.5px;line-height:1.4}
+.brand small{display:block;color:var(--muted);font-size:11.5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}
 .spacer{flex:1}
 .ghost{
   border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;
@@ -121,7 +121,7 @@ tbody tr.blocked{background:#fffafa}
 .who b{font-size:13px;color:var(--dark);word-break:break-word;line-height:1.5}
 .num{font-variant-numeric:tabular-nums;font-weight:700;color:var(--dark);text-align:center}
 td.center{text-align:center}
-.mail{font-size:12px;color:#43566e;word-break:break-all}
+.mail{font-size:12px;color:#43566e;white-space:nowrap}
 .phone{font-size:12px;color:#43566e;white-space:nowrap}
 .when{font-size:11.5px;color:var(--muted);white-space:nowrap}
 .tag{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;line-height:1.7;white-space:nowrap}
@@ -142,6 +142,27 @@ td.center{text-align:center}
 .act.ok{color:var(--ok);border-color:#cbe8da}
 .act:disabled{opacity:.45;cursor:default}
 .empty{padding:34px 16px;text-align:center;color:var(--muted);font-size:13px;line-height:1.9}
+.c-sel{width:96px}
+.selck{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#43566e;cursor:pointer;user-select:none;white-space:nowrap}
+.selck input{width:16px;height:16px;accent-color:#1676bd;cursor:pointer;margin:0;flex:0 0 16px}
+.selck input:disabled{cursor:default;opacity:.45}
+thead .selck{color:var(--muted);font-weight:700}
+tr.picked{background:#f2f8ff}
+.selbar{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  background:var(--dark);color:#fff;border-radius:14px;padding:10px 14px;margin:0 0 12px;
+  box-shadow:0 6px 18px rgba(16,43,80,.18);
+}
+.selbar b{font-size:13px}
+.selbar .ghost{background:transparent;border-color:rgba(255,255,255,.3);color:#fff}
+.selbar .ghost:hover{background:rgba(255,255,255,.08)}
+.dangerbtn{
+  border:0;border-radius:10px;background:#e2564a;color:#fff;font-weight:700;font-size:12.5px;
+  padding:9px 14px;cursor:pointer;white-space:nowrap;
+}
+.dangerbtn:hover{background:#cf4a3f}
+.dangerbtn:disabled{opacity:.6;cursor:default}
+.only-mobile{display:none}
 .footnote{margin:16px 0 0;font-size:11.5px;color:var(--muted);line-height:1.9}
 
 /* ---------- modal ---------- */
@@ -170,6 +191,7 @@ td.center{text-align:center}
   tbody td{display:block;border:0;padding:0}
   td.c-who{display:block;margin-bottom:5px}
   td.c-mail,td.c-phone{display:inline;margin-left:12px;font-size:12px}
+  .mail{white-space:normal;word-break:break-all}
   td.c-role{display:inline-block;margin:3px 0}
   td.c-when{display:inline-block;margin-right:10px}
   td.c-made,td.c-joined{display:inline-block;text-align:right;font-size:11.5px;font-weight:700;color:#43566e;margin-left:12px}
@@ -177,6 +199,10 @@ td.center{text-align:center}
   td.c-joined::before{content:"انضم ";font-weight:400;color:#718197}
   td.c-acts{display:block;margin-top:9px}
   .acts{flex-wrap:wrap}
+  tbody tr{position:relative}
+  td.c-sel{position:absolute;top:8px;left:10px;width:auto}
+  .only-mobile{display:inline-flex}
+  .selbar{margin:0 0 10px}
 }
 </style>
 </head>
@@ -198,11 +224,16 @@ import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  getFirestore, collection, getDocs, doc, getDoc, updateDoc, deleteField, serverTimestamp,
+  getFirestore, collection, getDocs, doc, getDoc, updateDoc, deleteDoc, deleteField, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ---------- الأدمن: غيّر الإيميل من هنا فقط (ونفس الإيميل في ملف القواعد) ---------- */
 const ADMIN_EMAIL = "abdalzyzmstf130@gmail.com";
+
+/* ---------- عنوان الوركر اللي بيمسح الحساب من فايربيز نهائي ----------
+   لو اللينك مختلف عندك، بدّل السطر ده بلينك الوركر بتاعك. */
+const DELETE_API = "https://educircle-admin.abdalzyzmstf130.workers.dev";
+const PANEL_VERSION = "v19.8.123";
 
 const CFG = {
   apiKey: "AIzaSyB4PipN7GWhlQH4opMvGLcTjdY9nh-BtFc",
@@ -229,6 +260,8 @@ const S = {
   info: "",
   confirm: null,
   classesOk: true,
+  sel: new Set(),
+  progress: null,
 };
 
 /* ---------------- helpers ---------------- */
@@ -385,27 +418,77 @@ async function toggleBlock(u) {
   }
 }
 
+async function deleteOneRemote(u) {
+  const me = auth.currentUser;
+  if (!me) throw new Error("الجلسة انتهت — سجّل دخول تاني");
+  const idToken = await me.getIdToken(true);
+
+  let res = null;
+  try {
+    res = await fetch(DELETE_API, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer " + idToken },
+      body: JSON.stringify({ uid: u.uid, email: u.email || "" }),
+    });
+  } catch (_) {
+    throw new Error("مش قادر أوصل للوركر — اتأكد إنه متنشر واللينك في admin.html صح");
+  }
+
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + res.status));
+
+  try {
+    await deleteDoc(doc(db, "users", u.uid));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function countText(n) {
+  if (n === 1) return "حساب واحد";
+  if (n === 2) return "حسابين";
+  if (n >= 3 && n <= 10) return n + " حسابات";
+  return n + " حساب";
+}
+
 async function removeUser(u) {
   const key = "del:" + u.uid;
   busy(key, true);
   try {
-    const ref = doc(db, "users", u.uid);
-    await updateDoc(ref, {
-      blocked: true,
-      deleted: true,
-      deletedAt: serverTimestamp(),
-      name: "حساب محذوف",
-      phone: "",
-      dob: "",
-      photo: deleteField(),
-    });
-    toast("الحساب اتقفل واتشال من القايمة.");
+    const docGone = await deleteOneRemote(u);
     delete S.busy[key];
+    S.sel.delete(u.uid);
     await refresh(false);
+    if (docGone) toast("الحساب اتمسح خالص — الإيميل بقى حر يتسجل بيه من جديد.");
+    else toast("الحساب اتمسح من فايربيز، بس سجله في القايمة لسه موجود — دوس «حذف» تاني.", true);
   } catch (e) {
-    toast("مش قادر أحذف الحساب: " + String((e && e.code) || e), true);
-    busy(key, false);
+    toast("مش قادر أمسح الحساب نهائي: " + String((e && e.message) || e), true);
+    delete S.busy[key];
+    render();
   }
+}
+
+async function removeMany(list) {
+  S.progress = { done: 0, total: list.length };
+  render();
+  const failed = [];
+  for (const u of list) {
+    try {
+      await deleteOneRemote(u);
+    } catch (e) {
+      failed.push((u.name || u.email || u.uid) + ": " + String((e && e.message) || e));
+    }
+    S.progress.done += 1;
+    render();
+  }
+  const bad = failed.length;
+  const good = list.length - bad;
+  S.progress = null;
+  S.sel.clear();
+  await refresh(false);
+  if (bad) toast(good + " اتمسحوا، و" + bad + " فشلوا — " + failed.slice(0, 2).join(" · "), true);
+  else toast(good + " حساب اتمسحوا خالص — الإيميلات بقت حرة تتسجل من جديد.");
 }
 
 /* ---------------- views ---------------- */
@@ -465,7 +548,7 @@ function viewReady() {
 
   const body = rows.length
     ? rows.map(userRow).join("")
-    : `<tr><td colspan="8"><div class="empty">مفيش حد مطابق للفلتر ده.</div></td></tr>`;
+    : `<tr><td colspan="9"><div class="empty">مفيش حد مطابق للفلتر ده.</div></td></tr>`;
 
   const countsHint = S.classesOk ? "" : `<div class="err">عدّاد الفصول مش شغال لأن فايربيز رفض قراية الفصول. القواعد الجديدة فيها سطر بيسمح للأدمن يقراها.</div>`;
 
@@ -473,7 +556,7 @@ function viewReady() {
   <div class="topbar"><div class="topbar-in">
     <div class="brand">
       <div class="logo">ر</div>
-      <div><b>لوحة الإدارة</b><small dir="ltr">${esc((S.me && S.me.email) || "")}</small></div>
+      <div><b>لوحة الإدارة</b><small dir="ltr">${esc((S.me && S.me.email) || "")} · ${PANEL_VERSION}</small></div>
     </div>
     <div class="spacer"></div>
     <a class="ghost link" href="./">افتح المنصة</a>
@@ -496,13 +579,22 @@ function viewReady() {
     <div class="toolbar">
       <div class="search"><input id="q" type="search" placeholder="دوّر بالاسم أو الإيميل أو الموبايل" value="${esc(S.q)}" /></div>
       <div class="chips">${chips}</div>
+      <label class="selck only-mobile"><input type="checkbox" class="selall" /><span>تحديد الكل</span></label>
     </div>
+
+    ${(S.sel.size || S.progress) ? `<div class="selbar">
+      <b>${S.progress ? "بيمسح " + S.progress.done + " من " + S.progress.total : "محدد: " + S.sel.size}</b>
+      <div class="spacer"></div>
+      <button class="dangerbtn" id="delSel" ${S.progress ? "disabled" : ""}>حذف المحدد</button>
+      <button class="ghost" id="clearSel" ${S.progress ? "disabled" : ""}>إلغاء التحديد</button>
+    </div>` : ""}
 
     <div class="tablecard">
       <div class="scroll">
         <table>
           <thead>
             <tr>
+              <th class="c-sel"><label class="selck"><input type="checkbox" class="selall" /><span>تحديد الكل</span></label></th>
               <th>الاسم</th>
               <th>الإيميل</th>
               <th>الموبايل</th>
@@ -521,6 +613,7 @@ function viewReady() {
     <p class="footnote">
       القايمة دي بتتكوّن من اللي بيسجّلوا دخول على المنصة من تحديث v19.8.121. أي حساب قديم هيظهر أول ما صاحبه يدخل.
       «فصول أنشأها» = الفصول اللي هو صاحبها في السحابة، و«فصول انضم ليها» = الفصول اللي الـ uid بتاعه فيها كعضو.
+      «حذف» بيمسح الحساب من فايربيز نهائي، فالإيميل بيرجع حر. لو الوركر مش شغال، الحساب بيفضل زي ما هو وهتشوف رسالة بالسبب.
       اللوحة مش بتشوف ولا بتخزّن كلمة سر أي حد — كلمات السر مشفّرة في فايربيز ومحدش يقدر يرجّعها.
     </p>
   </div>
@@ -542,8 +635,12 @@ function userRow(u) {
   const bReset = S.busy["reset:" + u.uid];
   const bDel = S.busy["del:" + u.uid];
 
+  const self = !!(S.me && S.me.uid === u.uid);
+  const picked = S.sel.has(u.uid);
+
   return `
-  <tr class="${u.blocked ? "blocked" : ""}" data-uid="${esc(u.uid)}">
+  <tr class="${u.blocked ? "blocked" : ""}${picked ? " picked" : ""}" data-uid="${esc(u.uid)}">
+    <td class="c-sel"><label class="selck"><input type="checkbox" class="rowck" data-uid="${esc(u.uid)}" ${picked ? "checked" : ""} ${self ? "disabled" : ""} /><span>${self ? "—" : "تحديد"}</span></label></td>
     <td class="c-who"><div class="who"><div class="av">${av}</div><b>${esc(u.name || "بدون اسم")}</b></div></td>
     <td class="c-mail"><span class="mail" dir="ltr">${esc(u.email)}</span></td>
     <td class="c-phone"><span class="phone" dir="ltr">${esc(u.phone || "—")}</span></td>
@@ -623,8 +720,9 @@ function bindReady() {
       const rows = visibleUsers();
       box.innerHTML = rows.length
         ? rows.map(userRow).join("")
-        : `<tr><td colspan="8"><div class="empty">مفيش حد مطابق للفلتر ده.</div></td></tr>`;
+        : `<tr><td colspan="9"><div class="empty">مفيش حد مطابق للفلتر ده.</div></td></tr>`;
       bindRows();
+      bindSelection();
     });
   }
   document.querySelectorAll("[data-role]").forEach((b) => b.addEventListener("click", () => {
@@ -639,12 +737,14 @@ function bindReady() {
   const out = document.getElementById("outBtn");
   if (out) out.addEventListener("click", () => signOut(auth));
   bindRows();
+  bindSelection();
 
   const yes = document.getElementById("yesBtn");
   if (yes) yes.addEventListener("click", async () => {
-    const u = S.confirm && S.confirm.user;
+    const c = S.confirm;
     S.confirm = null;
-    if (u) await removeUser(u);
+    if (c && c.kind === "many") await removeMany(c.list);
+    else if (c && c.user) await removeUser(c.user);
     else render();
   });
   const no = document.getElementById("noBtn");
@@ -666,13 +766,59 @@ function bindRows() {
         S.confirm = {
           user: u,
           title: "تحذف الحساب؟",
-          body: "الحساب هيتقفل فورًا ومش هيعرف يدخل، وهيتشال من القايمة وبياناته هتتمسح. سجل الحساب في فايربيز بيفضل موجود ومش بيرجع بكلمة سر.",
+          body: "الحساب هيتمسح نهائي من فايربيز: مش هيعرف يدخل، وبياناته هتتشال، والإيميل بتاعه هيبقى حر يتسجل بيه من جديد. مفيش رجوع في الخطوة دي.",
           ok: "احذف",
         };
         render();
       }
     });
   });
+}
+
+function bindSelection() {
+  const rows = visibleUsers().filter((u) => !(S.me && S.me.uid === u.uid));
+  const picked = rows.filter((u) => S.sel.has(u.uid)).length;
+
+  document.querySelectorAll(".selall").forEach((box) => {
+    box.checked = rows.length > 0 && picked === rows.length;
+    box.indeterminate = picked > 0 && picked < rows.length;
+    box.onchange = () => {
+      const y = window.scrollY;
+      if (box.checked) rows.forEach((u) => S.sel.add(u.uid));
+      else rows.forEach((u) => S.sel.delete(u.uid));
+      render();
+      window.scrollTo(0, y);
+    };
+  });
+
+  document.querySelectorAll(".rowck").forEach((box) => {
+    box.onchange = () => {
+      const uid = box.getAttribute("data-uid");
+      const y = window.scrollY;
+      if (box.checked) S.sel.add(uid); else S.sel.delete(uid);
+      render();
+      window.scrollTo(0, y);
+    };
+  });
+
+  const delSel = document.getElementById("delSel");
+  if (delSel) delSel.addEventListener("click", () => {
+    const list = S.users.filter((u) => S.sel.has(u.uid) && !(S.me && S.me.uid === u.uid));
+    if (!list.length) return;
+    S.confirm = {
+      kind: "many",
+      list,
+      title: "تحذف " + countText(list.length) + "؟",
+      body:
+        "هيتمسحوا نهائي من فايربيز: مش هيعرفوا يدخلوا، وبياناتهم هتتشال، وإيميلاتهم هتبقى حرة تتسجل من جديد. " +
+        "العدد اللي هيتحذف: " + list.length + ". مفيش رجوع في الخطوة دي.",
+      ok: "احذف " + countText(list.length),
+    };
+    render();
+  });
+
+  const clearSel = document.getElementById("clearSel");
+  if (clearSel) clearSel.addEventListener("click", () => { S.sel.clear(); render(); });
 }
 
 /* ---------------- boot ---------------- */
