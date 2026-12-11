@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#ffffff" />
+<title>لوحة الإدارة — الريحاني أكاديمي</title>
+<meta name="robots" content="noindex, nofollow" />
+<link rel="manifest" href="manifest.webmanifest" />
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
+:root{
+  --blue:#1676bd; --blue2:#2585d8; --dark:#102b50; --ink:#172b43; --muted:#718197;
+  --line:#e2eaf3; --bg:#f4f7fb; --card:#ffffff; --ok:#0f7a56; --warn:#a85b06; --bad:#bf3a2f;
+  --shadow:0 6px 20px rgba(16,43,80,.07);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:Cairo,system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink);
+  -webkit-tap-highlight-color:transparent; min-height:100vh;
+}
+button{font-family:inherit}
+.boot{padding:40px 20px;text-align:center;color:var(--muted)}
+
+/* ---------- shell ---------- */
+.wrap{max-width:1180px;margin:0 auto;padding:14px 14px 60px}
+.topbar{
+  position:sticky;top:0;z-index:20;background:rgba(244,247,251,.94);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+.topbar-in{max-width:1180px;margin:0 auto;padding:11px 14px;display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{
+  width:38px;height:38px;border-radius:12px;flex:0 0 38px;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--blue),var(--blue2));color:#fff;font-weight:800;font-size:18px;
+}
+.brand b{display:block;font-size:15px;line-height:1.2}
+.brand small{display:block;color:var(--muted);font-size:11.5px;line-height:1.4}
+.spacer{flex:1}
+.ghost{
+  border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;
+  padding:8px 12px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;
+}
+.ghost:hover{border-color:#c9d8e8}
+.ghost:disabled{opacity:.5;cursor:default}
+.ghost.link{text-decoration:none;display:inline-block}
+
+/* ---------- cards ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px}
+.card h2{margin:0 0 4px;font-size:17px}
+.card p.hint{margin:0 0 14px;color:var(--muted);font-size:12.5px;line-height:1.7}
+
+/* ---------- login ---------- */
+.login{max-width:420px;margin:7vh auto 0}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;font-weight:600;color:var(--dark);margin-bottom:6px}
+.field input{
+  width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fbfdff;
+  font-size:14px;font-family:inherit;color:var(--ink);
+}
+.field input:focus{outline:none;border-color:var(--blue2);background:#fff;box-shadow:0 0 0 3px rgba(37,133,216,.12)}
+.btn{
+  width:100%;padding:13px 16px;border:0;border-radius:12px;background:var(--blue);color:#fff;
+  font-size:14.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn:hover{background:#136aa9}
+.btn:disabled{opacity:.6;cursor:default}
+.btn.secondary{background:#eef4fa;color:var(--dark)}
+.btn.secondary:hover{background:#e4edf7}
+.note{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.8}
+.err{
+  margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#fdeceb;border:1px solid #f7cdc9;
+  color:#8f2b22;font-size:12.5px;line-height:1.7;
+}
+.okmsg{
+  margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#e9f7f1;border:1px solid #bfe6d5;
+  color:#0b5f43;font-size:12.5px;line-height:1.7;
+}
+
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:22px;line-height:1.2;color:var(--dark)}
+.stat span{font-size:11.5px;color:var(--muted)}
+.stat.bad b{color:var(--bad)}
+
+/* ---------- toolbar ---------- */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.search{flex:1 1 240px;position:relative}
+.search input{
+  width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;
+  font-size:13.5px;font-family:inherit;
+}
+.search input:focus{outline:none;border-color:var(--blue2);box-shadow:0 0 0 3px rgba(37,133,216,.12)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{
+  border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;
+  padding:7px 12px;font-size:12px;font-weight:600;cursor:pointer;
+}
+.chip.on{background:var(--dark);border-color:var(--dark);color:#fff}
+
+/* ---------- table ---------- */
+.tablecard{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:860px;font-size:13px}
+thead th{
+  position:sticky;top:0;background:#f7fafd;color:var(--muted);font-size:11.5px;font-weight:700;
+  text-align:right;padding:11px 10px;border-bottom:1px solid var(--line);white-space:nowrap;
+}
+tbody td{padding:10px;border-bottom:1px solid #f0f4f9;vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#fbfdff}
+tbody tr.blocked{background:#fffafa}
+.who{display:flex;align-items:center;gap:9px;min-width:170px}
+.av{
+  width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;
+  background:#3f6ea8;color:#fff;font-weight:700;font-size:13px;overflow:hidden;
+}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.who b{font-size:13px;color:var(--dark);word-break:break-word;line-height:1.5}
+.num{font-variant-numeric:tabular-nums;font-weight:700;color:var(--dark);text-align:center}
+td.center{text-align:center}
+.mail{font-size:12px;color:#43566e;word-break:break-all}
+.phone{font-size:12px;color:#43566e;white-space:nowrap}
+.when{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;line-height:1.7;white-space:nowrap}
+.tag.student{background:#eef4fa;color:#1b5c8f}
+.tag.teacher{background:#eaf6ee;color:#136b3e}
+.tag.trainer{background:#f3eefb;color:#5b3a8f}
+.tag.admin{background:#fff4e0;color:#8a5200}
+.tag.blocked{background:#fdeceb;color:#8f2b22}
+.tag.deleted{background:#f1f1f4;color:#5d6472}
+.acts{display:flex;gap:5px;flex-wrap:nowrap}
+.act{
+  border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 9px;
+  font-size:11px;font-weight:700;color:var(--dark);cursor:pointer;white-space:nowrap;
+}
+.act:hover{border-color:#c9d8e8;background:#f8fbff}
+.act.danger{color:var(--bad);border-color:#f0d4d0}
+.act.danger:hover{background:#fdf3f2}
+.act.ok{color:var(--ok);border-color:#cbe8da}
+.act:disabled{opacity:.45;cursor:default}
+.empty{padding:34px 16px;text-align:center;color:var(--muted);font-size:13px;line-height:1.9}
+.footnote{margin:16px 0 0;font-size:11.5px;color:var(--muted);line-height:1.9}
+
+/* ---------- modal ---------- */
+.overlay{position:fixed;inset:0;background:rgba(16,43,80,.42);display:grid;place-items:center;padding:18px;z-index:60}
+.modal{background:#fff;border-radius:18px;padding:20px;max-width:390px;width:100%;box-shadow:0 18px 50px rgba(16,43,80,.25)}
+.modal h3{margin:0 0 8px;font-size:16px}
+.modal p{margin:0 0 16px;font-size:13px;color:var(--muted);line-height:1.9}
+.modal .row{display:flex;gap:8px}
+.modal .row .btn{flex:1}
+
+/* ---------- toast ---------- */
+.toast{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:80;
+  background:var(--dark);color:#fff;border-radius:12px;padding:11px 16px;font-size:12.5px;
+  box-shadow:0 10px 30px rgba(16,43,80,.3);max-width:92vw;text-align:center;line-height:1.7;
+}
+.toast.bad{background:#8f2b22}
+
+@media (max-width:640px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .wrap{padding:10px 10px 50px}
+  table{min-width:0;width:100%}
+  thead{display:none}
+  tbody tr{display:block;padding:12px;border-bottom:1px solid #eef2f8}
+  tbody tr:last-child{border-bottom:0}
+  tbody td{display:block;border:0;padding:0}
+  td.c-who{display:block;margin-bottom:5px}
+  td.c-mail,td.c-phone{display:inline;margin-left:12px;font-size:12px}
+  td.c-role{display:inline-block;margin:3px 0}
+  td.c-when{display:inline-block;margin-right:10px}
+  td.c-made,td.c-joined{display:inline-block;text-align:right;font-size:11.5px;font-weight:700;color:#43566e;margin-left:12px}
+  td.c-made::before{content:"أنشأ ";font-weight:400;color:#718197}
+  td.c-joined::before{content:"انضم ";font-weight:400;color:#718197}
+  td.c-acts{display:block;margin-top:9px}
+  .acts{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<div id="root"><div class="boot">بيتحمّل…</div></div>
+
+<script type="module">
+/* =====================================================================
+   لوحة إدارة الريحاني أكاديمي — أدمن واحد للمنصة كلها
+   ---------------------------------------------------------------------
+   • مفيش هنا أي كلمة سر ولا أي حاجة ترجّع كلمة السر. كلمات السر مشفّرة
+     في فايربيز، واللوحة دي مش بتقراها ولا بتعرضها.
+   • الأدمن الوحيد: الإيميل اللي تحت في ADMIN_EMAIL. نفس الإيميل لازم يكون
+     مكتوب كمان في ملف قواعد فايربيز، وإلا القواعد هترفض قراية القايمة.
+   ===================================================================== */
+
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail,
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, collection, getDocs, doc, getDoc, updateDoc, deleteField, serverTimestamp,
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ---------- الأدمن: غيّر الإيميل من هنا فقط (ونفس الإيميل في ملف القواعد) ---------- */
+const ADMIN_EMAIL = "abdalzyzmstf130@gmail.com";
+
+const CFG = {
+  apiKey: "AIzaSyB4PipN7GWhlQH4opMvGLcTjdY9nh-BtFc",
+  authDomain: "educircle-2c0bf.firebaseapp.com",
+  projectId: "educircle-2c0bf",
+  storageBucket: "educircle-2c0bf.firebasestorage.app",
+  messagingSenderId: "595920993484",
+  appId: "1:595920993484:web:bcf4c4b014d20aad685669",
+};
+
+const app = getApps().length ? getApp() : initializeApp(CFG);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const root = document.getElementById("root");
+const S = {
+  phase: "boot",      // boot | login | denied | ready
+  me: null,
+  users: [],
+  q: "",
+  role: "all",
+  busy: {},
+  error: "",
+  info: "",
+  confirm: null,
+  classesOk: true,
+};
+
+/* ---------------- helpers ---------------- */
+const esc = (v) => String(v == null ? "" : v)
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+const ROLE_AR = { admin: "أدمن", teacher: "معلم", trainer: "مدرب", student: "طالب", assistant: "مساعد" };
+
+function roleOf(u) {
+  const r = String((u && u.role) || "").toLowerCase();
+  return ROLE_AR[r] ? r : "student";
+}
+
+function initials(name, email) {
+  const n = String(name || "").trim();
+  if (n) {
+    const parts = n.split(/\s+/).filter(Boolean);
+    return (parts[0][0] || "") + (parts.length > 1 ? parts[1][0] || "" : "");
+  }
+  return String(email || "?").trim().charAt(0).toUpperCase();
+}
+
+const DAY = 86400000;
+function whenText(ms) {
+  const t = Number(ms || 0);
+  if (!t) return "لسه مسجلش دخول";
+  const d = new Date(t);
+  const now = new Date();
+  const startOf = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diffDays = Math.round((startOf(now) - startOf(d)) / DAY);
+  const time = d.toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" });
+  if (diffDays <= 0) return "النهاردة " + time;
+  if (diffDays === 1) return "امبارح " + time;
+  if (diffDays === 2) return "من يومين";
+  if (diffDays <= 10) return "من " + diffDays + " أيام";
+  return d.toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" });
+}
+
+function lastSeenMs(u) {
+  return Number(u && (u.lastLoginMs || (u.lastLoginAt && u.lastLoginAt.seconds ? u.lastLoginAt.seconds * 1000 : 0))) || 0;
+}
+
+let toastTimer = null;
+function toast(text, bad) {
+  const old = document.querySelector(".toast");
+  if (old) old.remove();
+  const el = document.createElement("div");
+  el.className = "toast" + (bad ? " bad" : "");
+  el.textContent = text;
+  document.body.appendChild(el);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.remove(), 4200);
+}
+
+function busy(key, on) {
+  if (on) S.busy[key] = true; else delete S.busy[key];
+  render();
+}
+
+/* ---------------- data ---------------- */
+async function loadUsers() {
+  const snap = await getDocs(collection(db, "users"));
+  const out = [];
+  snap.forEach((d) => {
+    const v = d.data() || {};
+    out.push({
+      uid: d.id,
+      name: v.name || v.displayName || "",
+      email: v.email || "",
+      phone: v.phone || "",
+      photo: v.photo || v.photoURL || "",
+      role: v.role || "student",
+      blocked: v.blocked === true,
+      deleted: v.deleted === true,
+      lastLoginMs: lastSeenMs(v),
+      createdAt: Number(v.createdAt || 0) || 0,
+      made: 0,
+      joined: 0,
+    });
+  });
+  out.sort((a, b) => (b.lastLoginMs || 0) - (a.lastLoginMs || 0) || String(a.name).localeCompare(String(b.name), "ar"));
+  S.users = out;
+}
+
+/* الفصول: document الفصل فيه ownerUid (uid المعلم) و memberUids (uids الطلبة) */
+async function loadCounts() {
+  const byUid = new Map(S.users.map((u) => [u.uid, u]));
+  S.classesOk = true;
+  let snap;
+  try {
+    snap = await getDocs(collection(db, "classes"));
+  } catch (_) {
+    S.classesOk = false;
+    return;
+  }
+  snap.forEach((d) => {
+    const v = d.data() || {};
+    const owner = String(v.ownerUid || "");
+    if (owner && byUid.has(owner)) byUid.get(owner).made += 1;
+    const members = Array.isArray(v.memberUids) ? v.memberUids.map(String) : [];
+    const all = Array.isArray(v.uids) ? v.uids.map(String) : [];
+    const seen = new Set();
+    members.concat(all).forEach((uid) => {
+      if (!uid || uid === owner || seen.has(uid)) return;
+      seen.add(uid);
+      if (byUid.has(uid)) byUid.get(uid).joined += 1;
+    });
+  });
+}
+
+function visibleUsers() {
+  const q = S.q.trim().toLowerCase();
+  return S.users.filter((u) => {
+    if (S.role === "blocked") { if (!u.blocked) return false; }
+    else if (S.role !== "all" && roleOf(u) !== S.role) return false;
+    if (!q) return true;
+    return (u.name + " " + u.email + " " + u.phone).toLowerCase().includes(q);
+  });
+}
+
+/* ---------------- actions ---------------- */
+async function sendReset(u) {
+  if (!u.email) { toast("مفيش إيميل للحساب ده.", true); return; }
+  busy("reset:" + u.uid, true);
+  try {
+    await sendPasswordResetEmail(auth, u.email);
+    toast("اتبعت لينك تغيير كلمة السر على " + u.email);
+  } catch (e) {
+    const c = String((e && e.code) || "");
+    toast(c.includes("user-not-found")
+      ? "الإيميل ده مش مسجّل في فايربيز."
+      : "مش قادر أبعت اللينك دلوقتي: " + (c || "خطأ"), true);
+  } finally { busy("reset:" + u.uid, false); }
+}
+
+async function toggleBlock(u) {
+  const key = "block:" + u.uid;
+  busy(key, true);
+  try {
+    const ref = doc(db, "users", u.uid);
+    if (u.blocked) {
+      await updateDoc(ref, { blocked: false, unblockedAt: serverTimestamp() });
+      toast("الحساب اتفتح تاني.");
+    } else {
+      await updateDoc(ref, { blocked: true, blockedAt: serverTimestamp() });
+      toast("الحساب اتوقف — مش هيعرف يدخل.");
+    }
+    delete S.busy[key];
+    await refresh(false);
+  } catch (e) {
+    toast("مش قادر أغيّر حالة الحساب: " + String((e && e.code) || e), true);
+    busy(key, false);
+  }
+}
+
+async function removeUser(u) {
+  const key = "del:" + u.uid;
+  busy(key, true);
+  try {
+    const ref = doc(db, "users", u.uid);
+    await updateDoc(ref, {
+      blocked: true,
+      deleted: true,
+      deletedAt: serverTimestamp(),
+      name: "حساب محذوف",
+      phone: "",
+      dob: "",
+      photo: deleteField(),
+    });
+    toast("الحساب اتقفل واتشال من القايمة.");
+    delete S.busy[key];
+    await refresh(false);
+  } catch (e) {
+    toast("مش قادر أحذف الحساب: " + String((e && e.code) || e), true);
+    busy(key, false);
+  }
+}
+
+/* ---------------- views ---------------- */
+function viewLogin() {
+  return `
+  <div class="topbar"><div class="topbar-in">
+    <div class="brand">
+      <div class="logo">ر</div>
+      <div><b>لوحة الإدارة</b><small>الريحاني أكاديمي</small></div>
+    </div>
+  </div></div>
+  <div class="wrap">
+    <section class="card login">
+      <h2>دخول الأدمن</h2>
+      <p class="hint">سجّل دخول بحساب الأدمن نفسه اللي بتدخل بيه على المنصة.</p>
+      ${S.error ? `<div class="err">${esc(S.error)}</div>` : ""}
+      <form id="loginForm" autocomplete="on">
+        <div class="field">
+          <label for="em">الإيميل</label>
+          <input id="em" type="email" inputmode="email" dir="ltr" autocomplete="username" value="${esc(ADMIN_EMAIL)}" />
+        </div>
+        <div class="field">
+          <label for="pw">كلمة المرور</label>
+          <input id="pw" type="password" autocomplete="current-password" placeholder="اكتب كلمة المرور" />
+        </div>
+        <button class="btn" id="loginBtn" type="submit">دخول</button>
+      </form>
+      <p class="note">الصفحة دي مالهاش كلمة سر خاصة بيها. بتدخل بحسابك في المنصة، وقواعد فايربيز هي اللي بتسمح للأدمن بس إنه يشوف القايمة.</p>
+    </section>
+  </div>`;
+}
+
+function viewDenied() {
+  const em = (S.me && S.me.email) || "";
+  return `
+  <div class="topbar"><div class="topbar-in">
+    <div class="brand"><div class="logo">ر</div><div><b>لوحة الإدارة</b><small>الريحاني أكاديمي</small></div></div>
+  </div></div>
+  <div class="wrap">
+    <section class="card login">
+      <h2>الحساب ده مش الأدمن</h2>
+      <p class="hint">أنت داخل بحساب: <b dir="ltr">${esc(em)}</b><br>الصفحة دي مفتوحة لإيميل الأدمن بس.</p>
+      <button class="btn secondary" id="outBtn">خروج ودخول بإيميل تاني</button>
+    </section>
+  </div>`;
+}
+
+function viewReady() {
+  const rows = visibleUsers();
+  const live = S.users.filter((u) => !u.deleted);
+  const students = live.filter((u) => roleOf(u) === "student").length;
+  const teachers = live.filter((u) => roleOf(u) === "teacher" || roleOf(u) === "trainer").length;
+  const blocked = S.users.filter((u) => u.blocked).length;
+
+  const chips = [["all", "الكل"], ["student", "طلبة"], ["teacher", "معلمين"], ["blocked", "موقوفين"]]
+    .map(([k, t]) => `<button class="chip ${S.role === k ? "on" : ""}" data-role="${k}">${t}</button>`).join("");
+
+  const body = rows.length
+    ? rows.map(userRow).join("")
+    : `<tr><td colspan="8"><div class="empty">مفيش حد مطابق للفلتر ده.</div></td></tr>`;
+
+  const countsHint = S.classesOk ? "" : `<div class="err">عدّاد الفصول مش شغال لأن فايربيز رفض قراية الفصول. القواعد الجديدة فيها سطر بيسمح للأدمن يقراها.</div>`;
+
+  return `
+  <div class="topbar"><div class="topbar-in">
+    <div class="brand">
+      <div class="logo">ر</div>
+      <div><b>لوحة الإدارة</b><small dir="ltr">${esc((S.me && S.me.email) || "")}</small></div>
+    </div>
+    <div class="spacer"></div>
+    <a class="ghost link" href="./">افتح المنصة</a>
+    <button class="ghost" id="reloadBtn">تحديث</button>
+    <button class="ghost" id="outBtn">خروج</button>
+  </div></div>
+
+  <div class="wrap">
+    ${S.error ? `<div class="err">${esc(S.error)}</div>` : ""}
+    ${S.info ? `<div class="okmsg">${esc(S.info)}</div>` : ""}
+    ${countsHint}
+
+    <div class="stats">
+      <div class="stat"><b>${live.length}</b><span>إجمالي المستخدمين</span></div>
+      <div class="stat"><b>${students}</b><span>طلبة</span></div>
+      <div class="stat"><b>${teachers}</b><span>معلمين ومدربين</span></div>
+      <div class="stat bad"><b>${blocked}</b><span>موقوفين</span></div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search"><input id="q" type="search" placeholder="دوّر بالاسم أو الإيميل أو الموبايل" value="${esc(S.q)}" /></div>
+      <div class="chips">${chips}</div>
+    </div>
+
+    <div class="tablecard">
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>الاسم</th>
+              <th>الإيميل</th>
+              <th>الموبايل</th>
+              <th>الصلاحية</th>
+              <th style="text-align:center">آخر دخول</th>
+              <th style="text-align:center">فصول أنشأها</th>
+              <th style="text-align:center">فصول انضم ليها</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="rows">${body}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <p class="footnote">
+      القايمة دي بتتكوّن من اللي بيسجّلوا دخول على المنصة من تحديث v19.8.121. أي حساب قديم هيظهر أول ما صاحبه يدخل.
+      «فصول أنشأها» = الفصول اللي هو صاحبها في السحابة، و«فصول انضم ليها» = الفصول اللي الـ uid بتاعه فيها كعضو.
+      اللوحة مش بتشوف ولا بتخزّن كلمة سر أي حد — كلمات السر مشفّرة في فايربيز ومحدش يقدر يرجّعها.
+    </p>
+  </div>
+  ${S.confirm ? confirmModal() : ""}`;
+}
+
+function userRow(u) {
+  const r = roleOf(u);
+  const av = u.photo
+    ? `<img src="${esc(u.photo)}" alt="" />`
+    : esc(initials(u.name, u.email));
+  const tags = [
+    `<span class="tag ${r}">${ROLE_AR[r]}</span>`,
+    u.blocked ? ` <span class="tag blocked">موقوف</span>` : "",
+    u.deleted ? ` <span class="tag deleted">محذوف</span>` : "",
+  ].join("");
+
+  const bBlock = S.busy["block:" + u.uid];
+  const bReset = S.busy["reset:" + u.uid];
+  const bDel = S.busy["del:" + u.uid];
+
+  return `
+  <tr class="${u.blocked ? "blocked" : ""}" data-uid="${esc(u.uid)}">
+    <td class="c-who"><div class="who"><div class="av">${av}</div><b>${esc(u.name || "بدون اسم")}</b></div></td>
+    <td class="c-mail"><span class="mail" dir="ltr">${esc(u.email)}</span></td>
+    <td class="c-phone"><span class="phone" dir="ltr">${esc(u.phone || "—")}</span></td>
+    <td class="c-role">${tags}</td>
+    <td class="c-when center"><span class="when">${esc(whenText(u.lastLoginMs))}</span></td>
+    <td class="c-made num">${S.classesOk ? u.made : "—"}</td>
+    <td class="c-joined num">${S.classesOk ? u.joined : "—"}</td>
+    <td class="c-acts">
+      <div class="acts">
+        <button class="act" data-act="reset" data-uid="${esc(u.uid)}" ${bReset ? "disabled" : ""}>${bReset ? "…" : "لينك كلمة السر"}</button>
+        <button class="act ${u.blocked ? "ok" : ""}" data-act="block" data-uid="${esc(u.uid)}" ${bBlock ? "disabled" : ""}>${bBlock ? "…" : (u.blocked ? "إرجاع" : "إيقاف")}</button>
+        <button class="act danger" data-act="del" data-uid="${esc(u.uid)}" ${bDel ? "disabled" : ""}>حذف</button>
+      </div>
+    </td>
+  </tr>`;
+}
+
+function confirmModal() {
+  const c = S.confirm;
+  return `
+  <div class="overlay" id="ovl">
+    <div class="modal">
+      <h3>${esc(c.title)}</h3>
+      <p>${esc(c.body)}</p>
+      <div class="row">
+        <button class="btn secondary" id="noBtn">إلغاء</button>
+        <button class="btn" id="yesBtn" style="background:#bf3a2f">${esc(c.ok)}</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function render() {
+  if (S.phase === "boot") { root.innerHTML = `<div class="boot">بيتحمّل…</div>`; return; }
+  if (S.phase === "login") { root.innerHTML = viewLogin(); bindLogin(); return; }
+  if (S.phase === "denied") { root.innerHTML = viewDenied(); bindDenied(); return; }
+  root.innerHTML = viewReady();
+  bindReady();
+}
+
+/* ---------------- bindings ---------------- */
+function bindLogin() {
+  const form = document.getElementById("loginForm");
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const em = document.getElementById("em").value.trim().toLowerCase();
+    const pw = document.getElementById("pw").value;
+    if (!em || !pw) { S.error = "اكتب الإيميل وكلمة المرور."; render(); return; }
+    const btn = document.getElementById("loginBtn");
+    btn.disabled = true; btn.textContent = "بيدخل…";
+    S.error = "";
+    try {
+      await signInWithEmailAndPassword(auth, em, pw);
+    } catch (e) {
+      const c = String((e && e.code) || "");
+      S.error = c.includes("wrong-password") || c.includes("invalid-credential") || c.includes("invalid-login")
+        ? "كلمة المرور غلط."
+        : c.includes("user-not-found") ? "مفيش حساب بالإيميل ده."
+        : c.includes("too-many-requests") ? "محاولات كتير — استنى شوية وجرّب تاني."
+        : "مش قادر أدخل: " + (c || "خطأ");
+      render();
+    }
+  });
+}
+
+function bindDenied() {
+  const b = document.getElementById("outBtn");
+  if (b) b.addEventListener("click", () => signOut(auth));
+}
+
+function bindReady() {
+  const q = document.getElementById("q");
+  if (q) {
+    q.addEventListener("input", (e) => {
+      S.q = e.target.value;
+      const box = document.getElementById("rows");
+      const rows = visibleUsers();
+      box.innerHTML = rows.length
+        ? rows.map(userRow).join("")
+        : `<tr><td colspan="8"><div class="empty">مفيش حد مطابق للفلتر ده.</div></td></tr>`;
+      bindRows();
+    });
+  }
+  document.querySelectorAll("[data-role]").forEach((b) => b.addEventListener("click", () => {
+    S.role = b.getAttribute("data-role");
+    render();
+  }));
+  const rel = document.getElementById("reloadBtn");
+  if (rel) rel.addEventListener("click", async () => {
+    rel.disabled = true; rel.textContent = "بيحدّث…";
+    await refresh(true);
+  });
+  const out = document.getElementById("outBtn");
+  if (out) out.addEventListener("click", () => signOut(auth));
+  bindRows();
+
+  const yes = document.getElementById("yesBtn");
+  if (yes) yes.addEventListener("click", async () => {
+    const u = S.confirm && S.confirm.user;
+    S.confirm = null;
+    if (u) await removeUser(u);
+    else render();
+  });
+  const no = document.getElementById("noBtn");
+  if (no) no.addEventListener("click", () => { S.confirm = null; render(); });
+  const ovl = document.getElementById("ovl");
+  if (ovl) ovl.addEventListener("click", (e) => { if (e.target === ovl) { S.confirm = null; render(); } });
+}
+
+function bindRows() {
+  document.querySelectorAll("[data-act]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const uid = b.getAttribute("data-uid");
+      const u = S.users.find((x) => x.uid === uid);
+      if (!u) return;
+      const act = b.getAttribute("data-act");
+      if (act === "reset") return sendReset(u);
+      if (act === "block") return toggleBlock(u);
+      if (act === "del") {
+        S.confirm = {
+          user: u,
+          title: "تحذف الحساب؟",
+          body: "الحساب هيتقفل فورًا ومش هيعرف يدخل، وهيتشال من القايمة وبياناته هتتمسح. سجل الحساب في فايربيز بيفضل موجود ومش بيرجع بكلمة سر.",
+          ok: "احذف",
+        };
+        render();
+      }
+    });
+  });
+}
+
+/* ---------------- boot ---------------- */
+async function refresh(showToast) {
+  try {
+    await loadUsers();
+    S.error = "";
+    await loadCounts();
+    if (showToast) toast("اتحدّثت القايمة.");
+  } catch (e) {
+    const c = String((e && e.code) || e);
+    S.error = c.includes("permission-denied")
+      ? "فايربيز رفض قراية قايمة المستخدمين. يعني قواعد فايربيز لسه محتاجة تتحدّث (الملف اللي فيه match /users)."
+      : "مش قادر أقرأ قايمة المستخدمين: " + c;
+  }
+  render();
+}
+
+onAuthStateChanged(auth, async (user) => {
+  S.me = user;
+  if (!user) {
+    S.phase = "login";
+    S.users = [];
+    S.error = "";
+    render();
+    return;
+  }
+  const em = String(user.email || "").toLowerCase();
+  let isAdmin = em === ADMIN_EMAIL.toLowerCase();
+  if (!isAdmin) {
+    try {
+      const snap = await getDoc(doc(db, "users", user.uid));
+      const v = (snap && snap.exists()) ? snap.data() : null;
+      isAdmin = !!(v && String(v.role || "").toLowerCase() === "admin" && v.blocked !== true);
+    } catch (_) {}
+  }
+  if (!isAdmin) { S.phase = "denied"; render(); return; }
+  S.phase = "ready";
+  await refresh(false);
+});
+</script>
+</body>
+</html>
