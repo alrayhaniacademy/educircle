@@ -229,8 +229,9 @@ import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  getFirestore, collection, getDocs, doc, getDoc, updateDoc, deleteDoc, deleteField, serverTimestamp,
+  getFirestore, collection, getDocs, getDocsFromServer, doc, getDoc, updateDoc, deleteDoc, deleteField, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 
 /* ---------- الأدمن: غيّر الإيميل من هنا فقط (ونفس الإيميل في ملف القواعد) ---------- */
 const ADMIN_EMAIL = "abdalzyzmstf130@gmail.com";
@@ -238,7 +239,12 @@ const ADMIN_EMAIL = "abdalzyzmstf130@gmail.com";
 /* ---------- عنوان الوركر اللي بيمسح الحساب من فايربيز نهائي ----------
    لو اللينك مختلف عندك، بدّل السطر ده بلينك الوركر بتاعك. */
 const DELETE_API = "https://educircle-admin.abdalzyzmstf130.workers.dev";
-const PANEL_VERSION = "v19.8.124";
+
+/* ---------- App Check (reCAPTCHA v3) ----------
+   الصق مفتاح الموقع (Site key) هنا. لو لسه PASTE...، الفحص بيتجاهل نفسه واللوحة شغالة عادي.
+   دلوقتي هو بيسجّل الطلبات بس — مفيش منع (Enforcement) متشغّل. */
+const APP_CHECK_SITE_KEY = "PASTE_RECAPTCHA_V3_SITE_KEY";
+const PANEL_VERSION = "v19.8.128";
 
 const CFG = {
   apiKey: "AIzaSyB4PipN7GWhlQH4opMvGLcTjdY9nh-BtFc",
@@ -250,6 +256,14 @@ const CFG = {
 };
 
 const app = getApps().length ? getApp() : initializeApp(CFG);
+if (APP_CHECK_SITE_KEY && APP_CHECK_SITE_KEY.indexOf("PASTE") !== 0) {
+  try {
+    initializeAppCheck(app, {
+      provider: new ReCaptchaV3Provider(APP_CHECK_SITE_KEY),
+      isTokenAutoRefreshEnabled: true,
+    });
+  } catch (_) {}
+}
 const auth = getAuth(app);
 const db = getFirestore(app);
 
@@ -329,7 +343,7 @@ function busy(key, on) {
 
 /* ---------------- data ---------------- */
 async function loadUsers() {
-  const snap = await getDocs(collection(db, "users"));
+  const snap = await getDocsFromServer(collection(db, "users"));
   const out = [];
   snap.forEach((d) => {
     const v = d.data() || {};
@@ -433,7 +447,7 @@ async function deleteOneRemote(u) {
     res = await fetch(DELETE_API, {
       method: "POST",
       headers: { "content-type": "application/json", authorization: "Bearer " + idToken },
-      body: JSON.stringify({ uid: u.uid, email: u.email || "" }),
+      body: JSON.stringify({ action: "delete", uid: u.uid, email: u.email || "" }),
     });
   } catch (_) {
     throw new Error("مش قادر أوصل للوركر — اتأكد إنه متنشر واللينك في admin.html صح");
@@ -442,12 +456,34 @@ async function deleteOneRemote(u) {
   const j = await res.json().catch(() => ({}));
   if (!res.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + res.status));
 
-  try {
-    await deleteDoc(doc(db, "users", u.uid));
-    return true;
-  } catch (_) {
-    return false;
+  // الوركر v3 بيمسح المستند بنفسه. لو الوركر لسه النسخة القديمة، بنمسحه من المتصفح كخطة بديلة.
+  if (!j.verified) {
+    try { await deleteDoc(doc(db, "users", u.uid)); } catch (_) {}
   }
+  return j;
+}
+
+function deleteIsClean(r) {
+  const v = (r && r.verified) || null;
+  if (!v) return false;
+  const failedClasses = r && r.classes && Array.isArray(r.classes.failed) ? r.classes.failed.length : 0;
+  return v.authExists === false && v.docExists === false && failedClasses === 0;
+}
+
+function deleteSummary(r) {
+  const v = (r && r.verified) || null;
+  if (!v) return "اتمسح من فايربيز، والقايمة اتحدّثت من السيرفر.";
+  const bits = [];
+  bits.push(v.authExists ? "الحساب لسه في فايربيز ❌" : "الحساب اتمسح ✅");
+  bits.push(v.docExists ? "سجله لسه في القايمة ❌" : "السجل اتمسح ✅");
+  if (r.classes && typeof r.classes.found === "number") {
+    bits.push(r.classes.found < 0 ? "الفصول: مش عارف أعدّلها ⚠️" : ("الفصول: اتشال من " + r.classes.cleaned + " من " + r.classes.found));
+  }
+  let out = bits.join(" · ");
+  if (r.ownedClasses > 0) {
+    out += " — كان صاحب " + r.ownedClasses + " فصل، والفصول دي لسه موجودة، امسحها من التطبيق لو مش عايزها.";
+  }
+  return out;
 }
 
 function countText(n) {
@@ -461,12 +497,11 @@ async function removeUser(u) {
   const key = "del:" + u.uid;
   busy(key, true);
   try {
-    const docGone = await deleteOneRemote(u);
+    const r = await deleteOneRemote(u);
     delete S.busy[key];
     S.sel.delete(u.uid);
     await refresh(false);
-    if (docGone) toast("الحساب اتمسح خالص — الإيميل بقى حر يتسجل بيه من جديد.");
-    else toast("الحساب اتمسح من فايربيز، بس سجله في القايمة لسه موجود — دوس «حذف» تاني.", true);
+    toast(deleteSummary(r), !deleteIsClean(r));
   } catch (e) {
     toast("مش قادر أمسح الحساب نهائي: " + String((e && e.message) || e), true);
     delete S.busy[key];
@@ -478,9 +513,12 @@ async function removeMany(list) {
   S.progress = { done: 0, total: list.length };
   render();
   const failed = [];
+  let clean = 0;
   for (const u of list) {
     try {
-      await deleteOneRemote(u);
+      const r = await deleteOneRemote(u);
+      if (deleteIsClean(r)) clean += 1;
+      else failed.push((u.name || u.email || u.uid) + ": " + deleteSummary(r));
     } catch (e) {
       failed.push((u.name || u.email || u.uid) + ": " + String((e && e.message) || e));
     }
@@ -488,12 +526,11 @@ async function removeMany(list) {
     render();
   }
   const bad = failed.length;
-  const good = list.length - bad;
   S.progress = null;
   S.sel.clear();
   await refresh(false);
-  if (bad) toast(good + " اتمسحوا، و" + bad + " فشلوا — " + failed.slice(0, 2).join(" · "), true);
-  else toast(good + " حساب اتمسحوا خالص — الإيميلات بقت حرة تتسجل من جديد.");
+  if (bad) toast(clean + " اتمسحوا خالص، و" + bad + " لسه محتاجين مراجعة — " + failed.slice(0, 2).join(" · "), true);
+  else toast(clean + " حساب اتمسحوا خالص — الإيميلات بقت حرة تتسجل من جديد.");
 }
 
 /* ---------------- views ---------------- */
@@ -618,7 +655,7 @@ function viewReady() {
     <p class="footnote">
       القايمة دي بتتكوّن من اللي بيسجّلوا دخول على المنصة من تحديث v19.8.121. أي حساب قديم هيظهر أول ما صاحبه يدخل.
       «فصول أنشأها» = الفصول اللي هو صاحبها في السحابة، و«فصول انضم ليها» = الفصول اللي الـ uid بتاعه فيها كعضو.
-      «حذف» بيمسح الحساب من فايربيز نهائي، فالإيميل بيرجع حر. لو الوركر مش شغال، الحساب بيفضل زي ما هو وهتشوف رسالة بالسبب.
+      «حذف» بيمسح الحساب من فايربيز نهائي، ويمسح سجله من القايمة، ويشيله من كل الفصول اللي كان عضو فيها — وبعدها بيتأكد ويقولك النتيجة. الإيميل بيرجع حر يتسجل بيه من جديد.
       اللوحة مش بتشوف ولا بتخزّن كلمة سر أي حد — كلمات السر مشفّرة في فايربيز ومحدش يقدر يرجّعها.
     </p>
   </div>
