@@ -182,6 +182,11 @@ tr.picked{background:#f2f8ff}
 .toast.bad{background:#8f2b22}
 
 @media (max-width:640px){
+  .topbar-in{flex-wrap:wrap;row-gap:8px;padding:10px 12px}
+  .brand{flex:1 1 100%;order:1}
+  .brand small{max-width:none}
+  .spacer{display:none}
+  .topbar-in>.ghost{order:2}
   .stats{grid-template-columns:repeat(2,1fr)}
   .wrap{padding:10px 10px 50px}
   table{min-width:0;width:100%}
@@ -233,7 +238,7 @@ const ADMIN_EMAIL = "abdalzyzmstf130@gmail.com";
 /* ---------- عنوان الوركر اللي بيمسح الحساب من فايربيز نهائي ----------
    لو اللينك مختلف عندك، بدّل السطر ده بلينك الوركر بتاعك. */
 const DELETE_API = "https://educircle-admin.abdalzyzmstf130.workers.dev";
-const PANEL_VERSION = "v19.8.123";
+const PANEL_VERSION = "v19.8.124";
 
 const CFG = {
   apiKey: "AIzaSyB4PipN7GWhlQH4opMvGLcTjdY9nh-BtFc",
@@ -651,8 +656,8 @@ function userRow(u) {
     <td class="c-acts">
       <div class="acts">
         <button class="act" data-act="reset" data-uid="${esc(u.uid)}" ${bReset ? "disabled" : ""}>${bReset ? "…" : "لينك كلمة السر"}</button>
-        <button class="act ${u.blocked ? "ok" : ""}" data-act="block" data-uid="${esc(u.uid)}" ${bBlock ? "disabled" : ""}>${bBlock ? "…" : (u.blocked ? "إرجاع" : "إيقاف")}</button>
-        <button class="act danger" data-act="del" data-uid="${esc(u.uid)}" ${bDel ? "disabled" : ""}>حذف</button>
+        <button class="act ${u.blocked ? "ok" : ""}" data-act="block" data-uid="${esc(u.uid)}" ${(bBlock || self) ? "disabled" : ""}>${bBlock ? "…" : (u.blocked ? "إرجاع" : "إيقاف")}</button>
+        <button class="act danger" data-act="del" data-uid="${esc(u.uid)}" ${(bDel || self) ? "disabled" : ""}>حذف</button>
       </div>
     </td>
   </tr>`;
