@@ -232,7 +232,7 @@ import {
   reauthenticateWithCredential, EmailAuthProvider, updatePassword,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
-  getFirestore, collection, getDocs, getDocsFromServer, doc, getDoc, updateDoc, deleteDoc, deleteField, serverTimestamp,
+  getFirestore, collection, getDocsFromServer, doc, getDoc, updateDoc, deleteDoc, deleteField, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 
@@ -247,7 +247,7 @@ const DELETE_API = "https://educircle-admin.abdalzyzmstf130.workers.dev";
    الصق مفتاح الموقع (Site key) هنا. لو لسه PASTE...، الفحص بيتجاهل نفسه واللوحة شغالة عادي.
    دلوقتي هو بيسجّل الطلبات بس — مفيش منع (Enforcement) متشغّل. */
 const APP_CHECK_SITE_KEY = "PASTE_RECAPTCHA_V3_SITE_KEY";
-const PANEL_VERSION = "v19.8.131";
+const PANEL_VERSION = "v19.8.132";
 
 const CFG = {
   apiKey: "AIzaSyB4PipN7GWhlQH4opMvGLcTjdY9nh-BtFc",
@@ -370,28 +370,34 @@ async function loadUsers() {
 }
 
 /* الفصول: document الفصل فيه ownerUid (uid المعلم) و memberUids (uids الطلبة) */
+/* عدّاد الفصول (v19.8.132): الأرقام بتيجي من الوركر، مش من قراية مستندات الفصول هنا.
+   الوركر بيقرا الحقول اللي محتاجها بس (ownerUid / memberUids / uids) ويرجّع أرقام،
+   فاللوحة مش بتفتح أي مستند فصل ومش محتاجة صلاحية قراية الفصول. */
 async function loadCounts() {
   const byUid = new Map(S.users.map((u) => [u.uid, u]));
   S.classesOk = true;
-  let snap;
+  const me = auth.currentUser;
+  if (!me) { S.classesOk = false; return; }
+  let j = null;
   try {
-    snap = await getDocs(collection(db, "classes"));
+    const idToken = await me.getIdToken();
+    const res = await fetch(DELETE_API, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer " + idToken },
+      body: JSON.stringify({ action: "counts" }),
+    });
+    j = await res.json().catch(() => ({}));
+    if (!res.ok || !j || !j.ok) throw new Error((j && j.error) || ("HTTP " + res.status));
   } catch (_) {
     S.classesOk = false;
     return;
   }
-  snap.forEach((d) => {
-    const v = d.data() || {};
-    const owner = String(v.ownerUid || "");
-    if (owner && byUid.has(owner)) byUid.get(owner).made += 1;
-    const members = Array.isArray(v.memberUids) ? v.memberUids.map(String) : [];
-    const all = Array.isArray(v.uids) ? v.uids.map(String) : [];
-    const seen = new Set();
-    members.concat(all).forEach((uid) => {
-      if (!uid || uid === owner || seen.has(uid)) return;
-      seen.add(uid);
-      if (byUid.has(uid)) byUid.get(uid).joined += 1;
-    });
+  const counts = (j && j.counts) || {};
+  Object.keys(counts).forEach((uid) => {
+    const u = byUid.get(uid);
+    if (!u) return;
+    u.made = Number(counts[uid] && counts[uid].made) || 0;
+    u.joined = Number(counts[uid] && counts[uid].joined) || 0;
   });
 }
 
@@ -663,7 +669,7 @@ function viewReady() {
     ? rows.map(userRow).join("")
     : `<tr><td colspan="9"><div class="empty">مفيش حد مطابق للفلتر ده.</div></td></tr>`;
 
-  const countsHint = S.classesOk ? "" : `<div class="err">عدّاد الفصول مش شغال لأن فايربيز رفض قراية الفصول. القواعد الجديدة فيها سطر بيسمح للأدمن يقراها.</div>`;
+  const countsHint = S.classesOk ? "" : `<div class="err">عدّاد الفصول مش شغال دلوقتي — خدمة الأرقام مش بترجّع حاجة. باقي اللوحة شغال عادي، وجرّب «تحديث» بعد شوية.</div>`;
 
   return `
   <div class="topbar"><div class="topbar-in">
