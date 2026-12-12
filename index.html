@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
   <head>
 <style id="ecxThemeBase">html{background:#f4f7fb;color-scheme:light}html[data-theme=dark]{background:#0f1620;color-scheme:dark}</style>
-    <meta charset="UTF-8" /><meta name="ecx-version" content="v19.8.156" />
+    <meta charset="UTF-8" /><meta name="ecx-version" content="v19.8.168" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#ffffff" />
     <title>الريحاني أكاديمي | دروس أونلاين بفيديو مباشر وسبورة تفاعلية</title>
@@ -3220,6 +3220,60 @@ function ecxLkUnlock() {
   }
 }
 
+/* ===== v19.8.157 - a shared screen gets its own box, not a roster tile =====
+   a phone screen inside a 4:3 tile with object-fit:cover arrived cropped and tiny. the
+   screen now goes to its own box, full width, object-fit:contain, with the sharer's name. */
+function ecxLkIsScreen(participant, pub) {
+  try { if (pub && pub.source === 'screen_share') return true; } catch (_e) {}
+  try {
+    var md = participant && participant.metadata;
+    if (md) { var j = JSON.parse(md); if (j && j.screen === true) return true; }
+  } catch (_e) {}
+  try { if (/-screen$/.test(String((participant && participant.identity) || ''))) return true; } catch (_e) {}
+  return false;
+}
+function ecxLkScreenEl() {
+  var el = document.getElementById('ecxScreenStage');
+  if (el) return el;
+  el = document.createElement('div');
+  el.id = 'ecxScreenStage';
+  el.style.cssText = 'display:none;position:fixed;left:8px;right:8px;top:56px;z-index:60;border-radius:12px;overflow:hidden;background:#000;box-shadow:0 12px 30px rgba(0,0,0,.5)';
+  var v = document.createElement('video');
+  v.id = 'ecxScreenVideo';
+  v.autoplay = true;
+  v.playsInline = true;
+  v.setAttribute('playsinline', '');
+  v.style.cssText = 'width:100%;max-height:46vh;object-fit:contain;background:#000;display:block';
+  var lab = document.createElement('span');
+  lab.id = 'ecxScreenLabel';
+  lab.style.cssText = 'position:absolute;inset-inline-start:8px;top:8px;background:rgba(0,0,0,.55);color:#fff;font:600 12px/1.4 inherit;padding:4px 8px;border-radius:8px';
+  el.appendChild(v);
+  el.appendChild(lab);
+  document.body.appendChild(el);
+  return el;
+}
+function ecxLkScreenShow(participant, track) {
+  var el = ecxLkScreenEl();
+  if (!el) return;
+  var v = el.querySelector('video');
+  try { track.attach(v); } catch (_e) {}
+  try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (_e) {}
+  var lab = document.getElementById('ecxScreenLabel');
+  if (lab) {
+    /* the worker names the screen connection "<name> - شاشة"; the box already says شاشة */
+    var nm = String((participant && participant.name) || '').replace(/\s*[-–—]\s*شاشة\s*$/,'').trim();
+    lab.textContent = 'شاشة ' + nm;
+  }
+  el.style.display = 'block';
+}
+function ecxLkScreenHide() {
+  var el = document.getElementById('ecxScreenStage');
+  if (!el) return;
+  var v = el.querySelector('video');
+  try { if (v) v.srcObject = null; } catch (_e) {}
+  el.style.display = 'none';
+}
+
 function ecxLkWire(room, L) {
   const E = L.RoomEvent;
   /* the board receiver is bound here, on the live room, before anything else */
@@ -3227,6 +3281,7 @@ function ecxLkWire(room, L) {
   room.on(E.TrackSubscribed, (track, pub, participant) => {
     try {
       if (track.kind === 'video') {
+        if (ecxLkIsScreen(participant, pub)) { ecxLkScreenShow(participant, track); return; }
         const t = ecxLkTileFor(participant);
         track.attach(t.video);
         const p = t.video.play && t.video.play();
@@ -3251,6 +3306,7 @@ function ecxLkWire(room, L) {
         if (t && t.audio && t.audio.parentNode) t.audio.parentNode.removeChild(t.audio);
         if (t) t.audio = null;
       } else {
+        if (ecxLkIsScreen(participant, pub)) { ecxLkScreenHide(); return; }
         try { track.detach().forEach((el) => el.remove()); } catch (_) {}
         try { ecxLkCamOff(id, true); } catch (_) {}
       }
@@ -3295,6 +3351,7 @@ function ecxLkWire(room, L) {
       } catch (_) {}
       ecxLkTiles.delete(id);
     }
+    if (/-screen$/.test(id)) ecxLkScreenHide();
     ecxLkPeerMsg();
   });
   room.on(E.Reconnecting, () => ecxLkSetMsg('النت قطع… بحاول أرجع.', 'wait'));
@@ -3370,6 +3427,21 @@ async function ecxLkSyncTracks() {
   ecxLkPeerMsg();
 }
 
+/* v19.8.161: the worker gives every connection its own identity (<uid>~<device>), so the
+   same account can be open in the browser and in the app without one kicking the other out.
+   this is the per-tab id it needs: stable across reloads of this tab, different elsewhere. */
+function ecxDeviceId() {
+  try {
+    var k = 'ecx_device_id';
+    var v = sessionStorage.getItem(k);
+    if (v && /^[a-z0-9]{1,8}$/.test(v)) return v;
+    var abc = 'abcdefghijklmnopqrstuvwxyz0123456789', out = '';
+    for (var i = 0; i < 6; i++) out += abc.charAt(Math.floor(Math.random() * abc.length));
+    sessionStorage.setItem(k, out);
+    return out;
+  } catch (_e) { return 'web'; }
+}
+
 async function ecxLkConnect() {
   const ctx = ecxLkCtx();
   if (!ctx || ecxLkBusy) return;
@@ -3394,7 +3466,7 @@ async function ecxLkConnect() {
         fetch(worker, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + idToken },
-          body: JSON.stringify({ classId: ctx.cid, name: ctx.name || '' }),
+          body: JSON.stringify({ classId: ctx.cid, name: ctx.name || '', device: ecxDeviceId(), screen: false }),
         }),
         ecxLkTimeout(ECX_LK_TOKEN_TIMEOUT, 'token_timeout'),
       ]);
@@ -8286,7 +8358,7 @@ function matEyeIcon(){
 function matPenIcon(){
   return s.jsx("svg",{width:14,height:14,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",children:s.jsx("path",{d:"M4 20h4L20 8l-4-4L4 16v4z"})});
 }
-const sh="educircle_theme_v1";function zc(){try{const a=localStorage.getItem(sh);if(a==="light"||a==="dark")return a}catch{}return"light"}function zy(){try{return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches}catch{return!1}}function jf(a){return a==="dark"?"dark":"light"}function rh(a){try{document.documentElement.dataset.theme=jf(a),document.documentElement.style.colorScheme=jf(a)}catch{}}function Ey(a){try{localStorage.setItem(sh,a)}catch{}rh(a)}rh(zc());const Ec=6e5;function pc(a){let c="";for(let u=0;u<a.length;u++)c+=String.fromCharCode(a[u]);return btoa(c)}function mc(a){const c=atob(String(a||"")),u=new Uint8Array(c.length);for(let h=0;h<c.length;h++)u[h]=c.charCodeAt(h);return u}function Hc(){try{return!!(typeof crypto<"u"&&crypto.subtle&&crypto.getRandomValues)}catch{return!1}}async function lh(a,c,u){const h=new TextEncoder,p=await crypto.subtle.importKey("raw",h.encode(String(a||"")),"PBKDF2",!1,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:c,iterations:u,hash:"SHA-256"},p,{name:"AES-GCM",length:256},!1,["encrypt","decrypt"])}async function Ty(a,c){if(!Hc())throw new Error("no-crypto");const u=crypto.getRandomValues(new Uint8Array(16)),h=crypto.getRandomValues(new Uint8Array(12)),p=await lh(c,u,Ec),y=new TextEncoder().encode(JSON.stringify(a)),j=await crypto.subtle.encrypt({name:"AES-GCM",iv:h},p,y);return{app:"EduCircle",kind:"encrypted-backup",version:1,createdAt:new Date().toISOString(),kdf:{name:"PBKDF2",hash:"SHA-256",iterations:Ec,salt:pc(u)},cipher:{name:"AES-GCM",iv:pc(h)},payload:pc(new Uint8Array(j))}}async function Ry(a,c){if(!Hc())throw new Error("no-crypto");const u=Number(a&&a.kdf&&a.kdf.iterations)||Ec,h=mc(a.kdf.salt),p=mc(a.cipher.iv),y=await lh(c,h,u);let j;try{j=await crypto.subtle.decrypt({name:"AES-GCM",iv:p},y,mc(a.payload))}catch{throw new Error("bad-password")}return JSON.parse(new TextDecoder().decode(j))}const Cs="الريحاني اكاديمي";l(Cs);const si="v19.8.156",hi="educircle_chat_v1";function ah(a){try{const c=JSON.parse(localStorage.getItem(hi)||"{}")||{};return Array.isArray(c[a])?c[a]:[]}catch{return[]}}function wf(a,c){let u={};try{u=JSON.parse(localStorage.getItem(hi)||"{}")||{}}catch{u={}}u[a]=c.slice(-200),localStorage.setItem(hi,JSON.stringify(u));try{If(a,c)}catch{}}function pi(a,c,u){const h=new Blob([c],{type:u||"text/plain;charset=utf-8"}),p=URL.createObjectURL(h),y=document.createElement("a");y.href=p,y.download=a,document.body.appendChild(y),y.click(),setTimeout(()=>{URL.revokeObjectURL(p),y.remove()},1500)}function ih(a){const c=u=>String(u).padStart(2,"0");return a.getFullYear()+"-"+c(a.getMonth()+1)+"-"+c(a.getDate())}function Tc(){return ih(new Date)}function Py(a){if(!a)return"";const c=new Date(a);return isNaN(c.getTime())?"":Ul(ih(c))}function Ly(a){const c=String(a??"");return/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}function Za(a){return a.map(Ly).join(",")}const oh="16508702892";function ch(a,c){const u=(a.attendance||{})[zn()]||{},h=c.filter(C=>u[C.id]==="present").length,p=Math.max(0,c.length-h),y=[l("ملخص فصل «{title}»",{title:a.title}),l("عدد الطلاب: {n}",{n:c.length}),l("حضور النهاردة: {present} حاضر · {absent} غايب",{present:h,absent:p})],j=(a.quizzes||[]).slice(-3);return j.length===0?y.push(l("مفيش نتايج اختبارات لسه.")):j.forEach(C=>{const P=C.results||[];if(P.length===0){y.push(l("{quiz}: مفيش نتايج لسه",{quiz:C.title}));return}const _=Math.round(P.reduce((q,W)=>q+(W.total?W.score/W.total*100:0),0)/P.length);y.push(l("{quiz}: {n} نتيجة · متوسط {avg}%",{quiz:C.title,n:P.length,avg:_}))}),y.push(l("محتاج مساعدة في إيه؟")),y.join(`
+const sh="educircle_theme_v1";function zc(){try{const a=localStorage.getItem(sh);if(a==="light"||a==="dark")return a}catch{}return"light"}function zy(){try{return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches}catch{return!1}}function jf(a){return a==="dark"?"dark":"light"}function rh(a){try{document.documentElement.dataset.theme=jf(a),document.documentElement.style.colorScheme=jf(a)}catch{}}function Ey(a){try{localStorage.setItem(sh,a)}catch{}rh(a)}rh(zc());const Ec=6e5;function pc(a){let c="";for(let u=0;u<a.length;u++)c+=String.fromCharCode(a[u]);return btoa(c)}function mc(a){const c=atob(String(a||"")),u=new Uint8Array(c.length);for(let h=0;h<c.length;h++)u[h]=c.charCodeAt(h);return u}function Hc(){try{return!!(typeof crypto<"u"&&crypto.subtle&&crypto.getRandomValues)}catch{return!1}}async function lh(a,c,u){const h=new TextEncoder,p=await crypto.subtle.importKey("raw",h.encode(String(a||"")),"PBKDF2",!1,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:c,iterations:u,hash:"SHA-256"},p,{name:"AES-GCM",length:256},!1,["encrypt","decrypt"])}async function Ty(a,c){if(!Hc())throw new Error("no-crypto");const u=crypto.getRandomValues(new Uint8Array(16)),h=crypto.getRandomValues(new Uint8Array(12)),p=await lh(c,u,Ec),y=new TextEncoder().encode(JSON.stringify(a)),j=await crypto.subtle.encrypt({name:"AES-GCM",iv:h},p,y);return{app:"EduCircle",kind:"encrypted-backup",version:1,createdAt:new Date().toISOString(),kdf:{name:"PBKDF2",hash:"SHA-256",iterations:Ec,salt:pc(u)},cipher:{name:"AES-GCM",iv:pc(h)},payload:pc(new Uint8Array(j))}}async function Ry(a,c){if(!Hc())throw new Error("no-crypto");const u=Number(a&&a.kdf&&a.kdf.iterations)||Ec,h=mc(a.kdf.salt),p=mc(a.cipher.iv),y=await lh(c,h,u);let j;try{j=await crypto.subtle.decrypt({name:"AES-GCM",iv:p},y,mc(a.payload))}catch{throw new Error("bad-password")}return JSON.parse(new TextDecoder().decode(j))}const Cs="الريحاني اكاديمي";l(Cs);const si="v19.8.168",hi="educircle_chat_v1";function ah(a){try{const c=JSON.parse(localStorage.getItem(hi)||"{}")||{};return Array.isArray(c[a])?c[a]:[]}catch{return[]}}function wf(a,c){let u={};try{u=JSON.parse(localStorage.getItem(hi)||"{}")||{}}catch{u={}}u[a]=c.slice(-200),localStorage.setItem(hi,JSON.stringify(u));try{If(a,c)}catch{}}function pi(a,c,u){const h=new Blob([c],{type:u||"text/plain;charset=utf-8"}),p=URL.createObjectURL(h),y=document.createElement("a");y.href=p,y.download=a,document.body.appendChild(y),y.click(),setTimeout(()=>{URL.revokeObjectURL(p),y.remove()},1500)}function ih(a){const c=u=>String(u).padStart(2,"0");return a.getFullYear()+"-"+c(a.getMonth()+1)+"-"+c(a.getDate())}function Tc(){return ih(new Date)}function Py(a){if(!a)return"";const c=new Date(a);return isNaN(c.getTime())?"":Ul(ih(c))}function Ly(a){const c=String(a??"");return/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}function Za(a){return a.map(Ly).join(",")}const oh="16508702892";function ch(a,c){const u=(a.attendance||{})[zn()]||{},h=c.filter(C=>u[C.id]==="present").length,p=Math.max(0,c.length-h),y=[l("ملخص فصل «{title}»",{title:a.title}),l("عدد الطلاب: {n}",{n:c.length}),l("حضور النهاردة: {present} حاضر · {absent} غايب",{present:h,absent:p})],j=(a.quizzes||[]).slice(-3);return j.length===0?y.push(l("مفيش نتايج اختبارات لسه.")):j.forEach(C=>{const P=C.results||[];if(P.length===0){y.push(l("{quiz}: مفيش نتايج لسه",{quiz:C.title}));return}const _=Math.round(P.reduce((q,W)=>q+(W.total?W.score/W.total*100:0),0)/P.length);y.push(l("{quiz}: {n} نتيجة · متوسط {avg}%",{quiz:C.title,n:P.length,avg:_}))}),y.push(l("محتاج مساعدة في إيه؟")),y.join(`
 `)}function Iy(a){const c=String(a||"").trim().split(/\s+/).filter(Boolean);if(c.length===0)return"?";const u=c[0][0]||"",h=c.length>1?c[1][0]:c[0][1]||"";return(u+h).toUpperCase()}function Dy(a){const c=["#1676bd","#1d7a42","#5b3fbd","#b13434","#a8641b","#0f7b78"];let u=0;const h=String(a||"");for(let p=0;p<h.length;p++)u=u*31+h.charCodeAt(p)>>>0;return c[u%c.length]}function rt({name:a,userId:c,size:u=40}){const[h,p]=w.useState(""),[y,j]=w.useState(0);w.useEffect(()=>{let P=!0;return Tm(c).then(_=>{P&&p(_||"")}),()=>{P=!1}},[c,y]),w.useEffect(()=>{const P=()=>j(_=>_+1);return window.addEventListener("educircle-avatar",P),()=>window.removeEventListener("educircle-avatar",P)},[]);const C={width:u,height:u,fontSize:Math.max(11,Math.round(u*.38))};return h?s.jsx("img",{className:"avatarImg",src:h,alt:a||"",style:C}):s.jsx("span",{className:"avatarInitials",style:{...C,background:Dy(a)},children:Iy(a)})}function _y(a,c=200){return new Promise((u,h)=>{const p=new FileReader;p.onerror=()=>h(new Error("read")),p.onload=()=>{const y=new Image;y.onerror=()=>h(new Error("image")),y.onload=()=>{const j=document.createElement("canvas");j.width=c,j.height=c;const C=j.getContext("2d"),P=Math.min(y.width,y.height);C.drawImage(y,(y.width-P)/2,(y.height-P)/2,P,P,0,0,c,c),u(j.toDataURL("image/jpeg",.85))},y.src=p.result},p.readAsDataURL(a)})}function Rc(a){try{return new Date(a).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"})}catch{return""}}function My(){const[a,c]=w.useState(()=>ay()),[u,h]=w.useState("home"),[p,y]=w.useState(null),[j,C]=w.useState(""),[P,_]=w.useState(""),[q,W]=w.useState(""),[Q,he]=w.useState({mode:"local",reason:"init"}),[R,ee]=w.useState(typeof navigator>"u"?!0:navigator.onLine),[ae,Se]=w.useState(null);w.useEffect(()=>{let L=!0;try{ECX_noticeFn=O}catch{}const ECX_sync=We=>{L&&he(We.ready?{mode:"cloud",reason:""}:{mode:"local",reason:We.reason})},ECXretry=()=>{if(Bl().ready)return;Zr().then(ECX_sync).catch(()=>{})};Zr().then(ECX_sync).catch(()=>{}),setTimeout(ECXretry,4e3),setTimeout(ECXretry,12e3);const X=()=>{ee(!0),Al(),ECXretry()},Ie=()=>ee(!1);window.addEventListener("online",X),window.addEventListener("offline",Ie);const Ee=setInterval(()=>{ECXretry(),Al(),ECX_tick()},1e4),ECXf=()=>{ECX_tick(),ECXretry()},ECXv=()=>{document.visibilityState==="visible"&&(ECX_tick(),ECXretry())};window.addEventListener("focus",ECXf),document.addEventListener("visibilitychange",ECXv),setTimeout(()=>ECX_tick(),2500);return()=>{L=!1,window.removeEventListener("online",X),window.removeEventListener("offline",Ie),window.removeEventListener("focus",ECXf),document.removeEventListener("visibilitychange",ECXv),clearInterval(Ee)}},[]);
   /* v19.8.146: put him back on the view he was on, whatever it was. the class is only
      restored when it still exists; a class that was deleted falls back to the classes
@@ -11861,7 +11933,7 @@ table.ecxSheet td.ecxA{ color:#c0392b; font-weight:700; }
     appId: "1:595920993484:web:bcf4c4b014d20aad685669"
   };
   var SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
-  var V = "v19.8.156";
+  var V = "v19.8.168";
   var ADMIN_EMAIL = "abdalzyzmstf130@gmail.com";
 
   try {
@@ -12027,7 +12099,7 @@ table.ecxSheet td.ecxA{ color:#c0392b; font-weight:700; }
 (function () {
   if (window.__ecxAutoUpd) return;
   window.__ecxAutoUpd = 1;
-  var MINE = 'v19.8.156';
+  var MINE = 'v19.8.168';
   var KEY = 'ecx_auto_reload_v1';
   var busy = false;
   var done = false;
@@ -12330,91 +12402,548 @@ html.ecxLand .livePage.ecxRoom .livePeople {
 })();
 </script>
 <script>
-/* ===== v19.8.154 - a remote camera that goes off shows the person ===== */
+/* ===== v19.8.157 - a remote camera that is off shows the person, both directions =====
+   the old pass only patched tiles that already existed, so a participant who joined with
+   the camera off (no video track at all, no TrackSubscribed) stayed a black box, and a
+   photo that failed to load hid the letter and left an empty box. this pass owns the
+   whole path: it makes the tile, always keeps the letter, and only shows a photo after
+   the image really decoded. */
 (function () {
-  if (window.__ecxCamState) return;
-  window.__ecxCamState = 1;
+  if (window.__ecxCamAvatar) return;
+  window.__ecxCamAvatar = 1;
+  var PHOTO = {};
+  var OK = {};
+  var ASKED = {};
+  var LOADING = {};
+  var MINE = 'data-ecxAvatarMade';
+
   function room() {
     try { if (window.__ecxGetRoom) return window.__ecxGetRoom(); } catch (_e) {}
     return null;
   }
-  function camOn(p) {
-    var on = false;
-    try {
-      var pubs = p && p.videoTrackPublications;
-      var each = function (pub) {
-        if (!pub) return;
-        var hasTrack = !!pub.track || !!pub.videoTrack;
-        if (hasTrack && pub.isMuted !== true) on = true;
-      };
-      if (pubs && typeof pubs.forEach === 'function') pubs.forEach(each);
-      else if (pubs && typeof pubs.length === 'number') for (var i = 0; i < pubs.length; i++) each(pubs[i]);
-    } catch (_e) {}
-    return on;
-  }
   function initial(name) {
     var t = String(name || '').replace(/^\s+/, '');
-    return t ? t.charAt(0) : '?';
+    if (!t) return '\u061F';
+    try { return Array.from(t)[0].toUpperCase(); } catch (_e) { return t.charAt(0); }
   }
-  function tileFor(p) {
-    var id = String(p.identity || '');
-    var t = null;
-    try { t = document.querySelector('.ecxLkTile[data-ecxUid="' + id.replace(/"/g, '') + '"]'); } catch (_e) {}
-    if (!t) {
-      var all = document.querySelectorAll('.ecxLkTile');
-      for (var i = 0; i < all.length; i++) {
-        var nm = all[i].querySelector('.ecxLkName');
-        if (nm && String(nm.textContent || '').trim() === String(p.name || '').trim()) { t = all[i]; break; }
-      }
+  function videoPubs(p) {
+    var out = [];
+    try {
+      var v = p && p.videoTrackPublications;
+      if (v && typeof v.forEach === 'function') v.forEach(function (x) { if (x) out.push(x); });
+      else if (v && typeof v.length === 'number') { for (var i = 0; i < v.length; i++) out.push(v[i]); }
+    } catch (_e) {}
+    return out;
+  }
+  function camOn(p) {
+    try { if (p && typeof p.isCameraEnabled === 'boolean') return p.isCameraEnabled; } catch (_e) {}
+    var list = videoPubs(p);
+    for (var i = 0; i < list.length; i++) {
+      var pub = list[i];
+      var tr = pub && (pub.track || pub.videoTrack);
+      if (tr && pub.isMuted !== true) return true;
     }
-    if (!t) return null;
-    if (!t.getAttribute('data-ecxUid') && id) { try { t.setAttribute('data-ecxUid', id); } catch (_e) {} }
+    return false;
+  }
+  function tilesBox() {
+    return document.querySelector('#ecxPeople .ecxLkTiles') || document.querySelector('.livePage.ecxRoom .stageWrap') || null;
+  }
+  function byUid(id) {
+    try {
+      var q = String(id).replace(/"/g, '');
+      return document.querySelector('.ecxLkTile[data-ecxConn="' + q + '"]') ||
+        document.querySelector('.ecxLkTile[data-ecxUid="' + q + '"]');
+    } catch (_e) { return null; }
+  }
+  function byName(name) {
+    if (!name) return null;
+    var all = document.querySelectorAll('.ecxLkTile');
+    for (var i = 0; i < all.length; i++) {
+      var nm = all[i].querySelector('.ecxLkName');
+      if (nm && String(nm.textContent || '').trim() === String(name).trim()) return all[i];
+    }
+    return null;
+  }
+  function makeTile(id, name) {
+    var box = tilesBox();
+    if (!box) return null;
+    var el = document.createElement('div');
+    el.className = 'ecxLkTile camoff';
+    el.setAttribute(MINE, '1');
+    try { el.setAttribute('data-ecxUid', String(id)); } catch (_e) {}
+    var video = document.createElement('video');
+    video.autoplay = true; video.playsInline = true; video.setAttribute('playsinline', '');
+    var lab = document.createElement('span');
+    lab.className = 'ecxLkName';
+    lab.textContent = name || id;
+    el.appendChild(video);
+    el.appendChild(lab);
+    box.appendChild(el);
+    return el;
+  }
+  /* v19.8.158: a connection identity may carry a per-session suffix so one account can be
+     open in the browser and in the app at the same time. photos and class avatars are keyed
+     by the account uid, so resolve that before asking for a photo. */
+  function acctOf(p, fallback) {
+    try {
+      var m = p && p.metadata;
+      if (m) { try { var j = JSON.parse(m); if (j && j.uid) return String(j.uid); } catch (_e) {} }
+    } catch (_e) {}
+    try {
+      var at = p && p.attributes;
+      if (at && at.uid) return String(at.uid);
+      if (at && at.accountUid) return String(at.accountUid);
+    } catch (_e) {}
+    var s = String(fallback || '');
+    var cut = s.search(/[:#~]/);
+    if (cut > 0) s = s.slice(0, cut);
+    return s;
+  }
+  function photoFor(id) {
+    var u = PHOTO[id];
+    if (!u) { try { var m = window.__ecxPhotoMap || {}; u = m[id] || ''; } catch (_e) {} }
+    if (u) return u;
+    if (!ASKED[id] && window.__ecxAvatarUrl) {
+      ASKED[id] = 1;
+      try {
+        window.__ecxAvatarUrl(id).then(function (v) {
+          if (v && String(v).indexOf('data:') === 0) { PHOTO[id] = String(v); paint(); }
+        }).catch(function () {});
+      } catch (_e) {}
+    }
+    return '';
+  }
+  function loadPhoto(id, url) {
+    if (LOADING[id]) return;
+    LOADING[id] = 1;
+    var im = new Image();
+    im.onload = function () { LOADING[id] = 0; OK[id] = 1; paint(); };
+    im.onerror = function () {
+      LOADING[id] = 0; OK[id] = 0; PHOTO[id] = '';
+      try { if (window.__ecxPhotoMap) delete window.__ecxPhotoMap[id]; } catch (_e) {}
+      paint();
+    };
+    im.src = url;
+  }
+  function ensureAvatar(t, name, id) {
     var av = t.querySelector('.ecxLkAv');
-    if (!av) {
-      av = document.createElement('div');
-      av.className = 'ecxLkAv';
-      var b = document.createElement('b');
-      b.textContent = initial(p.name || id);
-      av.appendChild(b);
-      t.appendChild(av);
-    } else if (!av.querySelector('b')) {
-      var b2 = document.createElement('b');
-      b2.textContent = initial(p.name || id);
-      av.appendChild(b2);
+    if (!av) { av = document.createElement('div'); av.className = 'ecxLkAv'; t.appendChild(av); }
+    var b = av.querySelector('b');
+    if (!b) { b = document.createElement('b'); av.appendChild(b); }
+    var want = initial(name);
+    if (b.textContent !== want) b.textContent = want;
+    var url = photoFor(id);
+    if (url && !OK[id] && !LOADING[id]) loadPhoto(id, url);
+    if (url && OK[id]) {
+      av.style.backgroundImage = 'url("' + url + '")';
+      av.style.backgroundSize = 'cover';
+      av.style.backgroundPosition = 'center';
+      b.style.display = 'none';
+    } else {
+      av.style.backgroundImage = '';
+      b.style.display = '';
     }
-    return t;
+    try { av.style.setProperty('display', 'grid', 'important'); } catch (_e) {}
+    try { t.classList.add('camoff'); } catch (_e) {}
+    var vd = t.querySelector('video');
+    if (vd) { try { vd.style.setProperty('visibility', 'hidden', 'important'); } catch (_e) {} }
   }
-  function tick() {
+  function showVideo(t) {
+    try { t.classList.remove('camoff'); } catch (_e) {}
+    var vd = t.querySelector('video');
+    if (vd) { try { vd.style.removeProperty('visibility'); } catch (_e) {} }
+  }
+  function one(p) {
+    if (!p || !p.identity) return;
+    var id = String(p.identity);
+    var name = String(p.name || '');
+    var t = byUid(id) || byName(name);
+    if (!t) {
+      if (!camOn(p)) t = makeTile(id, name || id);
+      if (!t) return;
+    }
+    if (!t.getAttribute('data-ecxUid')) { try { t.setAttribute('data-ecxUid', id); } catch (_e) {} }
+    var acct = acctOf(p, id);
+    /* the contract: data-ecxUid carries the account uid, the connection identity is kept
+       beside it so the app's own lookups and the tile matching still find the tile */
+    try {
+      if (t.getAttribute('data-ecxConn') !== id) t.setAttribute('data-ecxConn', id);
+      if (acct && t.getAttribute('data-ecxUid') !== acct) t.setAttribute('data-ecxUid', acct);
+      if (acct && t.getAttribute('data-ecxAcct') !== acct) t.setAttribute('data-ecxAcct', acct);
+    } catch (_e) {}
+    if (camOn(p)) showVideo(t);
+    else ensureAvatar(t, name || id, acct);
+  }
+  function panels() {
     var r = room();
     if (!r) return;
     var list = [];
-    try {
-      var remotes = r.remoteParticipants;
-      if (remotes && typeof remotes.forEach === 'function') remotes.forEach(function (p) { list.push(p); });
-      else if (remotes && typeof remotes.length === 'number') list = [].slice.call(remotes);
-    } catch (_e) {}
+    try { r.remoteParticipants.forEach(function (p) { list.push(p); }); } catch (_e) {}
     list.forEach(function (p) {
-      if (!p || !p.identity) return;
-      var t = tileFor(p);
-      if (!t) return;
-      var on = camOn(p);
-      try { t.classList.toggle('camoff', !on); } catch (_e) {}
-      try {
-        var av = t.querySelector('.ecxLkAv');
-        var vd = t.querySelector('video');
-        if (!on) {
-          if (av) av.style.setProperty('display', 'grid', 'important');
-          if (vd) vd.style.setProperty('visibility', 'hidden', 'important');
-        } else if (av) {
-          av.style.removeProperty('display');
-          if (vd) vd.style.removeProperty('visibility');
-        }
-      } catch (_e) {}
-      try { window.__ecxCamSeen = (window.__ecxCamSeen || 0) + 1; } catch (_e) {}
+      if (!p || !p.name) return;
+      var el = document.querySelector('#ecxPeople .ecxLkTile.ecxPresOnly[data-ecxName="' + String(p.name).replace(/"/g, '') + '"]');
+      if (!el) return;
+      if (camOn(p)) { showVideo(el); return; }
+      ensureAvatar(el, p.name, acctOf(p, String(p.identity || '')));
     });
   }
-  setInterval(tick, 700);
-  setTimeout(tick, 900);
+  /* a screen connection has its own large box; it must not sit in the roster as a person */
+  function hideScreenTiles(r) {
+    try {
+      var screens = [];
+      r.remoteParticipants.forEach(function (p) {
+        var j = {};
+        try { j = JSON.parse((p && p.metadata) || '{}') || {}; } catch (_e) {}
+        var isScreen = j.screen === true || /-screen$/.test(String((p && p.identity) || ''));
+        if (isScreen) screens.push({ id: String((p && p.identity) || ''), name: String((p && p.name) || '') });
+      });
+      if (!screens.length) return;
+      var all = document.querySelectorAll('.ecxLkTile');
+      for (var i = 0; i < all.length; i++) {
+        var t = all[i];
+        var uid = String(t.getAttribute('data-ecxUid') || '');
+        var conn = String(t.getAttribute('data-ecxConn') || '');
+        var nm = String((t.querySelector('.ecxLkName') || {}).textContent || '').trim();
+        var hit = /-screen$/.test(conn) || /-screen$/.test(uid);
+        /* a screen connection never publishes a camera, so its roster tile is a presence-only
+           tile whose name carries the «شاشة» suffix. the local camera tile shares the same
+           base name, which is why the name alone must not decide this. */
+        if (!hit && t.classList.contains('ecxPresOnly') && /شاشة\s*$/.test(nm)) hit = true;
+        if (hit) { try { t.style.setProperty('display', 'none', 'important'); } catch (_e) {} }
+      }
+    } catch (_e) {}
+  }
+  /* the screen connection is not a person in the lesson: it must not be counted in
+     «الحاضرون» and must not get a name chip. the count is read from these chips, so
+     removing the chip fixes the number in both places. */
+  function stripScreenChips(r) {
+    try {
+      var screens = [];
+      r.remoteParticipants.forEach(function (p) {
+        var j = {};
+        try { j = JSON.parse((p && p.metadata) || '{}') || {}; } catch (_e) {}
+        if (j.screen === true || /-screen$/.test(String((p && p.identity) || ''))) {
+          screens.push({ id: String((p && p.identity) || ''), name: String((p && p.name) || '').trim() });
+        }
+      });
+      if (!screens.length) return;
+      /* the side column header is written from the full participant list, so rewrite it
+         from the chips that are actually left */
+      var boxes = document.querySelectorAll('.livePage.ecxRoom .livePeople');
+      for (var bi = 0; bi < boxes.length; bi++) {
+        try {
+          var list = boxes[bi].querySelector('.peopleList');
+          var n = list ? list.querySelectorAll('.personChip').length : 0;
+          var h3 = boxes[bi].querySelector('h3');
+          if (!h3) continue;
+          var want = 'الحاضرون (' + n + ')';
+          if (String(h3.textContent || '').replace(/\s+/g, ' ').trim() !== want) {
+            var svg = h3.querySelector('svg');
+            h3.textContent = '';
+            if (svg) h3.appendChild(svg);
+            h3.appendChild(document.createTextNode(' ' + want));
+          }
+        } catch (_e) {}
+      }
+      var chips = document.querySelectorAll('.livePage.ecxRoom .personChip');
+      for (var i = 0; i < chips.length; i++) {
+        var ch = chips[i];
+        var uid = String(ch.getAttribute('data-uid') || '');
+        var nm = String(ch.getAttribute('data-name') || ch.textContent || '').replace(/\s*\(إنت\)\s*$/, '').trim();
+        for (var k = 0; k < screens.length; k++) {
+          var sc = screens[k];
+          if ((sc.id && uid === sc.id) || (sc.name && nm === sc.name)) {
+            try { ch.parentNode.removeChild(ch); } catch (_e) {}
+            break;
+          }
+        }
+      }
+    } catch (_e) {}
+  }
+  function paint() {
+    try {
+      var r = room();
+      if (!r) return;
+      var list = [];
+      try { r.remoteParticipants.forEach(function (p) { list.push(p); }); } catch (_e) {}
+      list.forEach(one);
+      panels();
+      hideScreenTiles(r);
+      stripScreenChips(r);
+    } catch (_e) {}
+  }
+  setInterval(paint, 800);
+  /* the column header is rewritten by the app's own timer from the full participant list;
+     this keeps it corrected from the chips that are actually there */
+  setInterval(function () {
+    try {
+      var r = room();
+      if (!r) return;
+      var anyScreen = false;
+      try { r.remoteParticipants.forEach(function (p) { var j = {}; try { j = JSON.parse((p && p.metadata) || '{}') || {}; } catch (_e) {} if (j.screen === true || /-screen$/.test(String((p && p.identity) || ''))) anyScreen = true; }); } catch (_e) {}
+      if (!anyScreen) return;
+      var boxes = document.querySelectorAll('.livePage.ecxRoom .livePeople');
+      for (var bi = 0; bi < boxes.length; bi++) {
+        var list = boxes[bi].querySelector('.peopleList');
+        var n = list ? list.querySelectorAll('.personChip').length : 0;
+        var h3 = boxes[bi].querySelector('h3');
+        if (!h3) continue;
+        var want = 'الحاضرون (' + n + ')';
+        if (String(h3.textContent || '').replace(/\s+/g, ' ').trim() !== want) {
+          var svg = h3.querySelector('svg');
+          h3.textContent = '';
+          if (svg) h3.appendChild(svg);
+          h3.appendChild(document.createTextNode(' ' + want));
+        }
+      }
+    } catch (_e) {}
+  }, 400);
+  setTimeout(paint, 900);
+  document.addEventListener('click', function () { setTimeout(paint, 120); }, true);
+})();
+</script>
+
+<script>
+/* ===== v19.8.157 - one screen-share control, the icon in the call toolbar =====
+   the toolbar already draws a screen-share icon (ecxDockShare). this makes that icon the
+   only control: inside the app it calls the native bridge, outside it leaves the page's
+   own share alone, it shows its state, and the older duplicate rows are removed. */
+(function () {
+  if (window.__ecxShareOne) return;
+  window.__ecxShareOne = 1;
+
+  /* v19.8.168: the installed v1.4 app injects a legacy EduCircleNative whose startShare
+     recurses and kills the process. the page must never call it. only the new app, which
+     also injects __ecxNative, is asked to start a share. on anything older the icon keeps
+     the page's own behaviour, which is what he has today. */
+  function native() {
+    try {
+      if (!window.__ecxNative) return null;
+      var n = window.EduCircleNative;
+      if (n && typeof n.startShare === 'function') return n;
+    } catch (_e) {}
+    return null;
+  }
+  function room() { try { return window.__ecxGetRoom ? window.__ecxGetRoom() : null; } catch (_e) { return null; } }
+  function mdOf(p) {
+    try { return JSON.parse((p && p.metadata) || '{}') || {}; } catch (_e) { return {}; }
+  }
+  function myAcct() {
+    try {
+      var r = room();
+      var j = mdOf(r && r.localParticipant);
+      if (j && j.uid) return String(j.uid);
+    } catch (_e) {}
+    return '';
+  }
+  /* the app publishes the screen track on its own connection, so the page sees a separate
+     participant marked screen:true. that presence is the truth, not the tap. */
+  function screenPresent() {
+    var r = room();
+    if (!r) return false;
+    var me = myAcct();
+    var found = false;
+    try {
+      r.remoteParticipants.forEach(function (p) {
+        var j = mdOf(p);
+        if (j && j.screen === true && (!me || !j.uid || String(j.uid) === me)) found = true;
+        else {
+          try { if (/-screen$/.test(String((p && p.identity) || '')) && (!me || !j.uid || String(j.uid) === me)) found = true; } catch (_e) {}
+        }
+      });
+    } catch (_e) {}
+    return found;
+  }
+  function localScreenOn() {
+    if (window.__ecxShareActive === true) return true;
+    return screenPresent();
+  }
+  function dock() { return document.querySelector('.livePage.ecxRoom .controls .ecxDockShare'); }
+  function sync() {
+    var b = dock();
+    if (!b) return;
+    var on = localScreenOn();
+    if (b.classList.contains('active') !== on) b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  function tidy() {
+    if (!dock()) return;
+    var rows = document.querySelectorAll('.ecxMenuPanel .ecxShareRow, .ecxShareRow.ecxBridgeShare');
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (r && r.parentNode) r.parentNode.removeChild(r);
+    }
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('.ecxDockShare') : null;
+    if (!b) return;
+    var n = native();
+    /* outside the app there is no bridge: the page's own share stays exactly as it was */
+    if (!n) return;
+    e.preventDefault();
+    e.stopPropagation();
+    try { e.stopImmediatePropagation(); } catch (_e) {}
+    var on = localScreenOn();
+    try {
+      if (on) { if (typeof n.stopShare === 'function') n.stopShare(); }
+      else n.startShare();
+    } catch (_e) {}
+    setTimeout(sync, 700);
+  }, true);
+  /* v19.8.168: the app injects __ecxNative and EduCircleNative itself on every page load, so the
+     page must not define them - defining __ecxNative is exactly the shape of the hijack the app's
+     per-load secret now blocks. the page only mirrors the share state the app reports, through the
+     ecxsharestate event (and __ecxNative.onShareState when the app's own object carries it). */
+  window.__ecxShareSync = function () { try { sync(); } catch (_e) {} };
+  try {
+    window.addEventListener('ecxsharestate', function (e) {
+      var a = false;
+      try {
+        var d = e && e.detail;
+        a = (d && typeof d === 'object') ? !!d.active : !!d;
+      } catch (_e) {}
+      window.__ecxShareActive = a;
+      try { window.__ecxShareSync(); } catch (_e) {}
+    });
+  } catch (_e) {}
+  setInterval(function () { try { sync(); tidy(); } catch (_e) {} }, 900);
+  setTimeout(function () { try { sync(); tidy(); } catch (_e) {} }, 1500);
+})();
+</script>
+
+<script>
+/* ===== v19.8.159 - turning the room must never take the exit control away =====
+   two rotation paths were running on the same two buttons: one followed the device, the
+   other turned the room 90 degrees inside the page. on a tablet held landscape, tapping
+   «أفقي» turned an already-landscape room sideways, and tapping «رأسي» then cleared the
+   landscape layout, which is what hides the in-header exit button - so there was no exit
+   control left anywhere and he was stuck inside the lesson.
+   now: the device decides the layout, a tap only asks the platform for a real lock, the
+   in-page turn is a last resort, and an exit control is guaranteed to stay on screen. */
+(function () {
+  if (window.__ecxRotSafe) return;
+  window.__ecxRotSafe = 1;
+
+  function room() { return document.querySelector('.livePage.ecxRoom'); }
+  function isLandscape() {
+    try { if (window.matchMedia) return window.matchMedia('(orientation: landscape)').matches; } catch (_e) {}
+    return window.innerWidth > window.innerHeight;
+  }
+  function clearTurn() {
+    try {
+      document.documentElement.classList.remove('ecxRot90');
+      var pg = room();
+      if (!pg) return;
+      ['position', 'top', 'left', 'right', 'bottom', 'width', 'height', 'max-width', 'max-height', 'margin', 'border-radius', 'transform-origin', 'transform', 'z-index'].forEach(function (k) { pg.style.removeProperty(k); });
+    } catch (_e) {}
+  }
+  function applyTurn() {
+    try {
+      var pg = room();
+      if (!pg) return;
+      document.documentElement.classList.add('ecxRot90');
+      var put = function (k, v) { pg.style.setProperty(k, v, 'important'); };
+      put('position', 'fixed'); put('top', '0'); put('left', '0'); put('right', 'auto'); put('bottom', 'auto');
+      put('width', '100vh'); put('height', '100vw'); put('max-width', 'none'); put('max-height', 'none');
+      put('margin', '0'); put('border-radius', '0');
+      put('transform-origin', 'top left'); put('transform', 'rotate(90deg) translateY(-100%)');
+      put('z-index', '9998');
+    } catch (_e) {}
+  }
+  /* the layout follows the device, always */
+  function followDevice() {
+    var h = document.documentElement;
+    var land = isLandscape();
+    if (land) h.classList.add('ecxLand'); else h.classList.remove('ecxLand');
+    /* a turned room is only right when the device cannot turn; if it already matches, drop it */
+    if (h.classList.contains('ecxRot90')) clearTurn();
+    try { if (typeof window.ecxOrientApply === 'function') window.ecxOrientApply(); } catch (_e) {}
+    try { if (typeof window.ecxOrientSync === 'function') window.ecxOrientSync(); } catch (_e) {}
+    exitGuard();
+  }
+  /* exactly one exit control, always inside the screen and really tappable */
+  function visible(el) {
+    if (!el) return false;
+    var st = getComputedStyle(el);
+    if (st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 8 && r.height > 8 && r.top >= -1 && r.left >= -1 && r.bottom <= window.innerHeight + 1 && r.right <= window.innerWidth + 1;
+  }
+  function exitGuard() {
+    var pg = room();
+    if (!pg) return;
+    var real = pg.querySelector('.ecxExitBtn');
+    var mine = document.getElementById('ecx102Exit');
+    /* coming back from landscape the app leaves its own header hidden inline; in portrait
+       that header carries the only exit control, so put it back */
+    if (!document.documentElement.classList.contains('ecxLand')) {
+      try {
+        var hdr = pg.querySelector('.liveHeader');
+        if (hdr && hdr.style.getPropertyValue('display') === 'none') hdr.style.removeProperty('display');
+        if (real && real.style.getPropertyValue('display') === 'none') real.style.removeProperty('display');
+      } catch (_e) {}
+    }
+    if (visible(real)) {
+      if (mine) mine.style.setProperty('display', 'none', 'important');
+      return;
+    }
+    if (!mine) return;
+    mine.style.setProperty('display', 'inline-flex', 'important');
+    /* the app's own timer writes display on this button every 800ms; watch it and win */
+    try {
+      if (!mine.__ecxWatch) {
+        mine.__ecxWatch = 1;
+        new MutationObserver(function () {
+          if (document.documentElement.classList.contains('ecxLand') || !room()) return;
+          var r2 = room() && room().querySelector('.ecxExitBtn');
+          if (r2 && visible(r2)) return;
+          mine.style.setProperty('display', 'inline-flex', 'important');
+        }).observe(mine, { attributes: true, attributeFilter: ['style'] });
+      }
+    } catch (_e) {}
+    mine.style.setProperty('position', 'fixed', 'important');
+    mine.style.setProperty('top', '6px', 'important');
+    mine.style.setProperty('left', '6px', 'important');
+    mine.style.setProperty('z-index', '9999', 'important');
+  }
+  /* the buttons: ask the platform, never turn a room that already matches */
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('.ecxRotBtn') : null;
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    try { e.stopImmediatePropagation(); } catch (_e) {}
+    var want = b.getAttribute('data-mode') === 'landscape';
+    if (want === isLandscape()) {
+      /* already the way he asked for: nothing to turn, just make sure the layout agrees */
+      followDevice();
+      return;
+    }
+    var done = false;
+    try {
+      var lock = function () {
+        try {
+          if (screen.orientation && screen.orientation.lock) {
+            return screen.orientation.lock(want ? 'landscape' : 'portrait').then(function () { done = true; followDevice(); }).catch(function () {});
+          }
+        } catch (_e) {}
+        return null;
+      };
+      var p = lock();
+      if (p && p.then) p.then(function () { setTimeout(followDevice, 400); });
+    } catch (_e) {}
+    setTimeout(function () {
+      if (done) { followDevice(); return; }
+      /* the platform refused the lock: turn the room, and keep the exit control outside it */
+      if (want !== isLandscape()) applyTurn();
+      followDevice();
+      exitGuard();
+    }, 700);
+  }, true);
+  window.addEventListener('resize', function () { setTimeout(followDevice, 250); });
+  window.addEventListener('orientationchange', function () { setTimeout(followDevice, 400); });
+  setInterval(function () { try { followDevice(); } catch (_e) {} }, 900);
+  setTimeout(function () { try { followDevice(); } catch (_e) {} }, 800);
 })();
 </script>
 </body>
