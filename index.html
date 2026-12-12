@@ -2172,7 +2172,7 @@ try{ window.__ecxQuizSubmit=Hm; }catch(_){}const Lf="educircle_sync_v1";let Nm=P
    copy and keeps working offline; the cloud is the shared one. Nothing here
    runs until ECX_CLOUD_URL is set.
    ========================================================================== */
-const ECX_CLOUD_URL = "https://educircle-storage.abdalzyzmstf130.workers.dev";
+const ECX_CLOUD_URL = "https://educircle-drive.abdalzyzmstf130.workers.dev";
 const ECX_CLOUD_CHUNK = 1048576; /* 1 MB per request */
 const ECX_CLOUD_MAX = 40 * 1024 * 1024; /* the worker refuses anything bigger */
 const ECX_REMOTE = new Map(); /* file id -> server record, for files that live only in the cloud */
@@ -2455,7 +2455,9 @@ function Im(a){ecxTombAdd(a);yi(hr().filter(c=>c.id!==a))}function Dm(a,c){const
   const h0=(u.left||[]).includes(c)?u.left:[...u.left||[],c];
   const h=(cu&&h0.indexOf(cu)<0)?[...h0,cu]:h0;
   const mu=(u.memberUids||[]).filter(function(x){return !cu||x!==cu});
-  const out=Ze(a,{members:(u.members||[]).filter(p=>p!==c),left:h,memberUids:mu});
+  const out=Ze(a,{members:(u.members||[]).filter(p=>p!==c),left:h,memberUids:mu,requests:(u.requests||[]).filter(function(p){return p&&p.userId!==c&&p.userId!==cu})});
+  /* v19.8.130: a removal must not leave a stale pending request behind */
+  try{const myU=wm();if(myU&&cu&&cu!==myU){ECX_decSet(a,[c,cu],"removed");ECX_decide(a,cu,"removed",out).catch(function(){})}}catch(e){}
   /* and the class document has to say so, otherwise the next pull puts him back.
      only the member himself does this write; the teacher's own saves go through Ic(). */
   try{const my=wm(); if(cu&&my&&cu===my){const cl=fn(a); if(cl) ecxLeaveClassCloud(cl,a,cu).catch(function(){})}}catch(_){}
@@ -2637,7 +2639,30 @@ function ecxCairoStart(dateStr,timeStr){var d=/^(\d{4})-(\d{2})-(\d{2})/.exec(St
 function ecxAddDays(dateStr,days){var d=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr||''));if(!d)return '';var x=new Date(Date.UTC(+d[1],+d[2]-1,+d[3]+Number(days||0)));return isNaN(x.getTime())?'':x.toISOString().slice(0,10)}
 function ecxSchedNext(schedule,nowMs){var c=schedule||{};var days=ecxSchedDays(c);var now=nowMs||Date.now();if(!days.length)return c.date?{date:String(c.date)}:null;var today=ecxCairoToday(now);for(var i=0;i<=8;i++){var d=ecxAddDays(today,i);if(!d)continue;var st=ecxCairoStart(d,c.time);if(!st||st<=now)continue;var wd=new Date(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))).getUTCDay();if(days.indexOf(wd)===-1)continue;return {date:d}}return null}
 function ecxSchedDaysLabel(v){var days=ecxSchedDays(v);if(!days.length)return '';var n=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];return 'كل '+days.map(function(d){return n[d]}).join(' و')}
-function ui(a){const c=a&&a.schedule;if(!c||!c.day&&!c.date&&!c.time&&!ecxSchedDays(c).length)return l("لم يتم تعيين الجدول الزمني");const u=[];const nx=ecxSchedNext(c);if(nx&&nx.date)u.push(Ul(nx.date));else if(c.date)u.push(Ul(c.date));else if(c.day)u.push(l(c.day));c.time&&u.push(ecxTime12Label(c.time));var dl=ecxSchedDaysLabel(c);dl&&u.push(dl);return u.join(" · ")}function zn(a=new Date){const c=u=>String(u).padStart(2,"0");return a.getFullYear()+"-"+c(a.getMonth()+1)+"-"+c(a.getDate())}function uc(a,c,u,h){var C;const p=fn(a);if(!p)return null;const y=c||zn(),j={...((C=p.attendance)==null?void 0:C[y])||{}};return h===null?delete j[u]:j[u]=h,Ze(a,{attendance:{...p.attendance||{},[y]:j}})}function Am(a,c){const u=fn(a);if(!u)return null;const h={...u.attendance||{}};return delete h[c||zn()],Ze(a,{attendance:h})}function yf(a,c=zn()){return a&&a.attendance&&a.attendance[c]||{}}const Of="educircle_notifications_v1";function zs(){try{const a=localStorage.getItem(Of),c=a?JSON.parse(a):[];return Array.isArray(c)?c.sort((u,h)=>h.at-u.at):[]}catch{return[]}}function Vl(a){localStorage.setItem(Of,JSON.stringify(a.slice(0,100)))}function Cn({classId:a="",className:c="",kind:u="info",text:h="",tkey:p="",vars:y=null,toId:j=""}){const C=zs(),P={id:dr("n"),classId:a,className:c,kind:u,text:h,tkey:p,vars:y,toId:j,at:Date.now(),read:!1};return Vl([P,...C]),P}function bm(a){const c=zs().map(u=>u.id===a?{...u,read:!0}:u);Vl(c)}function Bm(){Vl(zs().map(a=>({...a,read:!0})))}function ecxNotifDel(a){try{Vl(zs().filter(function(u){return a.indexOf(u.id)===-1}))}catch(_){}}function Om(a){return zs().filter(c=>!c.read&&(!c.toId||!a||c.toId===a)).length}function Nc(a){return zs().filter(c=>!c.toId||!a||c.toId===a)}function Fm(){const a={};return zs().filter(c=>!c.read&&c.kind==="lesson"&&c.classId).forEach(c=>{a[c.classId]||(a[c.classId]=c.id)}),a}function Um(a,c){const u=fn(a);if(!u)return null;const h={id:dr("q"),title:c.title||l("اختبار"),questions:(c.questions||[]).map(y=>({id:dr("qq"),text:y.text,options:y.options,correct:y.correct})),results:[],createdAt:Date.now(),byName:c.byName||""},p=[...u.quizzes||[],h];return Ze(a,{quizzes:p}),h}function qm(a,c){const u=fn(a);return u?Ze(a,{quizzes:(u.quizzes||[]).filter(h=>h.id!==c)}):null}function Hm(a,c,u,h){const p=fn(a);if(!p)return null;const y=(p.quizzes||[]).find(_=>_.id===c);if(!y)return null;let j=0;y.questions.forEach((_,q)=>{h[q]===_.correct&&(j+=1)});const C={id:dr("r"),userId:u.id,name:u.name,score:j,total:y.questions.length,at:Date.now(),answers:Object.assign({},h||{})},P=p.quizzes.map(_=>_.id===c?{..._,results:[...(_.results||[]).filter(q=>q.userId!==u.id),C]}:_);Ze(a,{quizzes:P});try{ecxFsPutResult(a,c,C).catch(function(){});}catch(_){}return C}function di(a){return!!(a&&a.live&&a.live.on)}function Vm(a,c,u,h=""){return Ze(a,{live:{on:!0,byId:c.id,byName:c.name,title:u||"",lessonId:h||"",startedAt:Date.now()}})}function Ff(a){return Ze(a,{live:null})}function Uf(a){if(!a)return"";if(a.inviteCode)return a.inviteCode;const c=String(a.id||a.code||"").replace(/[^A-Za-z0-9]/g,"").toUpperCase();let u=7;for(let h=0;h<c.length;h++)u=u*31+c.charCodeAt(h)>>>0;return"J"+u.toString(36).toUpperCase().slice(0,5).padStart(5,"0")}function Wm(a){const c=String(a||"").trim().toUpperCase();return c&&Xr().find(u=>u.code===c||Uf(u)===c)||null}function Bc(a,c){return(a&&a.requests?a.requests:[]).find(u=>u.userId===c)||null}function qf(a){return(a&&a.requests?a.requests:[]).filter(c=>c.status==="pending")}async function Hf(a,c){const u=Wm(a);if(!u)return await ECX_joinCloud(a,c);if(u.teacherId===c.id||(u.members||[]).includes(c.id))return{ok:!0,room:(u.left||[]).includes(c.id)?Ze(u.id,{left:(u.left||[]).filter(C=>C!==c.id)}):u,status:"member"};const h=Bc(u,c.id);if(h&&h.status==="pending")return{ok:!0,room:u,status:"pending"};const p=[...(u.requests||[]).filter(j=>j.userId!==c.id),{userId:c.id,name:c.name,role:c.role,email:c.email,at:Date.now(),status:"pending"}];return{ok:!0,room:Ze(u.id,{requests:p}),status:"pending"}}function Vf(a,c){const u=fn(a);if(!u)return null;const h=(u.requests||[]).map(y=>y.userId===c?{...y,status:"approved",decidedAt:Date.now()}:y),p=(u.members||[]).includes(c)?u.members:[...u.members||[],c];const ECXreq=(u.requests||[]).find(y=>y&&y.userId===c)||{userId:c,name:"",email:"",role:"student"};try{ECX_addRemoteUser(ECXreq)}catch{}const ECXuid=ECX_uidOf(c)||String(c),ECXmu=(u.memberUids||[]).slice();ECXuid&&ECXmu.indexOf(ECXuid)===-1&&ECXmu.push(ECXuid);try{ECX_decide(a,ECXuid,"approved")}catch{}return Ze(a,{requests:h,members:p,memberUids:ECXmu,left:(u.left||[]).filter(y=>y!==c)})}function Wf(a,c){const u=fn(a);if(!u)return null;const h=(u.requests||[]).map(y=>y.userId===c?{...y,status:"rejected",decidedAt:Date.now()}:y),p=(u.members||[]).filter(y=>y!==c);try{ECX_decide(a,ECX_uidOf(c)||String(c),"rejected")}catch{}return Ze(a,{requests:h,members:p})}function gf(a){if(!a)return[];const ECXl=Xr().filter(c=>{const u=Bc(c,a.id);return u&&u.status==="pending"});return ECXl.concat(ECX_pendingRooms(a))}function vf(a){if(!a)return[];const c=[];return Xr().forEach(u=>{a.role!=="admin"&&u.teacherId!==a.id||qf(u).forEach(h=>c.push({room:u,request:h}))}),c}function $m(a){if(!a)return;const c=hr().filter(u=>u.teacherId!==a).map(u=>{const h={};return Object.keys(u.attendance||{}).forEach(p=>{const y={...u.attendance[p]||{}};delete y[a],h[p]=y}),{...u,members:(u.members||[]).filter(p=>p!==a),requests:(u.requests||[]).filter(p=>p.userId!==a),attendance:h}});yi(c),Vl(zs().filter(u=>u.toId!==a));try{const u=JSON.parse(localStorage.getItem(ci)||"{}")||{};Object.keys(u).forEach(h=>{Array.isArray(u[h])&&(u[h]=u[h].filter(p=>p.userId!==a))}),localStorage.setItem(ci,JSON.stringify(u))}catch{}}async function Qm(a){if(a){try{const c=await el("readwrite"),h=(await jt(c.getAll())||[]).filter(p=>p.uploadedBy===a);for(let p=0;p<h.length;p++)await jt(c.delete(h[p].id))}catch{}try{await Rm(a)}catch{}}}function Ym(a){if(a){Vl(zs().filter(c=>c.classId!==a));try{const c=JSON.parse(localStorage.getItem(ci)||"{}")||{};delete c[a],localStorage.setItem(ci,JSON.stringify(c))}catch{}}}async function Km(a){if(a){try{const c=await el("readwrite"),h=(await jt(c.getAll())||[]).filter(p=>p.classId===a);for(let p=0;p<h.length;p++)await jt(c.delete(h[p].id))}catch{}try{const c=await gi({classId:a});for(let u=0;u<c.length;u++)await Oc(c[u].id)}catch{}}}function $f(a,{title:c,content:u="",link:h="",byName:p=""}){const y=fn(a);if(!y)return null;const j={id:"l"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:String(c||"").trim(),content:String(u||""),link:String(h||""),byName:p,at:Date.now(),updatedAt:Date.now()};return Ze(a,{lessons:[...y.lessons||[],j]}),j}function Jm(a,c,u){const h=fn(a);if(!h)return null;const p=(h.lessons||[]).map(y=>y.id===c?{...y,...u,updatedAt:Date.now()}:y);return Ze(a,{lessons:p}),p.find(y=>y.id===c)||null}async function Gm(a,c){const u=fn(a);if(!u)return null;Ze(a,{lessons:(u.lessons||[]).filter(h=>h.id!==c)});try{const h=await gi({classId:a,lessonId:c});for(let p=0;p<h.length;p++)await Oc(h[p].id)}catch{}return!0}async function Qf({classId:a,lessonId:c,title:u,mime:h="",size:p=0,duration:y=0,blob:j,byId:C="",byName:P=""}){const _=await Hl(ur,"readwrite"),q={id:dr("r"),classId:a,lessonId:c,title:u||l("تسجيل"),mime:h||j&&j.type||"video/webm",size:p||j&&j.size||0,duration:Math.max(0,Math.round(y||0)),blob:j,byId:C,byName:P,createdAt:Date.now()};await jt(_.put(q));try{a&&_f(a,q)}catch{}return q}async function gi({classId:a,lessonId:c}={}){const u=await Hl(ur,"readonly");return(await jt(u.getAll())||[]).filter(p=>(!a||p.classId===a)&&(!c||p.lessonId===c)).sort((p,y)=>y.createdAt-p.createdAt)}async function Xm(a){const c=await Hl(ur,"readonly");return await jt(c.get(a))||null}async function Zm(a,c){const u=await Hl(ur,"readwrite"),h=await jt(u.get(a));if(!h)return null;const p={...h,title:String(c||"").trim()||h.title};return await jt(u.put(p)),p}async function Oc(a){const c=await Hl(ur,"readwrite");return await jt(c.delete(a)),!0}function ey(a){const c=Number(a)||0;return c<1024?c+" B":c<1024*1024?(c/1024).toFixed(0)+" KB":(c/(1024*1024)).toFixed(1)+" MB"}const Tn={admin:l("أدمن"),teacher:l("معلم"),trainer:l("مدرب"),student:l("طالب")},ty=["teacher","student","trainer"],Yf="educircle_users_v1",fr="educircle_session_v1",Kf="educircle_accounts_v1";function Jf(a){let c=5381;const u=String(a||"");for(let h=0;h<u.length;h++)c=(c*33^u.charCodeAt(h))>>>0;return"h"+c.toString(16)}const Sc=12e4;function Gf(a){let c="";for(let u=0;u<a.length;u++)c+=String.fromCharCode(a[u]);return btoa(c)}function ny(a){const c=atob(String(a||"")),u=new Uint8Array(c.length);for(let h=0;h<c.length;h++)u[h]=c.charCodeAt(h);return u}function Xf(){try{return!!(typeof crypto<"u"&&crypto.subtle&&crypto.getRandomValues)}catch{return!1}}async function Zf(a,c,u){const h=new TextEncoder,p=await crypto.subtle.importKey("raw",h.encode(String(a||"")),"PBKDF2",!1,["deriveBits"]),y=await crypto.subtle.deriveBits({name:"PBKDF2",salt:ny(c),iterations:u,hash:"SHA-256"},p,256);return Gf(new Uint8Array(y))}async function vi(a){if(!Xf())return Jf(a);const c=crypto.getRandomValues(new Uint8Array(16)),u=Gf(c),h=await Zf(a,u,Sc);return"pbkdf2$"+Sc+"$"+u+"$"+h}function eh(a){return typeof a=="string"&&a.indexOf("pbkdf2$")===0}async function Fc(a,c){if(!eh(a))return a===Jf(c);if(!Xf())return!1;const u=String(a).split("$"),h=Number(u[1])||Sc;return await Zf(c,u[2],h)===u[3]}async function sy(a,c){const u=Dt(),h=u.findIndex(p=>p.id===a);h===-1||eh(u[h].pass)||(u[h]={...u[h],pass:await vi(c)},Es(u))}function th(){return"u"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}function ql(a){return String(a||"").trim().toLowerCase()}function Dt(){try{const a=localStorage.getItem(Yf),c=a?JSON.parse(a):[];return Array.isArray(c)?c:[]}catch{return[]}}function Es(a){localStorage.setItem(Yf,JSON.stringify(a))}function Bn(a){return{id:a.id,name:a.name,email:a.email,phone:a.phone||"",dob:a.dob||"",role:a.role,createdAt:a.createdAt}}function tl(){try{const a=localStorage.getItem(Kf),c=a?JSON.parse(a):[];return Array.isArray(c)?c:[]}catch{return[]}}function Uc(a){localStorage.setItem(Kf,JSON.stringify(a))}function xi(a){const c=tl();c.includes(a)||(c.push(a),Uc(c)),localStorage.setItem(fr,a)}function Ml(){const a=Dt();return tl().map(c=>a.find(u=>u.id===c)).filter(Boolean).map(Bn)}function ry(a){const c=Dt().find(u=>u.id===a);return c?tl().includes(a)?(localStorage.setItem(fr,a),{ok:!0,user:Bn(c)}):{ok:!1,error:l("الحساب ده مش مسجّل دخول على الجهاز.")}:{ok:!1,error:l("الحساب مش موجود.")}}function fi(){return Dt().some(a=>a.role==="admin")}async function ly({name:a,email:c,phone:u,password:h,role:r}){if(Dt().length>0)return{ok:!1,error:l("فيه حساب على الجهاز ده بالفعل.")};const p=ql(c),y=String(a||"").trim()||l("الأدمن"),j="",ECXrole=r==="student"?"student":"admin";if(!p.includes("@")||p.length<5)return{ok:!1,error:l("الإيميل مش مظبوط.")};if(String(h||"").length<6)return{ok:!1,error:l("كلمة المرور لازم ٦ حروف على الأقل.")};const C={id:th(),name:y,email:p,phone:j,role:ECXrole,pass:await vi(h),createdAt:new Date().toISOString()};return Es([C,...Dt()]),xi(C.id),{ok:!0,user:Bn(C)}}function qc(){return Dt().map(Bn)}function ay(){const a=localStorage.getItem(fr);if(!a)return null;const c=Dt().find(u=>u.id===a);return c?(tl().includes(a)||xi(a),Bn(c)):null}/* v19.8.115: one small question that changes every time, so a bot cannot hammer the
+function ui(a){const c=a&&a.schedule;if(!c||!c.day&&!c.date&&!c.time&&!ecxSchedDays(c).length)return l("لم يتم تعيين الجدول الزمني");const u=[];const nx=ecxSchedNext(c);if(nx&&nx.date)u.push(Ul(nx.date));else if(c.date)u.push(Ul(c.date));else if(c.day)u.push(l(c.day));c.time&&u.push(ecxTime12Label(c.time));var dl=ecxSchedDaysLabel(c);dl&&u.push(dl);return u.join(" · ")}function zn(a=new Date){const c=u=>String(u).padStart(2,"0");return a.getFullYear()+"-"+c(a.getMonth()+1)+"-"+c(a.getDate())}function uc(a,c,u,h){var C;const p=fn(a);if(!p)return null;const y=c||zn(),j={...((C=p.attendance)==null?void 0:C[y])||{}};return h===null?delete j[u]:j[u]=h,Ze(a,{attendance:{...p.attendance||{},[y]:j}})}function Am(a,c){const u=fn(a);if(!u)return null;const h={...u.attendance||{}};return delete h[c||zn()],Ze(a,{attendance:h})}function yf(a,c=zn()){return a&&a.attendance&&a.attendance[c]||{}}const Of="educircle_notifications_v1";function zs(){try{const a=localStorage.getItem(Of),c=a?JSON.parse(a):[];return Array.isArray(c)?c.sort((u,h)=>h.at-u.at):[]}catch{return[]}}function Vl(a){localStorage.setItem(Of,JSON.stringify(a.slice(0,100)))}function Cn({classId:a="",className:c="",kind:u="info",text:h="",tkey:p="",vars:y=null,toId:j=""}){const C=zs(),P={id:dr("n"),classId:a,className:c,kind:u,text:h,tkey:p,vars:y,toId:j,at:Date.now(),read:!1};return Vl([P,...C]),P}function bm(a){const c=zs().map(u=>u.id===a?{...u,read:!0}:u);Vl(c)}function Bm(){Vl(zs().map(a=>({...a,read:!0})))}function ecxNotifDel(a){try{Vl(zs().filter(function(u){return a.indexOf(u.id)===-1}))}catch(_){}}function Om(a){return zs().filter(c=>!c.read&&(!c.toId||!a||c.toId===a)).length}function Nc(a){return zs().filter(c=>!c.toId||!a||c.toId===a)}function Fm(){const a={};return zs().filter(c=>!c.read&&c.kind==="lesson"&&c.classId).forEach(c=>{a[c.classId]||(a[c.classId]=c.id)}),a}function Um(a,c){const u=fn(a);if(!u)return null;const h={id:dr("q"),title:c.title||l("اختبار"),questions:(c.questions||[]).map(y=>({id:dr("qq"),text:y.text,options:y.options,correct:y.correct})),results:[],createdAt:Date.now(),byName:c.byName||""},p=[...u.quizzes||[],h];return Ze(a,{quizzes:p}),h}function qm(a,c){const u=fn(a);return u?Ze(a,{quizzes:(u.quizzes||[]).filter(h=>h.id!==c)}):null}function Hm(a,c,u,h){const p=fn(a);if(!p)return null;const y=(p.quizzes||[]).find(_=>_.id===c);if(!y)return null;let j=0;y.questions.forEach((_,q)=>{h[q]===_.correct&&(j+=1)});const C={id:dr("r"),userId:u.id,name:u.name,score:j,total:y.questions.length,at:Date.now(),answers:Object.assign({},h||{})},P=p.quizzes.map(_=>_.id===c?{..._,results:[...(_.results||[]).filter(q=>q.userId!==u.id),C]}:_);Ze(a,{quizzes:P});try{ecxFsPutResult(a,c,C).catch(function(){});}catch(_){}return C}function di(a){return!!(a&&a.live&&a.live.on)}function Vm(a,c,u,h=""){return Ze(a,{live:{on:!0,byId:c.id,byName:c.name,title:u||"",lessonId:h||"",startedAt:Date.now()}})}function Ff(a){return Ze(a,{live:null})}function Uf(a){if(!a)return"";if(a.inviteCode)return a.inviteCode;const c=String(a.id||a.code||"").replace(/[^A-Za-z0-9]/g,"").toUpperCase();let u=7;for(let h=0;h<c.length;h++)u=u*31+c.charCodeAt(h)>>>0;return"J"+u.toString(36).toUpperCase().slice(0,5).padStart(5,"0")}function Wm(a){const c=String(a||"").trim().toUpperCase();return c&&Xr().find(u=>u.code===c||Uf(u)===c)||null}function Bc(a,c){return(a&&a.requests?a.requests:[]).find(u=>u.userId===c)||null}function qf(a){return(a&&a.requests?a.requests:[]).filter(c=>c.status==="pending")}async function Hf(a,c){const u=Wm(a);if(!u)return await ECX_joinCloud(a,c);if(u.teacherId===c.id||(u.members||[]).includes(c.id))return{ok:!0,room:(u.left||[]).includes(c.id)?Ze(u.id,{left:(u.left||[]).filter(C=>C!==c.id)}):u,status:"member"};const h=Bc(u,c.id);if(h&&h.status==="pending")return{ok:!0,room:u,status:"pending"};const p=[...(u.requests||[]).filter(j=>j.userId!==c.id),{userId:c.id,name:c.name,role:c.role,email:c.email,at:Date.now(),status:"pending"}];return{ok:!0,room:Ze(u.id,{requests:p}),status:"pending"}}function Vf(a,c){
+  const u=fn(a);if(!u)return null;
+  const h=(u.requests||[]).map(y=>y.userId===c?{...y,status:"approved",decidedAt:Date.now()}:y);
+  const p=(u.members||[]).includes(c)?u.members:[...(u.members||[]),c];
+  const ECXreq=(u.requests||[]).find(y=>y&&y.userId===c)||{userId:c,name:"",email:"",role:"student"};
+  try{ECX_addRemoteUser(ECXreq)}catch(e){}
+  const ECXuid=ECX_uidOf(c)||String(c),ECXmu=(u.memberUids||[]).slice();
+  ECXuid&&ECXmu.indexOf(ECXuid)===-1&&ECXmu.push(ECXuid);
+  ECX_decSet(a,[c,ECXuid],"approved");
+  const out=Ze(a,{requests:h,members:p,memberUids:ECXmu,left:(u.left||[]).filter(y=>y!==c)});
+  try{ECX_decide(a,ECXuid,"approved",out).catch(function(){})}catch(e){}
+  return out;
+}
+function Wf(a,c){
+  const u=fn(a);if(!u)return null;
+  const h=(u.requests||[]).map(y=>y.userId===c?{...y,status:"rejected",decidedAt:Date.now()}:y);
+  const p=(u.members||[]).filter(y=>y!==c);
+  const ECXuid=ECX_uidOf(c)||String(c);
+  ECX_decSet(a,[c,ECXuid],"rejected");
+  const out=Ze(a,{requests:h,members:p});
+  try{ECX_decide(a,ECXuid,"rejected",out).catch(function(){})}catch(e){}
+  return out;
+}
+function gf(a){if(!a)return[];const ECXl=Xr().filter(c=>{const u=Bc(c,a.id);return u&&u.status==="pending"});return ECXl.concat(ECX_pendingRooms(a))}function vf(a){if(!a)return[];const c=[];return Xr().forEach(u=>{a.role!=="admin"&&u.teacherId!==a.id||qf(u).forEach(h=>c.push({room:u,request:h}))}),c}function $m(a){if(!a)return;const c=hr().filter(u=>u.teacherId!==a).map(u=>{const h={};return Object.keys(u.attendance||{}).forEach(p=>{const y={...u.attendance[p]||{}};delete y[a],h[p]=y}),{...u,members:(u.members||[]).filter(p=>p!==a),requests:(u.requests||[]).filter(p=>p.userId!==a),attendance:h}});yi(c),Vl(zs().filter(u=>u.toId!==a));try{const u=JSON.parse(localStorage.getItem(ci)||"{}")||{};Object.keys(u).forEach(h=>{Array.isArray(u[h])&&(u[h]=u[h].filter(p=>p.userId!==a))}),localStorage.setItem(ci,JSON.stringify(u))}catch{}}async function Qm(a){if(a){try{const c=await el("readwrite"),h=(await jt(c.getAll())||[]).filter(p=>p.uploadedBy===a);for(let p=0;p<h.length;p++)await jt(c.delete(h[p].id))}catch{}try{await Rm(a)}catch{}}}function Ym(a){if(a){Vl(zs().filter(c=>c.classId!==a));try{const c=JSON.parse(localStorage.getItem(ci)||"{}")||{};delete c[a],localStorage.setItem(ci,JSON.stringify(c))}catch{}}}async function Km(a){if(a){try{const c=await el("readwrite"),h=(await jt(c.getAll())||[]).filter(p=>p.classId===a);for(let p=0;p<h.length;p++)await jt(c.delete(h[p].id))}catch{}try{const c=await gi({classId:a});for(let u=0;u<c.length;u++)await Oc(c[u].id)}catch{}}}function $f(a,{title:c,content:u="",link:h="",byName:p=""}){const y=fn(a);if(!y)return null;const j={id:"l"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),title:String(c||"").trim(),content:String(u||""),link:String(h||""),byName:p,at:Date.now(),updatedAt:Date.now()};return Ze(a,{lessons:[...y.lessons||[],j]}),j}function Jm(a,c,u){const h=fn(a);if(!h)return null;const p=(h.lessons||[]).map(y=>y.id===c?{...y,...u,updatedAt:Date.now()}:y);return Ze(a,{lessons:p}),p.find(y=>y.id===c)||null}async function Gm(a,c){const u=fn(a);if(!u)return null;Ze(a,{lessons:(u.lessons||[]).filter(h=>h.id!==c)});try{const h=await gi({classId:a,lessonId:c});for(let p=0;p<h.length;p++)await Oc(h[p].id)}catch{}return!0}async function Qf({classId:a,lessonId:c,title:u,mime:h="",size:p=0,duration:y=0,blob:j,byId:C="",byName:P=""}){const _=await Hl(ur,"readwrite"),q={id:dr("r"),classId:a,lessonId:c,title:u||l("تسجيل"),mime:h||j&&j.type||"video/webm",size:p||j&&j.size||0,duration:Math.max(0,Math.round(y||0)),blob:j,byId:C,byName:P,createdAt:Date.now()};await jt(_.put(q));try{a&&_f(a,q)}catch{}return q}async function gi({classId:a,lessonId:c}={}){const u=await Hl(ur,"readonly");return(await jt(u.getAll())||[]).filter(p=>(!a||p.classId===a)&&(!c||p.lessonId===c)).sort((p,y)=>y.createdAt-p.createdAt)}async function Xm(a){const c=await Hl(ur,"readonly");return await jt(c.get(a))||null}async function Zm(a,c){const u=await Hl(ur,"readwrite"),h=await jt(u.get(a));if(!h)return null;const p={...h,title:String(c||"").trim()||h.title};return await jt(u.put(p)),p}async function Oc(a){const c=await Hl(ur,"readwrite");return await jt(c.delete(a)),!0}function ey(a){const c=Number(a)||0;return c<1024?c+" B":c<1024*1024?(c/1024).toFixed(0)+" KB":(c/(1024*1024)).toFixed(1)+" MB"}const Tn={admin:l("أدمن"),teacher:l("معلم"),trainer:l("مدرب"),student:l("طالب")},ty=["teacher","student","trainer"],Yf="educircle_users_v1",fr="educircle_session_v1",Kf="educircle_accounts_v1";function Jf(a){let c=5381;const u=String(a||"");for(let h=0;h<u.length;h++)c=(c*33^u.charCodeAt(h))>>>0;return"h"+c.toString(16)}const Sc=12e4;function Gf(a){let c="";for(let u=0;u<a.length;u++)c+=String.fromCharCode(a[u]);return btoa(c)}function ny(a){const c=atob(String(a||"")),u=new Uint8Array(c.length);for(let h=0;h<c.length;h++)u[h]=c.charCodeAt(h);return u}function Xf(){try{return!!(typeof crypto<"u"&&crypto.subtle&&crypto.getRandomValues)}catch{return!1}}async function Zf(a,c,u){const h=new TextEncoder,p=await crypto.subtle.importKey("raw",h.encode(String(a||"")),"PBKDF2",!1,["deriveBits"]),y=await crypto.subtle.deriveBits({name:"PBKDF2",salt:ny(c),iterations:u,hash:"SHA-256"},p,256);return Gf(new Uint8Array(y))}async function vi(a){if(!Xf())return Jf(a);const c=crypto.getRandomValues(new Uint8Array(16)),u=Gf(c),h=await Zf(a,u,Sc);return"pbkdf2$"+Sc+"$"+u+"$"+h}function eh(a){return typeof a=="string"&&a.indexOf("pbkdf2$")===0}async function Fc(a,c){if(!eh(a))return a===Jf(c);if(!Xf())return!1;const u=String(a).split("$"),h=Number(u[1])||Sc;return await Zf(c,u[2],h)===u[3]}async function sy(a,c){const u=Dt(),h=u.findIndex(p=>p.id===a);h===-1||eh(u[h].pass)||(u[h]={...u[h],pass:await vi(c)},Es(u))}function th(){return"u"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}function ql(a){return String(a||"").trim().toLowerCase()}function Dt(){try{const a=localStorage.getItem(Yf),c=a?JSON.parse(a):[];return Array.isArray(c)?c:[]}catch{return[]}}function Es(a){localStorage.setItem(Yf,JSON.stringify(a))}function Bn(a){return{id:a.id,name:a.name,email:a.email,phone:a.phone||"",dob:a.dob||"",role:a.role,createdAt:a.createdAt}}function tl(){try{const a=localStorage.getItem(Kf),c=a?JSON.parse(a):[];return Array.isArray(c)?c:[]}catch{return[]}}function Uc(a){localStorage.setItem(Kf,JSON.stringify(a))}function xi(a){const c=tl();c.includes(a)||(c.push(a),Uc(c)),localStorage.setItem(fr,a)}function Ml(){const a=Dt();return tl().map(c=>a.find(u=>u.id===c)).filter(Boolean).map(Bn)}function ry(a){const c=Dt().find(u=>u.id===a);return c?tl().includes(a)?(localStorage.setItem(fr,a),{ok:!0,user:Bn(c)}):{ok:!1,error:l("الحساب ده مش مسجّل دخول على الجهاز.")}:{ok:!1,error:l("الحساب مش موجود.")}}function fi(){return Dt().some(a=>a.role==="admin")}async function ly({name:a,email:c,phone:u,password:h,role:r}){if(Dt().length>0)return{ok:!1,error:l("فيه حساب على الجهاز ده بالفعل.")};const p=ql(c),y=String(a||"").trim()||l("الأدمن"),j="",ECXrole=r==="student"?"student":"admin";if(!p.includes("@")||p.length<5)return{ok:!1,error:l("الإيميل مش مظبوط.")};if(String(h||"").length<6)return{ok:!1,error:l("كلمة المرور لازم ٦ حروف على الأقل.")};const C={id:th(),name:y,email:p,phone:j,role:ECXrole,pass:await vi(h),createdAt:new Date().toISOString()};return Es([C,...Dt()]),xi(C.id),{ok:!0,user:Bn(C)}}function qc(){return Dt().map(Bn)}function ay(){const a=localStorage.getItem(fr);if(!a)return null;const c=Dt().find(u=>u.id===a);return c?(tl().includes(a)||xi(a),Bn(c)):null}/* v19.8.115: one small question that changes every time, so a bot cannot hammer the
    sign-up form. two digits, so it is easy for a person and a new sum every time. */
 function ecxQNew(){var a=2+Math.floor(Math.random()*8),b=2+Math.floor(Math.random()*8);return{a:a,b:b,sum:a+b}}
 function ecxQNum(v){var m={"٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9"};return String(v==null?"":v).replace(/[٠-٩]/g,function(d){return m[d]||d}).replace(/[^0-9]/g,"")}
@@ -8070,8 +8095,8 @@ function matEyeIcon(){
 function matPenIcon(){
   return s.jsx("svg",{width:14,height:14,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",children:s.jsx("path",{d:"M4 20h4L20 8l-4-4L4 16v4z"})});
 }
-const sh="educircle_theme_v1";function zc(){try{const a=localStorage.getItem(sh);if(a==="light"||a==="dark")return a}catch{}return"light"}function zy(){try{return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches}catch{return!1}}function jf(a){return a==="dark"?"dark":"light"}function rh(a){try{document.documentElement.dataset.theme=jf(a),document.documentElement.style.colorScheme=jf(a)}catch{}}function Ey(a){try{localStorage.setItem(sh,a)}catch{}rh(a)}rh(zc());const Ec=6e5;function pc(a){let c="";for(let u=0;u<a.length;u++)c+=String.fromCharCode(a[u]);return btoa(c)}function mc(a){const c=atob(String(a||"")),u=new Uint8Array(c.length);for(let h=0;h<c.length;h++)u[h]=c.charCodeAt(h);return u}function Hc(){try{return!!(typeof crypto<"u"&&crypto.subtle&&crypto.getRandomValues)}catch{return!1}}async function lh(a,c,u){const h=new TextEncoder,p=await crypto.subtle.importKey("raw",h.encode(String(a||"")),"PBKDF2",!1,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:c,iterations:u,hash:"SHA-256"},p,{name:"AES-GCM",length:256},!1,["encrypt","decrypt"])}async function Ty(a,c){if(!Hc())throw new Error("no-crypto");const u=crypto.getRandomValues(new Uint8Array(16)),h=crypto.getRandomValues(new Uint8Array(12)),p=await lh(c,u,Ec),y=new TextEncoder().encode(JSON.stringify(a)),j=await crypto.subtle.encrypt({name:"AES-GCM",iv:h},p,y);return{app:"EduCircle",kind:"encrypted-backup",version:1,createdAt:new Date().toISOString(),kdf:{name:"PBKDF2",hash:"SHA-256",iterations:Ec,salt:pc(u)},cipher:{name:"AES-GCM",iv:pc(h)},payload:pc(new Uint8Array(j))}}async function Ry(a,c){if(!Hc())throw new Error("no-crypto");const u=Number(a&&a.kdf&&a.kdf.iterations)||Ec,h=mc(a.kdf.salt),p=mc(a.cipher.iv),y=await lh(c,h,u);let j;try{j=await crypto.subtle.decrypt({name:"AES-GCM",iv:p},y,mc(a.payload))}catch{throw new Error("bad-password")}return JSON.parse(new TextDecoder().decode(j))}const Cs="الريحاني اكاديمي";l(Cs);const si="v19.8.129",hi="educircle_chat_v1";function ah(a){try{const c=JSON.parse(localStorage.getItem(hi)||"{}")||{};return Array.isArray(c[a])?c[a]:[]}catch{return[]}}function wf(a,c){let u={};try{u=JSON.parse(localStorage.getItem(hi)||"{}")||{}}catch{u={}}u[a]=c.slice(-200),localStorage.setItem(hi,JSON.stringify(u));try{If(a,c)}catch{}}function pi(a,c,u){const h=new Blob([c],{type:u||"text/plain;charset=utf-8"}),p=URL.createObjectURL(h),y=document.createElement("a");y.href=p,y.download=a,document.body.appendChild(y),y.click(),setTimeout(()=>{URL.revokeObjectURL(p),y.remove()},1500)}function ih(a){const c=u=>String(u).padStart(2,"0");return a.getFullYear()+"-"+c(a.getMonth()+1)+"-"+c(a.getDate())}function Tc(){return ih(new Date)}function Py(a){if(!a)return"";const c=new Date(a);return isNaN(c.getTime())?"":Ul(ih(c))}function Ly(a){const c=String(a??"");return/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}function Za(a){return a.map(Ly).join(",")}const oh="16508702892";function ch(a,c){const u=(a.attendance||{})[zn()]||{},h=c.filter(C=>u[C.id]==="present").length,p=Math.max(0,c.length-h),y=[l("ملخص فصل «{title}»",{title:a.title}),l("عدد الطلاب: {n}",{n:c.length}),l("حضور النهاردة: {present} حاضر · {absent} غايب",{present:h,absent:p})],j=(a.quizzes||[]).slice(-3);return j.length===0?y.push(l("مفيش نتايج اختبارات لسه.")):j.forEach(C=>{const P=C.results||[];if(P.length===0){y.push(l("{quiz}: مفيش نتايج لسه",{quiz:C.title}));return}const _=Math.round(P.reduce((q,W)=>q+(W.total?W.score/W.total*100:0),0)/P.length);y.push(l("{quiz}: {n} نتيجة · متوسط {avg}%",{quiz:C.title,n:P.length,avg:_}))}),y.push(l("محتاج مساعدة في إيه؟")),y.join(`
-`)}function Iy(a){const c=String(a||"").trim().split(/\s+/).filter(Boolean);if(c.length===0)return"?";const u=c[0][0]||"",h=c.length>1?c[1][0]:c[0][1]||"";return(u+h).toUpperCase()}function Dy(a){const c=["#1676bd","#1d7a42","#5b3fbd","#b13434","#a8641b","#0f7b78"];let u=0;const h=String(a||"");for(let p=0;p<h.length;p++)u=u*31+h.charCodeAt(p)>>>0;return c[u%c.length]}function rt({name:a,userId:c,size:u=40}){const[h,p]=w.useState(""),[y,j]=w.useState(0);w.useEffect(()=>{let P=!0;return Tm(c).then(_=>{P&&p(_||"")}),()=>{P=!1}},[c,y]),w.useEffect(()=>{const P=()=>j(_=>_+1);return window.addEventListener("educircle-avatar",P),()=>window.removeEventListener("educircle-avatar",P)},[]);const C={width:u,height:u,fontSize:Math.max(11,Math.round(u*.38))};return h?s.jsx("img",{className:"avatarImg",src:h,alt:a||"",style:C}):s.jsx("span",{className:"avatarInitials",style:{...C,background:Dy(a)},children:Iy(a)})}function _y(a,c=200){return new Promise((u,h)=>{const p=new FileReader;p.onerror=()=>h(new Error("read")),p.onload=()=>{const y=new Image;y.onerror=()=>h(new Error("image")),y.onload=()=>{const j=document.createElement("canvas");j.width=c,j.height=c;const C=j.getContext("2d"),P=Math.min(y.width,y.height);C.drawImage(y,(y.width-P)/2,(y.height-P)/2,P,P,0,0,c,c),u(j.toDataURL("image/jpeg",.85))},y.src=p.result},p.readAsDataURL(a)})}function Rc(a){try{return new Date(a).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"})}catch{return""}}function My(){const[a,c]=w.useState(()=>ay()),[u,h]=w.useState("home"),[p,y]=w.useState(null),[j,C]=w.useState(""),[P,_]=w.useState(""),[q,W]=w.useState(""),[Q,he]=w.useState({mode:"local",reason:"init"}),[R,ee]=w.useState(typeof navigator>"u"?!0:navigator.onLine),[ae,Se]=w.useState(null);w.useEffect(()=>{let L=!0;try{ECX_noticeFn=O}catch{}const ECX_sync=We=>{L&&he(We.ready?{mode:"cloud",reason:""}:{mode:"local",reason:We.reason})},ECXretry=()=>{if(Bl().ready)return;Zr().then(ECX_sync).catch(()=>{})};Zr().then(ECX_sync).catch(()=>{}),setTimeout(ECXretry,4e3),setTimeout(ECXretry,12e3);const X=()=>{ee(!0),Al(),ECXretry()},Ie=()=>ee(!1);window.addEventListener("online",X),window.addEventListener("offline",Ie);const Ee=setInterval(()=>{ECXretry(),Al(),ECX_tick()},1e4),ECXf=()=>{ECX_tick(),ECXretry()},ECXv=()=>{document.visibilityState==="visible"&&(ECX_tick(),ECXretry())};window.addEventListener("focus",ECXf),document.addEventListener("visibilitychange",ECXv),setTimeout(()=>ECX_tick(),2500);return()=>{L=!1,window.removeEventListener("online",X),window.removeEventListener("offline",Ie),window.removeEventListener("focus",ECXf),document.removeEventListener("visibilitychange",ECXv),clearInterval(Ee)}},[]);const[Be,ve]=w.useState(!1),[B,O]=w.useState(""),[ie,pe]=w.useState(()=>!fi()),[ce,Pe]=w.useState(()=>Ml()),[ke,qe]=w.useState(!1),[Te,Me]=w.useState(!1),[Oe,Fe]=w.useState(0),[$,xe]=w.useState(bn());w.useEffect(()=>{if(!B)return;const L=setTimeout(()=>O(""),3200);return()=>clearTimeout(L)},[B]);const A=a?a.role:null,N=Om(a&&a.id),I=a?Nc(a.id).filter(L=>!L.read&&L.kind==="announce").length:0;w.useEffect(()=>{document.title=l(Cs)},[]),w.useEffect(()=>{const ECXb=()=>{Pe(Ml()),Fe(X=>X+1)};return window.addEventListener("ec-refresh",ECXb),()=>window.removeEventListener("ec-refresh",ECXb)},[]),w.useEffect(()=>{try{window.scrollTo(0,0)}catch{}},[u,p]);function v(){Pe(Ml()),Fe(L=>L+1)}function E(L,X){c(L),Pe(Ml()),h("home"),y(null),O(l("أهلاً {name} · دخلت كـ {role}",{name:L.name,role:l(Tn[L.role])}))}async function G(L){const X=Xr();let Ie=0;try{const Ee=JSON.parse(localStorage.getItem(hi)||"{}")||{};return X.forEach(Le=>{Ic(Le),Ie++,Ee[Le.id]&&If(Le.id,Ee[Le.id])}),(await _c()).forEach(Le=>{Le.classId&&(Df(Le.classId,Le),Ie++)}),(await gi({})).forEach(Le=>{Le.classId&&(_f(Le.classId,Le),Ie++)}),await Al(),await Pf("users/"+L,{migrated:!0,migratedAt:Date.now(),migratedRooms:X.length}),Ie}catch{return Ie}}async function le(L){if(!(!L||!Bl().ready))try{const X=await km("users/"+L),Ie=Xr();Ie.length>0&&(!X||!X.migrated)&&Se({busy:!1,done:0,total:Ie.length,error:"",uid:L})}catch{}}function ue(L){const X=String(L&&L.code||L&&L.message||"");return X.includes("email-already-in-use")?l("الإيميل ده معمول بيه حساب قبل كده. جرّب تسجيل الدخول."):X.includes("invalid-email")?l("الإيميل مش مظبوط."):X.includes("weak-password")?l("كلمة المرور ضعيفة. لازم ٨ حروف على الأقل، أول حرف كبير إنجليزي، وفيه رقم ورمز."):X.includes("network")?l("مفيش نت. جرّب تاني لما النت يرجع."):X.includes("operation-not-allowed")?l("تسجيل الدخول بالإيميل مش مفعّل في فايربيز. فعّله من Authentication ← Sign-in method."):X.includes("unauthorized-domain")?l("اللينك ده مش مصرّح بيه في فايربيز. ضيفه في Authentication ← Settings ← Authorized domains."):l("حصلت مشكلة في السحابة: {m}",{m:X.slice(0,90)})}async function je(L){const X=await iy(L);if(!X.ok)return X;if(!Bl().ready)try{await Zr()}catch{}if(Bl().ready)try{const Ie=await pf(L.name,L.email,L.password);fc(X.user.id,Ie.uid),mf({uid:Ie.uid,name:L.name,email:L.email,phone:L.phone,dob:L.dob||"",role:L.role}),await Al(),le(Ie.uid),ECX_repairCodes()}catch(Ie){const ECXc=String(Ie&&Ie.code||"");if(ECXc.indexOf("email-already-in-use")!==-1){try{const Ee=await vm(L.email,L.password);fc(X.user.id,Ee.uid),mf({uid:Ee.uid,name:L.name,email:L.email,role:L.role}),await Al(),le(Ee.uid),ECX_repairCodes()}catch{try{Es(Dt().filter(z=>z.id!==X.user.id)),localStorage.getItem(fr)===X.user.id&&localStorage.removeItem(fr)}catch{}return{ok:!1,error:l("الإيميل ده معمول بيه حساب قبل كده. سجّل الدخول بكلمة المرور القديمة، أو استعمل «نسيت كلمة السر»، أو إيميل تاني.")}}}else O(ue(Ie))}if(L&&L.role==="student"){try{localStorage.setItem("educircle_join_first_v1","1")}catch{}}return E(X.user),X}async function Ce(L,X){if(Bl().ready)try{const Ee=await vm(L,X),We=await dc(L,X);return We.ok&&(fc(We.user.id,Ee.uid),E(We.user),le(Ee.uid),ECX_repairCodes()),We}catch(Ee){if(!String(Ee&&Ee.code||"").includes("user-not-found")){const Ie2=await dc(L,X);return Ie2.ok&&E(Ie2.user),Ie2}try{const dt=await pf("",L,X),Le=await dc(L,X);if(Le.ok)return fc(Le.user.id,dt.uid),mf({uid:dt.uid,name:Le.user.name,email:L,phone:Le.user.phone||"",role:Le.user.role}),E(Le.user),le(dt.uid),Le}catch{}}const Ie=await dc(L,X);return Ie.ok&&E(Ie.user),Ie}async function we(L){try{return await xm(L),{ok:!0}}catch(X){return{ok:!1,error:ue(X)}}}function Re(){jm(),oy(),c(null),Pe(Ml()),h("home"),y(null),qe(!1),O(l("خرجت من الحساب."))}async function ze(L){if(!a)return{ok:!1,error:l("مفيش حساب مفتوح.")};const X=await cy(a.id,L);return X.ok&&(Qm(a.id),c(null),Pe(Ml()),h("home"),y(null),qe(!1),Me(!1),pe(!fi()),O(l("تم حذف الحساب نهائيًا."))),X}function Rt(L){const X=ry(L);if(qe(!1),!X.ok){O(X.error);return}c(X.user),h("home"),y(null),v(),O(l("دخلت بحساب {name} ({role})",{name:X.user.name,role:l(Tn[X.user.role])}))}function _t(L,X,Ie){X&&bm(X),C(Ie||""),y(L),h("class"),v()}function Mt(L){hm(L||(bn()==="en"?"ar":"en")),xe(bn())}function hn(L){if(L==="home"){h("home"),y(null);return}h(L)}const et=p?fn(p):null;return s.jsxs("div",{className:"app",children:[s.jsxs("header",{className:"topbar",children:[s.jsxs("div",{className:"brand",children:[s.jsx("div",{className:"brandIcon",children:s.jsx(nm,{})}),s.jsxs("div",{children:[s.jsx("b",{children:l(Cs)}),s.jsx("small",{children:l("التعليم يجمعنا")})]})]}),s.jsxs("div",{className:"topActions",children:[s.jsxs("span",{className:Q.mode==="cloud"&&R?"modeChip cloud":"modeChip local",children:[Q.mode==="cloud"&&R?l("سحابي"):l("محلي")," · ",si]}),a&&s.jsxs(s.Fragment,{children:[s.jsxs("button",{className:"navBtn langBtn",onClick:()=>Mt(),"aria-label":"Language",children:[s.jsx(Nf,{size:16})," ",bn()==="en"?"AR":"EN"]}),s.jsxs("span",{className:"userEmail",children:[a.name," · ",l(Tn[A])]}),s.jsxs("button",{className:"navBtn bellBtn",onClick:()=>h("notifications"),"aria-label":l("الإشعارات"),children:[s.jsx(yc,{size:17}),N>0&&s.jsx("span",{className:"badge",children:N}),s.jsx("span",{className:"bellLabel",children:l("إشعارات")})]})]})]})]}),(!R||Q.reason==="file"||Q.reason==="load")&&s.jsx("div",{className:"cloudBanner",children:R?l("{why}. كل حاجة بتتحفظ على الجهاز وهتترفع لما تفتحه من لينك.",{why:mi(Q.reason)}):l("مفيش نت — التطبيق شغال على البيانات المحفوظة، وكل حاجة بتتحفظ وهتترفع لوحدها لما النت يرجع.")}),ae&&s.jsx("div",{className:"migOverlay",children:s.jsxs("div",{className:"migCard",children:[s.jsx("h3",{children:l("عندك بيانات على الجهاز — نرفعها للسحابة؟")}),s.jsx("p",{className:"muted",children:l("عندك {n} فصل على الجهاز ده. لو رفعتهم هيبقوا متاحين على أي جهاز بنفس الحساب. مش بنمسح حاجة من جهازك.",{n:ae.total})}),ae.error&&s.jsx("p",{className:"errorText",children:ae.error}),s.jsxs("div",{className:"formButtons",children:[s.jsxs("button",{className:"primary",disabled:ae.busy,onClick:async()=>{Se({...ae,busy:!0,error:""});const L=await G(ae.uid);Se({...ae,busy:!1,done:L,error:""}),O(l("اترفع {n} عنصر للسحابة.",{n:L})),setTimeout(()=>Se(null),900)},children:[s.jsx(li,{size:16})," ",ae.busy?l("بيرفع…"):l("ارفع بيانات الجهاز")]}),s.jsx("button",{className:"secondary",disabled:ae.busy,onClick:()=>Se(null),children:l("بعدين")})]}),s.jsx("p",{className:"hintBox",children:l("لو قفلت الصفحة في النص، تفتح تاني وهيسألك تكمل من غير ما يكرر حاجة.")})]})}),s.jsxs("main",{children:[!a?s.jsx(by,{initialMode:"landing",onBack:null,accounts:ce,onSwitch:Rt,onSignUp:async L=>je(L),onSignIn:async(L,X)=>Ce(L,X),onForgot:async L=>we(L)},a?"signup-mode":"auth-mode"):u==="notifications"?s.jsx(Fy,{user:a,role:A,onBack:()=>h("home"),onOpenClass:(L,X)=>_t(L,X),refresh:v,setNotice:O}):u==="classes"?s.jsx(Oy,{user:a,role:A,version:Oe,onOpenClass:L=>_t(L,null),onChanged:v,setNotice:O}):u==="settings"?s.jsx(qy,{user:a,role:A,switchLang:Mt,onUserUpdate:L=>{c(L),v()},accounts:ce,onSwitch:Rt,onNewAccount:()=>h("signup"),onLogout:Re,onDeleteAccount:ze,setNotice:O}):u==="trainees"?s.jsx(Vy,{user:a,version:Oe,onOpenClass:L=>_t(L,null,"attendance")}):u==="chats"?s.jsx(Hy,{user:a,version:Oe,role:A,onOpenChat:L=>_t(L,null,"chat"),onChanged:v,setNotice:O}):u==="classroom"&&et?s.jsx(xy,{room:et,user:a,role:A,focusBoard:Be,live:Te,onEndLive:()=>{et&&Ff(et.id),Me(!1),h("class"),C(""),_(""),v(),O(l("خلصت البث. التسجيل اتحفظ في الدرس."))},onExit:()=>{Me(!1),h("class"),ve(!1)},setNotice:O,onLibrary:()=>h("materials")}):u==="materials"&&et?s.jsx(Cy,{user:a,role:A,classId:et.id,className:et.title,setNotice:O,onBack:()=>h("class")}):u==="class"&&et?s.jsx(Uy,{room:et,user:a,role:A,tab:j,setTab:C,lessonId:P,setLessonId:_,attDay:q,setAttDay:W,onBack:()=>{h("home"),y(null)},onOpenApp:L=>{if(L==="materials"){h("materials");return}if(L==="live"){Me(!0),ve(!1),h("classroom");return}if(L==="recording"){Me(!1),ve(!1),h("classroom");return}if(L==="board"){Me(!1),ve(!0),h("classroom");return}},refresh:v,setNotice:O},et.id+"-"+Oe):s.jsx(By,{user:a,role:A,accounts:ce,version:Oe,onOpenClass:(L,X)=>_t(L,X),onOpenLive:L=>{y(L),Me(!0),ve(!1),h("classroom"),v()},onChanged:v,setNotice:O}),B&&s.jsxs("div",{className:"notice",role:"status",children:[s.jsx("span",{children:B}),s.jsx("button",{onClick:()=>O(""),children:"×"})]})]}),a&&u!=="signup"&&s.jsx("nav",{className:"tabbar",children:[{key:"home",label:l("الرئيسية"),icon:s.jsx(sm,{size:20})},{key:"classes",label:l("الفصول"),icon:s.jsx(Jr,{size:20})},{key:"notifications",label:l("الإشعارات"),icon:s.jsx(yc,{size:20})},{key:"chats",label:l("الدردشة"),icon:s.jsx(dn,{size:20})},{key:"settings",label:l("الإعدادات"),icon:s.jsx(zf,{size:20})},{key:"trainees",label:l("المتدربون"),icon:s.jsx(Jt,{size:20})}].map(L=>{const X=L.key==="home"?["home","class","classroom","materials"].includes(u):u===L.key;return s.jsxs("button",{className:X?"tabBtn active":"tabBtn",onClick:()=>hn(L.key),children:[L.icon,s.jsx("small",{children:L.label}),L.key==="notifications"&&N>0&&s.jsx("span",{className:"tabBadge",children:N}),L.key==="chats"&&I>0&&s.jsx("span",{className:"tabBadge",children:I})]},L.key)})}),s.jsxs("footer",{children:[l(Cs)," © 2026 · ",l("منصة تعليمية قيد الإعداد")]})]},$)}function Ay({onCreate:a}){const[c,u]=w.useState(""),[h,p]=w.useState(""),[y,j]=w.useState(""),[C,P]=w.useState(""),[_,q]=w.useState(""),[W,Q]=w.useState(""),[Xa,Xb]=w.useState("");function he(R){R&&R.preventDefault&&R.preventDefault(),Q("");if(!Xa){Q(l("اختار نوع الحساب الأول."));return}if(C!==_){Q(l("الباسوردين مش زي بعض."));return}a({name:c,email:h,phone:"",password:C,role:Xa})}if(!Xa)return s.jsxs("section",{className:"panel authPanel",children:[s.jsx("h2",{children:l("أهلاً بيك")}),s.jsx("p",{className:"muted",children:l("أول حساب على الجهاز ده. اختار نوعه: معلم بيعمل فصول، ولا طالب بينضم بكود الفصل؟")}),s.jsxs("div",{className:"authRoleRow",children:[s.jsxs("button",{className:"roleBtn",onClick:()=>Xb("teacher"),children:[s.jsx(ir,{size:20}),s.jsx("b",{children:l("إنشاء حساب معلم")}),s.jsx("small",{children:l("يعمل فصول ويديرها")})]}),s.jsxs("button",{className:"roleBtn",onClick:()=>Xb("student"),children:[s.jsx(Jr,{size:20}),s.jsx("b",{children:l("إنشاء حساب طالب")}),s.jsx("small",{children:l("ينضم للفصول بكود")})]})]}),s.jsx("p",{className:"hintBox",children:l("مفيش أي باسورد جاهز في البرنامج. الحساب بيتعمل مرة واحدة على الجهاز ده.")})]});return s.jsxs("section",{className:"panel authPanel",children:[s.jsx("h2",{children:l(Xa==="student"?"إنشاء حساب طالب":"إنشاء حساب معلم")}),s.jsxs("form",{onSubmit:he,className:"form",children:[s.jsx("label",{children:l("الاسم")}),s.jsx("input",{value:c,onChange:R=>u(R.target.value),placeholder:l("اسمك الثلاثي")}),s.jsx("label",{children:l("البريد الإلكتروني")}),s.jsx("input",{type:"email",value:h,onChange:R=>p(R.target.value),placeholder:"name@example.com",dir:"ltr",inputMode:"email",required:!0}),s.jsx("label",{children:l("كلمة المرور")}),s.jsx("input",{type:"password",value:C,onChange:R=>P(R.target.value),placeholder:l("٦ أحرف على الأقل"),required:!0}),s.jsx("label",{children:l("كلمة المرور تاني")}),s.jsx("input",{type:"password",value:_,onChange:R=>q(R.target.value),placeholder:l("نفس كلمة المرور"),required:!0}),W&&s.jsx("p",{className:"errorText",children:W}),s.jsx("div",{className:"formButtons",children:s.jsx("button",{className:"primary",children:l("إنشاء حساب")})})]}),s.jsx("button",{type:"button",className:"linkBtn",onClick:()=>{Q(""),Xb("")},children:[s.jsx(xt,{size:14}),l("رجوع")]})]})}function by({accounts:a,onSwitch:c,onSignUp:u,onSignIn:h,onForgot:p,onBack:y,initialMode:j}){const[C,P]=w.useState(""),[_,q]=w.useState(j||"landing"),[W,Q]=w.useState(""),[he,R]=w.useState(""),[ee,ae]=w.useState(""),[Se,Be]=w.useState(""),[ve,B]=w.useState(""),[O,ie]=w.useState(""),[pe,ce]=w.useState(""),[Pe,ke]=w.useState(!1),[ecxEye1,ecxEye1s]=w.useState(!1),[ecxEye2,ecxEye2s]=w.useState(!1),[ecxD,ecxDs]=w.useState(""),[ecxM,ecxMs]=w.useState(""),[ecxY,ecxYs]=w.useState(""),[ecxPh,ecxPhs]=w.useState(""),[ecxQa,ecxQaS]=w.useState(function(){return ecxQNew()}),[ecxQr,ecxQrS]=w.useState(""),qe=[{role:"teacher",label:l("إنشاء حساب معلم"),icon:s.jsx(ir,{size:18}),hint:l("يعمل فصول ويديرها")},{role:"student",label:l("إنشاء حساب طالب"),icon:s.jsx(Jr,{size:18}),hint:l("ينضم للفصول")}];function Te($){ce(""),B(""),ie(""),q($)}async function Me($){$&&$.preventDefault&&$.preventDefault(),ce("");const xe=he.trim(),A=ee.trim();if(!xe){ce(l("اكتب اسمك."));return}if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(A)){ce(l("الإيميل مش مظبوط. اكتبه زي name@example.com."));return}if(String(ve).length<8){ce(l("كلمة المرور لازم ٨ حروف على الأقل."));return}if(ve!==O){ce(l("كلمتين المرور مش زي بعض."));return}if(!ecxD&&!ecxM&&!ecxY){ce(l("نسيت تاريخ الميلاد."));return}if((ecxD||ecxM||ecxY)&&!(ecxD&&ecxM&&ecxY)){ce(l("كمّل تاريخ الميلاد: يوم وشهر وسنة."));return}if(ecxD&&(+ecxD<1||+ecxD>31)){ce(l("اليوم لازم يكون من 1 لـ 31."));return}if(ecxM&&(+ecxM<1||+ecxM>12)){ce(l("الشهر لازم يكون من 1 لـ 12."));return}if(ecxY&&(+ecxY<1900||+ecxY>new Date().getFullYear())){ce(l("سنة الميلاد مش مظبوطة."));return}if(!ecxPh){ce(l("نسيت رقم التليفون."));return}if(ecxPh&&!/^\+?[0-9]{7,15}$/.test(ecxPh.replace(/[\s-]/g,""))){ce(l("اكتب رقم هاتف صح."));return}
+const sh="educircle_theme_v1";function zc(){try{const a=localStorage.getItem(sh);if(a==="light"||a==="dark")return a}catch{}return"light"}function zy(){try{return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches}catch{return!1}}function jf(a){return a==="dark"?"dark":"light"}function rh(a){try{document.documentElement.dataset.theme=jf(a),document.documentElement.style.colorScheme=jf(a)}catch{}}function Ey(a){try{localStorage.setItem(sh,a)}catch{}rh(a)}rh(zc());const Ec=6e5;function pc(a){let c="";for(let u=0;u<a.length;u++)c+=String.fromCharCode(a[u]);return btoa(c)}function mc(a){const c=atob(String(a||"")),u=new Uint8Array(c.length);for(let h=0;h<c.length;h++)u[h]=c.charCodeAt(h);return u}function Hc(){try{return!!(typeof crypto<"u"&&crypto.subtle&&crypto.getRandomValues)}catch{return!1}}async function lh(a,c,u){const h=new TextEncoder,p=await crypto.subtle.importKey("raw",h.encode(String(a||"")),"PBKDF2",!1,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:c,iterations:u,hash:"SHA-256"},p,{name:"AES-GCM",length:256},!1,["encrypt","decrypt"])}async function Ty(a,c){if(!Hc())throw new Error("no-crypto");const u=crypto.getRandomValues(new Uint8Array(16)),h=crypto.getRandomValues(new Uint8Array(12)),p=await lh(c,u,Ec),y=new TextEncoder().encode(JSON.stringify(a)),j=await crypto.subtle.encrypt({name:"AES-GCM",iv:h},p,y);return{app:"EduCircle",kind:"encrypted-backup",version:1,createdAt:new Date().toISOString(),kdf:{name:"PBKDF2",hash:"SHA-256",iterations:Ec,salt:pc(u)},cipher:{name:"AES-GCM",iv:pc(h)},payload:pc(new Uint8Array(j))}}async function Ry(a,c){if(!Hc())throw new Error("no-crypto");const u=Number(a&&a.kdf&&a.kdf.iterations)||Ec,h=mc(a.kdf.salt),p=mc(a.cipher.iv),y=await lh(c,h,u);let j;try{j=await crypto.subtle.decrypt({name:"AES-GCM",iv:p},y,mc(a.payload))}catch{throw new Error("bad-password")}return JSON.parse(new TextDecoder().decode(j))}const Cs="الريحاني اكاديمي";l(Cs);const si="v19.8.130",hi="educircle_chat_v1";function ah(a){try{const c=JSON.parse(localStorage.getItem(hi)||"{}")||{};return Array.isArray(c[a])?c[a]:[]}catch{return[]}}function wf(a,c){let u={};try{u=JSON.parse(localStorage.getItem(hi)||"{}")||{}}catch{u={}}u[a]=c.slice(-200),localStorage.setItem(hi,JSON.stringify(u));try{If(a,c)}catch{}}function pi(a,c,u){const h=new Blob([c],{type:u||"text/plain;charset=utf-8"}),p=URL.createObjectURL(h),y=document.createElement("a");y.href=p,y.download=a,document.body.appendChild(y),y.click(),setTimeout(()=>{URL.revokeObjectURL(p),y.remove()},1500)}function ih(a){const c=u=>String(u).padStart(2,"0");return a.getFullYear()+"-"+c(a.getMonth()+1)+"-"+c(a.getDate())}function Tc(){return ih(new Date)}function Py(a){if(!a)return"";const c=new Date(a);return isNaN(c.getTime())?"":Ul(ih(c))}function Ly(a){const c=String(a??"");return/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}function Za(a){return a.map(Ly).join(",")}const oh="16508702892";function ch(a,c){const u=(a.attendance||{})[zn()]||{},h=c.filter(C=>u[C.id]==="present").length,p=Math.max(0,c.length-h),y=[l("ملخص فصل «{title}»",{title:a.title}),l("عدد الطلاب: {n}",{n:c.length}),l("حضور النهاردة: {present} حاضر · {absent} غايب",{present:h,absent:p})],j=(a.quizzes||[]).slice(-3);return j.length===0?y.push(l("مفيش نتايج اختبارات لسه.")):j.forEach(C=>{const P=C.results||[];if(P.length===0){y.push(l("{quiz}: مفيش نتايج لسه",{quiz:C.title}));return}const _=Math.round(P.reduce((q,W)=>q+(W.total?W.score/W.total*100:0),0)/P.length);y.push(l("{quiz}: {n} نتيجة · متوسط {avg}%",{quiz:C.title,n:P.length,avg:_}))}),y.push(l("محتاج مساعدة في إيه؟")),y.join(`
+`)}function Iy(a){const c=String(a||"").trim().split(/\s+/).filter(Boolean);if(c.length===0)return"?";const u=c[0][0]||"",h=c.length>1?c[1][0]:c[0][1]||"";return(u+h).toUpperCase()}function Dy(a){const c=["#1676bd","#1d7a42","#5b3fbd","#b13434","#a8641b","#0f7b78"];let u=0;const h=String(a||"");for(let p=0;p<h.length;p++)u=u*31+h.charCodeAt(p)>>>0;return c[u%c.length]}function rt({name:a,userId:c,size:u=40}){const[h,p]=w.useState(""),[y,j]=w.useState(0);w.useEffect(()=>{let P=!0;return Tm(c).then(_=>{P&&p(_||"")}),()=>{P=!1}},[c,y]),w.useEffect(()=>{const P=()=>j(_=>_+1);return window.addEventListener("educircle-avatar",P),()=>window.removeEventListener("educircle-avatar",P)},[]);const C={width:u,height:u,fontSize:Math.max(11,Math.round(u*.38))};return h?s.jsx("img",{className:"avatarImg",src:h,alt:a||"",style:C}):s.jsx("span",{className:"avatarInitials",style:{...C,background:Dy(a)},children:Iy(a)})}function _y(a,c=200){return new Promise((u,h)=>{const p=new FileReader;p.onerror=()=>h(new Error("read")),p.onload=()=>{const y=new Image;y.onerror=()=>h(new Error("image")),y.onload=()=>{const j=document.createElement("canvas");j.width=c,j.height=c;const C=j.getContext("2d"),P=Math.min(y.width,y.height);C.drawImage(y,(y.width-P)/2,(y.height-P)/2,P,P,0,0,c,c),u(j.toDataURL("image/jpeg",.85))},y.src=p.result},p.readAsDataURL(a)})}function Rc(a){try{return new Date(a).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"})}catch{return""}}function My(){const[a,c]=w.useState(()=>ay()),[u,h]=w.useState("home"),[p,y]=w.useState(null),[j,C]=w.useState(""),[P,_]=w.useState(""),[q,W]=w.useState(""),[Q,he]=w.useState({mode:"local",reason:"init"}),[R,ee]=w.useState(typeof navigator>"u"?!0:navigator.onLine),[ae,Se]=w.useState(null);w.useEffect(()=>{let L=!0;try{ECX_noticeFn=O}catch{}const ECX_sync=We=>{L&&he(We.ready?{mode:"cloud",reason:""}:{mode:"local",reason:We.reason})},ECXretry=()=>{if(Bl().ready)return;Zr().then(ECX_sync).catch(()=>{})};Zr().then(ECX_sync).catch(()=>{}),setTimeout(ECXretry,4e3),setTimeout(ECXretry,12e3);const X=()=>{ee(!0),Al(),ECXretry()},Ie=()=>ee(!1);window.addEventListener("online",X),window.addEventListener("offline",Ie);const Ee=setInterval(()=>{ECXretry(),Al(),ECX_tick()},1e4),ECXf=()=>{ECX_tick(),ECXretry()},ECXv=()=>{document.visibilityState==="visible"&&(ECX_tick(),ECXretry())};window.addEventListener("focus",ECXf),document.addEventListener("visibilitychange",ECXv),setTimeout(()=>ECX_tick(),2500);return()=>{L=!1,window.removeEventListener("online",X),window.removeEventListener("offline",Ie),window.removeEventListener("focus",ECXf),document.removeEventListener("visibilitychange",ECXv),clearInterval(Ee)}},[]);const[Be,ve]=w.useState(!1),[B,O]=w.useState(""),[ie,pe]=w.useState(()=>!fi()),[ce,Pe]=w.useState(()=>Ml()),[ke,qe]=w.useState(!1),[Te,Me]=w.useState(!1),[Oe,Fe]=w.useState(0),[$,xe]=w.useState(bn());w.useEffect(()=>{if(!B)return;const L=setTimeout(()=>O(""),3200);return()=>clearTimeout(L)},[B]);const A=a?a.role:null,N=Om(a&&a.id),I=a?Nc(a.id).filter(L=>!L.read&&L.kind==="announce").length:0;w.useEffect(()=>{document.title=l(Cs)},[]),w.useEffect(()=>{const ECXb=()=>{Pe(Ml()),Fe(X=>X+1)};return window.addEventListener("ec-refresh",ECXb),()=>window.removeEventListener("ec-refresh",ECXb)},[]),w.useEffect(()=>{try{window.scrollTo(0,0)}catch{}},[u,p]);function v(){Pe(Ml()),Fe(L=>L+1)}function E(L,X){try{ECX_liveStop()}catch(e){}setTimeout(function(){try{ECX_liveEnsure(L)}catch(e){}},900);c(L),Pe(Ml()),h("home"),y(null),O(l("أهلاً {name} · دخلت كـ {role}",{name:L.name,role:l(Tn[L.role])}))}async function G(L){const X=Xr();let Ie=0;try{const Ee=JSON.parse(localStorage.getItem(hi)||"{}")||{};return X.forEach(Le=>{Ic(Le),Ie++,Ee[Le.id]&&If(Le.id,Ee[Le.id])}),(await _c()).forEach(Le=>{Le.classId&&(Df(Le.classId,Le),Ie++)}),(await gi({})).forEach(Le=>{Le.classId&&(_f(Le.classId,Le),Ie++)}),await Al(),await Pf("users/"+L,{migrated:!0,migratedAt:Date.now(),migratedRooms:X.length}),Ie}catch{return Ie}}async function le(L){if(!(!L||!Bl().ready))try{const X=await km("users/"+L),Ie=Xr();Ie.length>0&&(!X||!X.migrated)&&Se({busy:!1,done:0,total:Ie.length,error:"",uid:L})}catch{}}function ue(L){const X=String(L&&L.code||L&&L.message||"");return X.includes("email-already-in-use")?l("الإيميل ده معمول بيه حساب قبل كده. جرّب تسجيل الدخول."):X.includes("invalid-email")?l("الإيميل مش مظبوط."):X.includes("weak-password")?l("كلمة المرور ضعيفة. لازم ٨ حروف على الأقل، أول حرف كبير إنجليزي، وفيه رقم ورمز."):X.includes("network")?l("مفيش نت. جرّب تاني لما النت يرجع."):X.includes("operation-not-allowed")?l("تسجيل الدخول بالإيميل مش مفعّل في فايربيز. فعّله من Authentication ← Sign-in method."):X.includes("unauthorized-domain")?l("اللينك ده مش مصرّح بيه في فايربيز. ضيفه في Authentication ← Settings ← Authorized domains."):l("حصلت مشكلة في السحابة: {m}",{m:X.slice(0,90)})}async function je(L){const X=await iy(L);if(!X.ok)return X;if(!Bl().ready)try{await Zr()}catch{}if(Bl().ready)try{const Ie=await pf(L.name,L.email,L.password);fc(X.user.id,Ie.uid),mf({uid:Ie.uid,name:L.name,email:L.email,phone:L.phone,dob:L.dob||"",role:L.role}),await Al(),le(Ie.uid),ECX_repairCodes()}catch(Ie){const ECXc=String(Ie&&Ie.code||"");if(ECXc.indexOf("email-already-in-use")!==-1){try{const Ee=await vm(L.email,L.password);fc(X.user.id,Ee.uid),mf({uid:Ee.uid,name:L.name,email:L.email,role:L.role}),await Al(),le(Ee.uid),ECX_repairCodes()}catch{try{Es(Dt().filter(z=>z.id!==X.user.id)),localStorage.getItem(fr)===X.user.id&&localStorage.removeItem(fr)}catch{}return{ok:!1,error:l("الإيميل ده معمول بيه حساب قبل كده. سجّل الدخول بكلمة المرور القديمة، أو استعمل «نسيت كلمة السر»، أو إيميل تاني.")}}}else O(ue(Ie))}if(L&&L.role==="student"){try{localStorage.setItem("educircle_join_first_v1","1")}catch{}}return E(X.user),X}async function Ce(L,X){if(Bl().ready)try{const Ee=await vm(L,X),We=await dc(L,X);return We.ok&&(fc(We.user.id,Ee.uid),E(We.user),le(Ee.uid),ECX_repairCodes()),We}catch(Ee){if(!String(Ee&&Ee.code||"").includes("user-not-found")){const Ie2=await dc(L,X);return Ie2.ok&&E(Ie2.user),Ie2}try{const dt=await pf("",L,X),Le=await dc(L,X);if(Le.ok)return fc(Le.user.id,dt.uid),mf({uid:dt.uid,name:Le.user.name,email:L,phone:Le.user.phone||"",role:Le.user.role}),E(Le.user),le(dt.uid),Le}catch{}}const Ie=await dc(L,X);return Ie.ok&&E(Ie.user),Ie}async function we(L){try{return await xm(L),{ok:!0}}catch(X){return{ok:!1,error:ue(X)}}}function Re(){try{ECX_liveStop()}catch(e){}jm(),oy(),c(null),Pe(Ml()),h("home"),y(null),qe(!1),O(l("خرجت من الحساب."))}async function ze(L){if(!a)return{ok:!1,error:l("مفيش حساب مفتوح.")};const X=await cy(a.id,L);return X.ok&&(ECX_liveStop(),Qm(a.id),c(null),Pe(Ml()),h("home"),y(null),qe(!1),Me(!1),pe(!fi()),O(l("تم حذف الحساب نهائيًا."))),X}function Rt(L){try{ECX_liveStop()}catch(e){}const X=ry(L);setTimeout(function(){try{ECX_liveEnsure(X&&X.user)}catch(e){}},900);if(qe(!1),!X.ok){O(X.error);return}c(X.user),h("home"),y(null),v(),O(l("دخلت بحساب {name} ({role})",{name:X.user.name,role:l(Tn[X.user.role])}))}function _t(L,X,Ie){X&&bm(X),C(Ie||""),y(L),h("class"),v()}function Mt(L){hm(L||(bn()==="en"?"ar":"en")),xe(bn())}function hn(L){if(L==="home"){h("home"),y(null);return}h(L)}const et=p?fn(p):null;return s.jsxs("div",{className:"app",children:[s.jsxs("header",{className:"topbar",children:[s.jsxs("div",{className:"brand",children:[s.jsx("div",{className:"brandIcon",children:s.jsx(nm,{})}),s.jsxs("div",{children:[s.jsx("b",{children:l(Cs)}),s.jsx("small",{children:l("التعليم يجمعنا")})]})]}),s.jsxs("div",{className:"topActions",children:[s.jsxs("span",{className:Q.mode==="cloud"&&R?"modeChip cloud":"modeChip local",children:[Q.mode==="cloud"&&R?l("سحابي"):l("محلي")," · ",si]}),a&&s.jsxs(s.Fragment,{children:[s.jsxs("button",{className:"navBtn langBtn",onClick:()=>Mt(),"aria-label":"Language",children:[s.jsx(Nf,{size:16})," ",bn()==="en"?"AR":"EN"]}),s.jsxs("span",{className:"userEmail",children:[a.name," · ",l(Tn[A])]}),s.jsxs("button",{className:"navBtn bellBtn",onClick:()=>h("notifications"),"aria-label":l("الإشعارات"),children:[s.jsx(yc,{size:17}),N>0&&s.jsx("span",{className:"badge",children:N}),s.jsx("span",{className:"bellLabel",children:l("إشعارات")})]})]})]})]}),(!R||Q.reason==="file"||Q.reason==="load")&&s.jsx("div",{className:"cloudBanner",children:R?l("{why}. كل حاجة بتتحفظ على الجهاز وهتترفع لما تفتحه من لينك.",{why:mi(Q.reason)}):l("مفيش نت — التطبيق شغال على البيانات المحفوظة، وكل حاجة بتتحفظ وهتترفع لوحدها لما النت يرجع.")}),ae&&s.jsx("div",{className:"migOverlay",children:s.jsxs("div",{className:"migCard",children:[s.jsx("h3",{children:l("عندك بيانات على الجهاز — نرفعها للسحابة؟")}),s.jsx("p",{className:"muted",children:l("عندك {n} فصل على الجهاز ده. لو رفعتهم هيبقوا متاحين على أي جهاز بنفس الحساب. مش بنمسح حاجة من جهازك.",{n:ae.total})}),ae.error&&s.jsx("p",{className:"errorText",children:ae.error}),s.jsxs("div",{className:"formButtons",children:[s.jsxs("button",{className:"primary",disabled:ae.busy,onClick:async()=>{Se({...ae,busy:!0,error:""});const L=await G(ae.uid);Se({...ae,busy:!1,done:L,error:""}),O(l("اترفع {n} عنصر للسحابة.",{n:L})),setTimeout(()=>Se(null),900)},children:[s.jsx(li,{size:16})," ",ae.busy?l("بيرفع…"):l("ارفع بيانات الجهاز")]}),s.jsx("button",{className:"secondary",disabled:ae.busy,onClick:()=>Se(null),children:l("بعدين")})]}),s.jsx("p",{className:"hintBox",children:l("لو قفلت الصفحة في النص، تفتح تاني وهيسألك تكمل من غير ما يكرر حاجة.")})]})}),s.jsxs("main",{children:[!a?s.jsx(by,{initialMode:"landing",onBack:null,accounts:ce,onSwitch:Rt,onSignUp:async L=>je(L),onSignIn:async(L,X)=>Ce(L,X),onForgot:async L=>we(L)},a?"signup-mode":"auth-mode"):u==="notifications"?s.jsx(Fy,{user:a,role:A,onBack:()=>h("home"),onOpenClass:(L,X)=>_t(L,X),refresh:v,setNotice:O}):u==="classes"?s.jsx(Oy,{user:a,role:A,version:Oe,onOpenClass:L=>_t(L,null),onChanged:v,setNotice:O}):u==="settings"?s.jsx(qy,{user:a,role:A,switchLang:Mt,onUserUpdate:L=>{c(L),v()},accounts:ce,onSwitch:Rt,onNewAccount:()=>h("signup"),onLogout:Re,onDeleteAccount:ze,setNotice:O}):u==="trainees"?s.jsx(Vy,{user:a,version:Oe,onOpenClass:L=>_t(L,null,"attendance")}):u==="chats"?s.jsx(Hy,{user:a,version:Oe,role:A,onOpenChat:L=>_t(L,null,"chat"),onChanged:v,setNotice:O}):u==="classroom"&&et?s.jsx(xy,{room:et,user:a,role:A,focusBoard:Be,live:Te,onEndLive:()=>{et&&Ff(et.id),Me(!1),h("class"),C(""),_(""),v(),O(l("خلصت البث. التسجيل اتحفظ في الدرس."))},onExit:()=>{Me(!1),h("class"),ve(!1)},setNotice:O,onLibrary:()=>h("materials")}):u==="materials"&&et?s.jsx(Cy,{user:a,role:A,classId:et.id,className:et.title,setNotice:O,onBack:()=>h("class")}):u==="class"&&et?s.jsx(Uy,{room:et,user:a,role:A,tab:j,setTab:C,lessonId:P,setLessonId:_,attDay:q,setAttDay:W,onBack:()=>{h("home"),y(null)},onOpenApp:L=>{if(L==="materials"){h("materials");return}if(L==="live"){Me(!0),ve(!1),h("classroom");return}if(L==="recording"){Me(!1),ve(!1),h("classroom");return}if(L==="board"){Me(!1),ve(!0),h("classroom");return}},refresh:v,setNotice:O},et.id+"-"+Oe):s.jsx(By,{user:a,role:A,accounts:ce,version:Oe,onOpenClass:(L,X)=>_t(L,X),onOpenLive:L=>{y(L),Me(!0),ve(!1),h("classroom"),v()},onChanged:v,setNotice:O}),B&&s.jsxs("div",{className:"notice",role:"status",children:[s.jsx("span",{children:B}),s.jsx("button",{onClick:()=>O(""),children:"×"})]})]}),a&&u!=="signup"&&s.jsx("nav",{className:"tabbar",children:[{key:"home",label:l("الرئيسية"),icon:s.jsx(sm,{size:20})},{key:"classes",label:l("الفصول"),icon:s.jsx(Jr,{size:20})},{key:"notifications",label:l("الإشعارات"),icon:s.jsx(yc,{size:20})},{key:"chats",label:l("الدردشة"),icon:s.jsx(dn,{size:20})},{key:"settings",label:l("الإعدادات"),icon:s.jsx(zf,{size:20})},{key:"trainees",label:l("المتدربون"),icon:s.jsx(Jt,{size:20})}].map(L=>{const X=L.key==="home"?["home","class","classroom","materials"].includes(u):u===L.key;return s.jsxs("button",{className:X?"tabBtn active":"tabBtn",onClick:()=>hn(L.key),children:[L.icon,s.jsx("small",{children:L.label}),L.key==="notifications"&&N>0&&s.jsx("span",{className:"tabBadge",children:N}),L.key==="chats"&&I>0&&s.jsx("span",{className:"tabBadge",children:I})]},L.key)})}),s.jsxs("footer",{children:[l(Cs)," © 2026 · ",l("منصة تعليمية قيد الإعداد")]})]},$)}function Ay({onCreate:a}){const[c,u]=w.useState(""),[h,p]=w.useState(""),[y,j]=w.useState(""),[C,P]=w.useState(""),[_,q]=w.useState(""),[W,Q]=w.useState(""),[Xa,Xb]=w.useState("");function he(R){R&&R.preventDefault&&R.preventDefault(),Q("");if(!Xa){Q(l("اختار نوع الحساب الأول."));return}if(C!==_){Q(l("الباسوردين مش زي بعض."));return}a({name:c,email:h,phone:"",password:C,role:Xa})}if(!Xa)return s.jsxs("section",{className:"panel authPanel",children:[s.jsx("h2",{children:l("أهلاً بيك")}),s.jsx("p",{className:"muted",children:l("أول حساب على الجهاز ده. اختار نوعه: معلم بيعمل فصول، ولا طالب بينضم بكود الفصل؟")}),s.jsxs("div",{className:"authRoleRow",children:[s.jsxs("button",{className:"roleBtn",onClick:()=>Xb("teacher"),children:[s.jsx(ir,{size:20}),s.jsx("b",{children:l("إنشاء حساب معلم")}),s.jsx("small",{children:l("يعمل فصول ويديرها")})]}),s.jsxs("button",{className:"roleBtn",onClick:()=>Xb("student"),children:[s.jsx(Jr,{size:20}),s.jsx("b",{children:l("إنشاء حساب طالب")}),s.jsx("small",{children:l("ينضم للفصول بكود")})]})]}),s.jsx("p",{className:"hintBox",children:l("مفيش أي باسورد جاهز في البرنامج. الحساب بيتعمل مرة واحدة على الجهاز ده.")})]});return s.jsxs("section",{className:"panel authPanel",children:[s.jsx("h2",{children:l(Xa==="student"?"إنشاء حساب طالب":"إنشاء حساب معلم")}),s.jsxs("form",{onSubmit:he,className:"form",children:[s.jsx("label",{children:l("الاسم")}),s.jsx("input",{value:c,onChange:R=>u(R.target.value),placeholder:l("اسمك الثلاثي")}),s.jsx("label",{children:l("البريد الإلكتروني")}),s.jsx("input",{type:"email",value:h,onChange:R=>p(R.target.value),placeholder:"name@example.com",dir:"ltr",inputMode:"email",required:!0}),s.jsx("label",{children:l("كلمة المرور")}),s.jsx("input",{type:"password",value:C,onChange:R=>P(R.target.value),placeholder:l("٦ أحرف على الأقل"),required:!0}),s.jsx("label",{children:l("كلمة المرور تاني")}),s.jsx("input",{type:"password",value:_,onChange:R=>q(R.target.value),placeholder:l("نفس كلمة المرور"),required:!0}),W&&s.jsx("p",{className:"errorText",children:W}),s.jsx("div",{className:"formButtons",children:s.jsx("button",{className:"primary",children:l("إنشاء حساب")})})]}),s.jsx("button",{type:"button",className:"linkBtn",onClick:()=>{Q(""),Xb("")},children:[s.jsx(xt,{size:14}),l("رجوع")]})]})}function by({accounts:a,onSwitch:c,onSignUp:u,onSignIn:h,onForgot:p,onBack:y,initialMode:j}){const[C,P]=w.useState(""),[_,q]=w.useState(j||"landing"),[W,Q]=w.useState(""),[he,R]=w.useState(""),[ee,ae]=w.useState(""),[Se,Be]=w.useState(""),[ve,B]=w.useState(""),[O,ie]=w.useState(""),[pe,ce]=w.useState(""),[Pe,ke]=w.useState(!1),[ecxEye1,ecxEye1s]=w.useState(!1),[ecxEye2,ecxEye2s]=w.useState(!1),[ecxD,ecxDs]=w.useState(""),[ecxM,ecxMs]=w.useState(""),[ecxY,ecxYs]=w.useState(""),[ecxPh,ecxPhs]=w.useState(""),[ecxQa,ecxQaS]=w.useState(function(){return ecxQNew()}),[ecxQr,ecxQrS]=w.useState(""),qe=[{role:"teacher",label:l("إنشاء حساب معلم"),icon:s.jsx(ir,{size:18}),hint:l("يعمل فصول ويديرها")},{role:"student",label:l("إنشاء حساب طالب"),icon:s.jsx(Jr,{size:18}),hint:l("ينضم للفصول")}];function Te($){ce(""),B(""),ie(""),q($)}async function Me($){$&&$.preventDefault&&$.preventDefault(),ce("");const xe=he.trim(),A=ee.trim();if(!xe){ce(l("اكتب اسمك."));return}if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(A)){ce(l("الإيميل مش مظبوط. اكتبه زي name@example.com."));return}if(String(ve).length<8){ce(l("كلمة المرور لازم ٨ حروف على الأقل."));return}if(ve!==O){ce(l("كلمتين المرور مش زي بعض."));return}if(!ecxD&&!ecxM&&!ecxY){ce(l("نسيت تاريخ الميلاد."));return}if((ecxD||ecxM||ecxY)&&!(ecxD&&ecxM&&ecxY)){ce(l("كمّل تاريخ الميلاد: يوم وشهر وسنة."));return}if(ecxD&&(+ecxD<1||+ecxD>31)){ce(l("اليوم لازم يكون من 1 لـ 31."));return}if(ecxM&&(+ecxM<1||+ecxM>12)){ce(l("الشهر لازم يكون من 1 لـ 12."));return}if(ecxY&&(+ecxY<1900||+ecxY>new Date().getFullYear())){ce(l("سنة الميلاد مش مظبوطة."));return}if(!ecxPh){ce(l("نسيت رقم التليفون."));return}if(ecxPh&&!/^\+?[0-9]{7,15}$/.test(ecxPh.replace(/[\s-]/g,""))){ce(l("اكتب رقم هاتف صح."));return}
 /* v19.8.115: the account is only created when the question is answered right */
 const ecxQv=ecxQNum(ecxQr);
 if(ecxQv===""||Number(ecxQv)!==ecxQa.sum){ce(l("الإجابة غلط: {a} + {b} = {c}. خد سؤال جديد وجرّب تاني.",{a:ecxQa.a,b:ecxQa.b,c:ecxQa.sum}));ecxQaS(ecxQNew());ecxQrS("");return}
@@ -8183,41 +8208,298 @@ function ECX_pendingRooms(a){
   });
   return out;
 }
+
+/* ===== v19.8.130 — join requests + membership stay in sync, live =====
+   1) an approval/rejection/removal is written to joinRequests/{cid}__{uid} AND to
+      classes/{cid} (members, memberUids, uids, requests) in one writeBatch, so the
+      student side and the teacher side can never disagree about the state.
+   2) every decision is also kept on this device, so an older cloud "pending"
+      snapshot can never bring a decided request back to life.
+   3) joinRequests and classes are read with onSnapshot instead of a one-time get:
+      the teacher sees a new request the moment it lands, the student flips from
+      "مستني الموافقة" the moment the teacher approves, without leaving the app.
+*/
+var ECX_K_DEC="educircle_decisions_v1",ECX_K_SEEN="educircle_reqseen_v1";
+function ECX_decAll(){try{var a=JSON.parse(localStorage.getItem(ECX_K_DEC)||"{}");return a&&typeof a==="object"?a:{}}catch(e){return{}}}
+function ECX_decSave(a){try{localStorage.setItem(ECX_K_DEC,JSON.stringify(a||{}))}catch(e){}}
+function ECX_decSet(cid,ids,status){try{var d=ECX_decAll(),at=Date.now();(ids||[]).forEach(function(u){u=String(u||"");if(!u)return;d[ECX_rid(cid,u)]={status:status,at:at}});ECX_decSave(d)}catch(e){}}
+function ECX_decOf(cid,uid){try{return ECX_decAll()[ECX_rid(cid,String(uid||""))]||null}catch(e){return null}}
+function ECX_decSynced(cid,uid){try{var d=ECX_decAll(),k=ECX_rid(cid,String(uid||""));if(d[k]){d[k].synced=1;ECX_decSave(d)}}catch(e){}}
+function ECX_decPending(cid,uid){try{var v=ECX_decOf(cid,uid);return !!(v&&v.status&&v.status!=="pending"&&!v.synced)}catch(e){return false}}
+var ECX_healAt={};
+function ECX_healDecisions(){
+  try{
+    var d=ECX_decAll(),now=Date.now(),me=wm();
+    if(!me)return 0;
+    Object.keys(d).forEach(function(k){
+      try{
+        var v=d[k];if(!v||v.synced||!v.status||v.status==="pending")return;
+        if(ECX_healAt[k]&&now-ECX_healAt[k]<30000)return;
+        var p=k.split("__");if(p.length<2||!p[0]||!p[1])return;
+        var room=fn(p[0]);
+        if(!room||ECX_ownerUid(room)!==me)return;
+        ECX_healAt[k]=now;
+        ECX_decide(p[0],p[1],v.status,room).then(function(ok){if(ok)ECX_decSynced(p[0],p[1])}).catch(function(){});
+      }catch(e){}
+    });
+  }catch(e){}
+  return 0;
+}
+function ECX_seenAll(){try{var a=JSON.parse(localStorage.getItem(ECX_K_SEEN)||"{}");return a&&typeof a==="object"?a:{}}catch(e){return{}}}
+function ECX_seenMark(k){try{var s=ECX_seenAll();s[k]=Date.now();var ks=Object.keys(s);if(ks.length>400){ks.sort(function(a,b){return s[a]-s[b]}).slice(0,ks.length-400).forEach(function(x){delete s[x]})}localStorage.setItem(ECX_K_SEEN,JSON.stringify(s))}catch(e){}}
+function ECX_seenHas(k){try{return !!ECX_seenAll()[k]}catch(e){return false}}
+
+/* a decided request stays decided even if the cloud still says pending */
+function ECX_applyDecisions(cid,requests){
+  var out=[];
+  try{
+    var d=ECX_decAll();
+    (Array.isArray(requests)?requests:[]).forEach(function(r){
+      if(!r||!r.userId)return;
+      var dec=d[ECX_rid(cid,String(r.userId))];
+      /* a newer request (he asked again after a reject/removal) beats an older decision */
+      if(dec&&dec.status&&dec.status!=="pending"&&(!r.at||!dec.at||r.at<=dec.at)){
+        if(dec.status==="removed")return;
+        out.push(Object.assign({},r,{status:dec.status,decidedAt:dec.at||Date.now()}));
+        return;
+      }
+      out.push(r);
+    });
+  }catch(e){}
+  return out;
+}
+
+/* I am a member now -> my own pending request is over */
+function ECX_clearMyPending(room,user,myCU){
+  var ch=0;
+  try{
+    if(!room||!user)return 0;
+    var mine=function(x){return x&&(x.userId===user.id||(myCU&&x.userId===myCU))};
+    var mem=room.members||[];
+    var im=(room.teacherId===user.id)||(mem.indexOf(user.id)!==-1)||((room.memberUids||[]).indexOf(myCU)!==-1);
+    if(!im)return 0;
+    if(room.pending){delete room.pending;ch++}
+    if(Array.isArray(room.requests)){
+      for(var i=0;i<room.requests.length;i++){
+        var r=room.requests[i];
+        if(mine(r)&&r.status!=="approved"){room.requests[i]=Object.assign({},r,{status:"approved",decidedAt:r.decidedAt||Date.now()});ch++}
+      }
+    }
+  }catch(e){}
+  return ch;
+}
+
+/* am I a member of this room (by app id or by cloud uid)? */
+function ECX_iamMember(room,user,uid){
+  try{
+    if(!room||!user)return false;
+    if(room.teacherId===user.id)return true;
+    if((room.members||[]).indexOf(user.id)!==-1)return true;
+    if(uid&&(room.memberUids||[]).indexOf(uid)!==-1)return true;
+  }catch(e){}
+  return false;
+}
+/* one class document -> this device. shared by the pull and by the live listener */
+function ECX_applyClassDoc(d,user,uid){
+  var res={have:false,changed:0};
+  try{
+    var data=d.data()||{};
+    if(!data.id)data.id=d.id;
+    try{var nm=data.memberNames||{};Object.keys(nm).forEach(function(u){if(nm[u])ECX_addRemoteUser({userId:String(u),name:String(nm[u]),role:"student"})})}catch(e){}
+    if(ecxTomb().indexOf(d.id)>=0)return res;
+    res.have=true;
+    var rooms=hr(),ch=0;
+    var i=rooms.findIndex(function(r){return r&&r.id===data.id});
+    var cloudLeft=(data.left||[]);
+    if(cloudLeft.indexOf(user.id)>=0||cloudLeft.indexOf(uid)>=0)return res;
+    if(i===-1){
+      var add=Object.assign({},data,{memberUids:data.uids||[]});
+      var mem=(add.members||[]).slice();
+      if(add.teacherId!==user.id&&mem.indexOf(user.id)===-1)mem.push(user.id);
+      add.members=mem;
+      add.requests=ECX_applyDecisions(add.id,add.requests);
+      if(ECX_clearMyPending(add,user,uid))ch++;
+      rooms.push(add);ch++;
+    }else if(ECX_ownerUid(rooms[i])!==uid){
+      var merged=Object.assign({},rooms[i],data,{memberUids:data.uids||[]});
+      var locLeft=(rooms[i].left||[]).concat(data.left||[]);
+      var mm=(merged.members||[]).slice();
+      if(locLeft.indexOf(user.id)>=0||locLeft.indexOf(uid)>=0){merged.left=locLeft;mm=mm.filter(function(x){return x!==user.id})}
+      else if(merged.teacherId!==user.id&&mm.indexOf(user.id)===-1)mm.push(user.id);
+      merged.members=mm;
+      merged.requests=ECX_applyDecisions(merged.id,merged.requests);
+      if(ECX_clearMyPending(merged,user,uid))ch++;
+      if(JSON.stringify(merged)!==JSON.stringify(rooms[i])){rooms[i]=merged;ch++}
+    }
+    if(ch){try{localStorage.setItem(Mf,JSON.stringify(rooms))}catch(e){}}
+    /* v19.8.130: once I am a member, my "مستني الموافقة" card has to disappear
+       even when this arrived through the live listener and no pull ran */
+    try{
+      var fin=rooms.find(function(r){return r&&r.id===data.id});
+      if(fin&&ECX_iamMember(fin,user,uid)){
+        var pd=ECX_pend(),keep=pd.filter(function(x){return x&&x.cid!==data.id});
+        if(keep.length!==pd.length){ECX_pendSet(keep);ch++}
+      }
+    }catch(e){}
+    res.changed=ch;
+  }catch(e){}
+  return res;
+}
+
+/* one joinRequests document -> this device (teacher side) */
+function ECX_applyRequest(d,user,uid){
+  var ch=0;
+  try{
+    var r=d.data()||{};
+    if(!r||!r.cid||!r.uid)return 0;
+    var cid=String(r.cid),ruid=String(r.uid);
+    if(ruid===uid)return 0;                      /* my own request: handled by ECX_watchMine */
+    var rooms=hr(),i=rooms.findIndex(function(x){return x&&x.id===cid});
+    if(i===-1)return 0;
+    var room=rooms[i];
+    if(ECX_ownerUid(room)!==uid)return 0;        /* only the teacher reconciles requests */
+    var st=String(r.status||"pending");
+    var reqs=Array.isArray(room.requests)?room.requests.slice():[];
+    var j=reqs.findIndex(function(x){return x&&x.userId===ruid});
+    var dec=ECX_decOf(cid,ruid);
+    /* only a decision that is newer than this request counts; a fresh request wins */
+    var decided=!!(dec&&dec.status&&dec.status!=="pending"&&(!r.at||!dec.at||r.at<=dec.at));
+    if(st==="pending"&&!decided){
+      var rec={userId:ruid,name:r.name||"",role:"student",at:r.at||0,status:"pending",remote:!0};
+      if(j===-1){reqs.push(rec);ch++;ECX_reqAlert(cid,room,rec)}
+      else if(reqs[j].status!=="pending"||!reqs[j].remote){reqs[j]=Object.assign({},reqs[j],{status:"pending",remote:!0});ch++}
+    }else if(st==="approved"){
+      try{ECX_addRemoteUser({userId:ruid,name:r.name||"",role:"student"})}catch(e){}
+      var mem=(room.members||[]).slice();
+      if(mem.indexOf(ruid)===-1){mem.push(ruid);room.members=mem;ch++}
+      var mu=(room.memberUids||[]).slice();
+      if(mu.indexOf(ruid)===-1){mu.push(ruid);room.memberUids=mu;ch++}
+      if(j===-1){reqs.push({userId:ruid,name:r.name||"",role:"student",at:r.at||0,status:"approved",decidedAt:r.decidedAt||Date.now(),remote:!0});ch++}
+      else if(reqs[j].status!=="approved"){reqs[j]=Object.assign({},reqs[j],{status:"approved",decidedAt:r.decidedAt||Date.now()});ch++}
+    }else if(st==="rejected"||st==="removed"){
+      if(st==="removed"){
+        if(j!==-1){reqs.splice(j,1);ch++}
+        var mm=(room.members||[]).filter(function(x){return x!==ruid});
+        if(mm.length!==(room.members||[]).length){room.members=mm;ch++}
+      }else if(j!==-1&&reqs[j].status!=="rejected"){
+        reqs[j]=Object.assign({},reqs[j],{status:"rejected",decidedAt:r.decidedAt||Date.now()});ch++;
+      }
+    }
+    if(ch){room.requests=reqs;try{localStorage.setItem(Mf,JSON.stringify(rooms))}catch(e){}}
+  }catch(e){}
+  return ch;
+}
+
+/* the teacher must see a new request without hunting for it: bell badge + toast */
+function ECX_reqAlert(cid,room,rec){
+  try{
+    var key=ECX_rid(cid,String(rec&&rec.userId||""));
+    if(!key||ECX_seenHas(key))return;
+    ECX_seenMark(key);
+    var name=(rec&&rec.name)||l("طالب");
+    var title=(room&&room.title)||l("فصل");
+    try{Cn({classId:cid,className:title,kind:"request",tkey:"طلب انضمام من {name} إلى «{title}»",vars:{name:name,title:title},toId:""})}catch(e){}
+    try{ECX_notify(l("طلب انضمام جديد من {name} إلى «{title}»",{name:name,title:title}))}catch(e){}
+  }catch(e){}
+}
+
+/* realtime listeners: classes I am in, join requests I own, my own pending request */
+var ECX_LV={uid:"",stops:[],live:false,lastPull:0,mine:{},user:null};
+function ECX_liveStop(){
+  try{(ECX_LV.stops||[]).forEach(function(f){try{if(typeof f==="function")f()}catch(e){}})}catch(e){}
+  try{Object.keys(ECX_LV.mine||{}).forEach(function(k){try{if(typeof ECX_LV.mine[k]==="function")ECX_LV.mine[k]()}catch(e){}})}catch(e){}
+  ECX_LV={uid:"",stops:[],live:false,lastPull:0,mine:{},user:null};
+}
+function ECX_liveErr(where){
+  return function(e){try{console&&console.warn&&console.warn("ecx-live "+where+": "+(e&&e.code||e))}catch(_){}try{ECX_LV.live=false}catch(_){}};
+}
+async function ECX_liveEnsure(user){
+  try{
+    var k=await ECX_cloud();if(!k||!user)return false;
+    var uid=wm();if(!uid)return false;
+    if(ECX_LV.uid&&ECX_LV.uid!==uid)ECX_liveStop();
+    if(ECX_LV.uid===uid&&ECX_LV.live)return true;
+    if(ECX_LV.uid===uid&&!ECX_LV.live)ECX_liveStop();
+    ECX_LV.uid=uid;ECX_LV.user=user;
+    var m=k.m,db=k.db,ok=0;
+    try{
+      var q1=m.query(m.collection(db,"classes"),m.where("uids","array-contains",uid));
+      ECX_LV.stops.push(m.onSnapshot(q1,function(snap){
+        try{
+          var ch=0;
+          snap.forEach(function(d){try{var r=ECX_applyClassDoc(d,user,uid);if(r.changed)ch++}catch(e){}});
+          if(ch)ECX_bump();
+        }catch(e){}
+      },ECX_liveErr("classes")));
+      ok++;
+    }catch(e){ECX_liveErr("classes")(e)}
+    try{
+      var q2=m.query(m.collection(db,"joinRequests"),m.where("ownerUid","==",uid));
+      ECX_LV.stops.push(m.onSnapshot(q2,function(snap){
+        try{
+          var ch=0;
+          snap.forEach(function(d){try{if(ECX_applyRequest(d,user,uid))ch++}catch(e){}});
+          if(ch)ECX_bump();
+        }catch(e){}
+      },ECX_liveErr("joinRequests")));
+      ok++;
+    }catch(e){ECX_liveErr("joinRequests")(e)}
+    ECX_LV.live=ok>0;
+    ECX_LV.lastPull=Date.now();
+    try{ECX_watchMine(user)}catch(e){}
+    return ECX_LV.live;
+  }catch(e){return false}
+}
+/* the student sitting on "مستني الموافقة": one tiny listener on his own request doc */
+function ECX_watchMine(user){
+  try{
+    if(!user)return;
+    var uid=wm();if(!uid)return;
+    var cids=[];
+    try{ECX_pend().forEach(function(x){if(x&&x.cid)cids.push(String(x.cid))})}catch(e){}
+    try{hr().forEach(function(r){if(r&&r.id&&Array.isArray(r.requests)&&r.requests.some(function(q){return q&&(q.userId===user.id||q.userId===uid)&&q.status==="pending"}))cids.push(String(r.id))})}catch(e){}
+    if(!cids.length)return;
+    ECX_cloud().then(function(k){
+      if(!k)return;
+      cids.forEach(function(cid){
+        try{
+          var rid=ECX_rid(cid,uid);
+          if(ECX_LV.mine[rid])return;
+          var ref=k.m.doc(k.db,"joinRequests/"+rid);
+          ECX_LV.mine[rid]=k.m.onSnapshot(ref,function(snap){
+            try{
+              if(!snap.exists())return;
+              var r=snap.data()||{},st=String(r.status||"pending");
+              if(st==="pending")return;
+              ECX_pendSet(ECX_pend().filter(function(x){return x&&x.cid!==cid}));
+              if(st==="approved"){
+                ECX_pullClasses(user).then(function(){ECX_bump()}).catch(function(){});
+              }else{
+                try{
+                  var room=fn(cid);
+                  if(room){
+                    var reqs=(room.requests||[]).map(function(q){
+                      return (q&&(q.userId===user.id||q.userId===uid))?Object.assign({},q,{status:st,decidedAt:r.decidedAt||Date.now()}):q;
+                    });
+                    Ze(cid,{requests:reqs});
+                  }
+                }catch(e){}
+              }
+              ECX_bump();
+            }catch(e){}
+          },ECX_liveErr("my-request"));
+        }catch(e){}
+      });
+    }).catch(function(){});
+  }catch(e){}
+}
 async function ECX_pullClasses(user){
   const k=await ECX_cloud();if(!k||!user)return 0;
   const uid=wm();if(!uid)return 0;
   let res=null;
   try{res=await k.m.getDocs(k.m.query(k.m.collection(k.db,"classes"),k.m.where("uids","array-contains",uid)))}catch(e){return 0}
-  const rooms=hr();let ch=0;const have={};
-  const tomb=ecxTomb();
-  res.forEach(d=>{
-    const data=d.data()||{};
-    try{const nm=data.memberNames||{};Object.keys(nm).forEach(u=>{if(nm[u])ECX_addRemoteUser({userId:String(u),name:String(nm[u]),role:"student"})})}catch{}
-    if(!data.id)data.id=d.id;
-    if(tomb.indexOf(d.id)>=0) return;             /* v19.8.116: he deleted it, it stays deleted */
-    have[d.id]=1;
-    const cloudLeft=(data.left||[]);
-    const myCU=(function(){try{return wm()||""}catch(_){return""}})();
-    if(cloudLeft.indexOf(user.id)>=0||(myCU&&cloudLeft.indexOf(myCU)>=0)) return;  /* v19.8.116/119: the cloud says he left it */
-    const i=rooms.findIndex(r=>r&&r.id===d.id);
-    if(i===-1){
-      const add={...data,memberUids:data.uids||[]};
-      const mem=(add.members||[]).slice();
-      if(add.teacherId!==user.id&&mem.indexOf(user.id)===-1)mem.push(user.id);
-      add.members=mem;rooms.push(add);ch++;
-    }else if(ECX_ownerUid(rooms[i])!==uid){
-      const merged={...rooms[i],...data,memberUids:data.uids||[]};
-      /* v19.8.116: a leave that happened on this device is not undone by the pull */
-      const locLeft=(rooms[i].left||[]).concat(data.left||[]);
-      let mem=(merged.members||[]).slice();
-      const myCU2=(function(){try{return wm()||""}catch(_){return""}})();
-      if(locLeft.indexOf(user.id)>=0||(myCU2&&locLeft.indexOf(myCU2)>=0)){ merged.left=locLeft; mem=mem.filter(x=>x!==user.id); }
-      else if(merged.teacherId!==user.id&&mem.indexOf(user.id)===-1)mem.push(user.id);
-      merged.members=mem;
-      if(JSON.stringify(merged)!==JSON.stringify(rooms[i])){rooms[i]=merged;ch++}
-    }
-  });
-  if(ch){try{localStorage.setItem(Mf,JSON.stringify(rooms))}catch{}}
+  let ch=0;const have={};
+  res.forEach(d=>{try{const r=ECX_applyClassDoc(d,user,uid);if(r.have)have[d.id]=1;if(r.changed)ch++}catch(e){}});
   const pend=ECX_pend(),left=pend.filter(x=>!x||!have[x.cid]);
   if(left.length!==pend.length){ECX_pendSet(left);ch++}
   return ch;
@@ -8227,25 +8509,49 @@ async function ECX_pullRequests(user){
   const uid=wm();if(!uid)return 0;
   let res=null;
   try{res=await k.m.getDocs(k.m.query(k.m.collection(k.db,"joinRequests"),k.m.where("ownerUid","==",uid)))}catch(e){return 0}
-  const rooms=hr();let ch=0;
-  res.forEach(d=>{
-    const r=d.data()||{};
-    if(!r||r.status!=="pending"||!r.cid||!r.uid)return;
-    const i=rooms.findIndex(x=>x&&x.id===r.cid);
-    if(i===-1)return;
-    const room=rooms[i],reqs=Array.isArray(room.requests)?room.requests.slice():[];
-    const j=reqs.findIndex(x=>x&&x.userId===r.uid);
-    const rec={userId:String(r.uid),name:r.name||"",role:"student",at:r.at||0,status:"pending",remote:!0};
-    if(j===-1){reqs.push(rec);ch++}
-    else if(reqs[j].status!=="pending"||!reqs[j].remote){reqs[j]={...reqs[j],status:"pending",remote:!0};ch++}
-    room.requests=reqs;
-  });
-  if(ch){try{localStorage.setItem(Mf,JSON.stringify(rooms))}catch{}}
+  let ch=0;
+  res.forEach(d=>{try{if(ECX_applyRequest(d,user,uid))ch++}catch(e){}});
+  try{ECX_healDecisions()}catch(e){}
   return ch;
 }
-async function ECX_decide(cid,uid,status){
+async function ECX_decide(cid,uid,status,room){
   const k=await ECX_cloud();if(!k)return false;
-  try{await k.m.setDoc(k.m.doc(k.db,"joinRequests/"+ECX_rid(cid,uid)),{status:status,decidedAt:Date.now()},{merge:!0});return!0}catch(e){return!1}
+  if(!cid||!uid)return false;
+  try{
+    const m=k.m,db=k.db;
+    const reqRef=m.doc(db,"joinRequests/"+ECX_rid(cid,uid));
+    const reqData={cid:String(cid),uid:String(uid),status:status,decidedAt:Date.now()};
+    const clsRef=m.doc(db,"classes/"+String(cid));
+    const clsData={updatedAt:Date.now()};
+    if(room){
+      if(ECX_ownerUid(room))reqData.ownerUid=ECX_ownerUid(room);
+      clsData.members=(room.members||[]).slice();
+      clsData.memberUids=(room.memberUids||[]).slice();
+      clsData.requests=ECX_safeRequests(room.requests);
+      clsData.uids=ECX_classUids(room);
+    }
+    /* one commit: the request status and the class membership can never disagree */
+    if(typeof m.writeBatch==="function"){
+      const b=m.writeBatch(db);
+      b.set(reqRef,reqData,{merge:true});
+      if(room)b.set(clsRef,clsData,{merge:true});
+      await b.commit();
+    }else{
+      await m.setDoc(reqRef,reqData,{merge:true});
+      if(room)await m.setDoc(clsRef,clsData,{merge:true});
+    }
+    ECX_decSynced(cid,uid);
+    return true;
+  }catch(e){
+    /* batch refused (rules/offline): at least flip the request doc, the class write
+       is already queued by Ic() and the decision is retried by ECX_healDecisions */
+    try{
+      await k.m.setDoc(k.m.doc(k.db,"joinRequests/"+ECX_rid(cid,uid)),{status:status,decidedAt:Date.now()},{merge:true});
+      ECX_decSynced(cid,uid);
+      return true;
+    }catch(e2){}
+    return false;
+  }
 }
 function ECX_addRemoteUser(req){
   try{
@@ -8264,10 +8570,19 @@ async function ECX_tick(){
     if(!me)return 0;
     if(!wm()){try{if(Bl().ready&&!me.cloudUid)ECX_notify(l("حسابك مش متصل بالسحابة — اعمل خروج ودخول تاني بنفس الإيميل وكلمة المرور، وبعدها فصولك هتوصل للطلاب."))}catch{}return 0}
     try{ECX_repairCodes()}catch{}
-    try{n+=await ECX_pullClasses(me)}catch{}
-    try{n+=await ECX_pullRequests(me)}catch{}
+    let live=false;
+    try{live=await ECX_liveEnsure(me)}catch(e){}
+    const now=Date.now();
+    /* listeners are the fast path; the pull is only a safety net every 2 minutes */
+    const due=(!live)||(!ECX_LV.lastPull)||(now-ECX_LV.lastPull>120000);
+    if(due){
+      ECX_LV.lastPull=now;
+      try{n+=await ECX_pullClasses(me)}catch(e){}
+      try{n+=await ECX_pullRequests(me)}catch(e){}
+    }
+    try{ECX_watchMine(me)}catch(e){}
     if(n)ECX_bump();try{ecxSchedNotify()}catch(e){}
-  }catch{}
+  }catch(e){}
   return n;
 }
 function ECX_migrate(){
@@ -11158,7 +11473,7 @@ table.ecxSheet td.ecxA{ color:#c0392b; font-weight:700; }
     appId: "1:595920993484:web:bcf4c4b014d20aad685669"
   };
   var SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
-  var V = "v19.8.129";
+  var V = "v19.8.130";
   var ADMIN_EMAIL = "abdalzyzmstf130@gmail.com";
 
   try {
