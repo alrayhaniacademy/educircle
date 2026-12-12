@@ -3123,6 +3123,7 @@ function ecxLkTileFor(participant) {
   if (t) return t;
   const el = document.createElement('div');
   el.className = 'ecxLkTile';
+  try { el.setAttribute('data-ecxUid', String(id)); } catch (_e) {}
   const video = document.createElement('video');
   video.autoplay = true;
   video.playsInline = true;
@@ -5391,7 +5392,7 @@ function ecxOrientSet(mode) {
   const land = (mode === 'landscape');
   window.__ecxOrientUser = true;
   root.classList.toggle('ecxLand', land);
-  try { localStorage.setItem('ecxOrient', land ? 'landscape' : 'portrait'); } catch (_) {}
+  /* v19.8.151: nothing is saved here any more; a remembered choice is what broke landscape */
   const page = document.querySelector('.livePage.ecxRoom');
   if (page) { page.style.removeProperty('transform'); page.style.removeProperty('transform-origin'); }
   ecxOrientApply();
@@ -5448,6 +5449,12 @@ function ecxOrientMount() {
     window.addEventListener('resize', () => {
       /* v19.8.92: until he taps one of the two buttons, the room follows the way the
          device is actually held. after that it stays where he put it. */
+      /* v19.8.151: if the phone itself turned, drop a manual override and follow it */
+      try {
+        const nowLand = window.innerWidth > window.innerHeight;
+        if (window.__ecxOrientLastLand !== undefined && nowLand !== window.__ecxOrientLastLand) window.__ecxOrientUser = false;
+        window.__ecxOrientLastLand = nowLand;
+      } catch (_e) {}
       if (!window.__ecxOrientUser) document.documentElement.classList.toggle('ecxLand', window.innerWidth > window.innerHeight);
       ecxOrientApply();
       ecxOrientSync();
@@ -5461,9 +5468,11 @@ function ecxOrientMount() {
   }
   if (!window.__ecxOrientInit) {
     window.__ecxOrientInit = true;
-    let saved = '';
-    try { saved = localStorage.getItem('ecxOrient') || ''; } catch (_) {}
-    const land = saved ? (saved === 'landscape') : (window.innerWidth > window.innerHeight);
+    /* v19.8.151: a stored preference used to outvote the phone. after one press of the
+       turn buttons the app stayed in the portrait layout on a phone held sideways: half
+       the screen used and the exit control hidden. the phone wins. */
+    try { localStorage.removeItem('ecxOrient'); } catch (_) {}
+    const land = (window.innerWidth > window.innerHeight);
     document.documentElement.classList.toggle('ecxLand', land);
     const pg = document.querySelector('.livePage.ecxRoom');
     if (pg) { pg.style.removeProperty('transform'); pg.style.removeProperty('transform-origin'); }
@@ -8277,7 +8286,7 @@ function matEyeIcon(){
 function matPenIcon(){
   return s.jsx("svg",{width:14,height:14,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",children:s.jsx("path",{d:"M4 20h4L20 8l-4-4L4 16v4z"})});
 }
-const sh="educircle_theme_v1";function zc(){try{const a=localStorage.getItem(sh);if(a==="light"||a==="dark")return a}catch{}return"light"}function zy(){try{return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches}catch{return!1}}function jf(a){return a==="dark"?"dark":"light"}function rh(a){try{document.documentElement.dataset.theme=jf(a),document.documentElement.style.colorScheme=jf(a)}catch{}}function Ey(a){try{localStorage.setItem(sh,a)}catch{}rh(a)}rh(zc());const Ec=6e5;function pc(a){let c="";for(let u=0;u<a.length;u++)c+=String.fromCharCode(a[u]);return btoa(c)}function mc(a){const c=atob(String(a||"")),u=new Uint8Array(c.length);for(let h=0;h<c.length;h++)u[h]=c.charCodeAt(h);return u}function Hc(){try{return!!(typeof crypto<"u"&&crypto.subtle&&crypto.getRandomValues)}catch{return!1}}async function lh(a,c,u){const h=new TextEncoder,p=await crypto.subtle.importKey("raw",h.encode(String(a||"")),"PBKDF2",!1,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:c,iterations:u,hash:"SHA-256"},p,{name:"AES-GCM",length:256},!1,["encrypt","decrypt"])}async function Ty(a,c){if(!Hc())throw new Error("no-crypto");const u=crypto.getRandomValues(new Uint8Array(16)),h=crypto.getRandomValues(new Uint8Array(12)),p=await lh(c,u,Ec),y=new TextEncoder().encode(JSON.stringify(a)),j=await crypto.subtle.encrypt({name:"AES-GCM",iv:h},p,y);return{app:"EduCircle",kind:"encrypted-backup",version:1,createdAt:new Date().toISOString(),kdf:{name:"PBKDF2",hash:"SHA-256",iterations:Ec,salt:pc(u)},cipher:{name:"AES-GCM",iv:pc(h)},payload:pc(new Uint8Array(j))}}async function Ry(a,c){if(!Hc())throw new Error("no-crypto");const u=Number(a&&a.kdf&&a.kdf.iterations)||Ec,h=mc(a.kdf.salt),p=mc(a.cipher.iv),y=await lh(c,h,u);let j;try{j=await crypto.subtle.decrypt({name:"AES-GCM",iv:p},y,mc(a.payload))}catch{throw new Error("bad-password")}return JSON.parse(new TextDecoder().decode(j))}const Cs="الريحاني اكاديمي";l(Cs);const si="v19.8.148",hi="educircle_chat_v1";function ah(a){try{const c=JSON.parse(localStorage.getItem(hi)||"{}")||{};return Array.isArray(c[a])?c[a]:[]}catch{return[]}}function wf(a,c){let u={};try{u=JSON.parse(localStorage.getItem(hi)||"{}")||{}}catch{u={}}u[a]=c.slice(-200),localStorage.setItem(hi,JSON.stringify(u));try{If(a,c)}catch{}}function pi(a,c,u){const h=new Blob([c],{type:u||"text/plain;charset=utf-8"}),p=URL.createObjectURL(h),y=document.createElement("a");y.href=p,y.download=a,document.body.appendChild(y),y.click(),setTimeout(()=>{URL.revokeObjectURL(p),y.remove()},1500)}function ih(a){const c=u=>String(u).padStart(2,"0");return a.getFullYear()+"-"+c(a.getMonth()+1)+"-"+c(a.getDate())}function Tc(){return ih(new Date)}function Py(a){if(!a)return"";const c=new Date(a);return isNaN(c.getTime())?"":Ul(ih(c))}function Ly(a){const c=String(a??"");return/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}function Za(a){return a.map(Ly).join(",")}const oh="16508702892";function ch(a,c){const u=(a.attendance||{})[zn()]||{},h=c.filter(C=>u[C.id]==="present").length,p=Math.max(0,c.length-h),y=[l("ملخص فصل «{title}»",{title:a.title}),l("عدد الطلاب: {n}",{n:c.length}),l("حضور النهاردة: {present} حاضر · {absent} غايب",{present:h,absent:p})],j=(a.quizzes||[]).slice(-3);return j.length===0?y.push(l("مفيش نتايج اختبارات لسه.")):j.forEach(C=>{const P=C.results||[];if(P.length===0){y.push(l("{quiz}: مفيش نتايج لسه",{quiz:C.title}));return}const _=Math.round(P.reduce((q,W)=>q+(W.total?W.score/W.total*100:0),0)/P.length);y.push(l("{quiz}: {n} نتيجة · متوسط {avg}%",{quiz:C.title,n:P.length,avg:_}))}),y.push(l("محتاج مساعدة في إيه؟")),y.join(`
+const sh="educircle_theme_v1";function zc(){try{const a=localStorage.getItem(sh);if(a==="light"||a==="dark")return a}catch{}return"light"}function zy(){try{return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches}catch{return!1}}function jf(a){return a==="dark"?"dark":"light"}function rh(a){try{document.documentElement.dataset.theme=jf(a),document.documentElement.style.colorScheme=jf(a)}catch{}}function Ey(a){try{localStorage.setItem(sh,a)}catch{}rh(a)}rh(zc());const Ec=6e5;function pc(a){let c="";for(let u=0;u<a.length;u++)c+=String.fromCharCode(a[u]);return btoa(c)}function mc(a){const c=atob(String(a||"")),u=new Uint8Array(c.length);for(let h=0;h<c.length;h++)u[h]=c.charCodeAt(h);return u}function Hc(){try{return!!(typeof crypto<"u"&&crypto.subtle&&crypto.getRandomValues)}catch{return!1}}async function lh(a,c,u){const h=new TextEncoder,p=await crypto.subtle.importKey("raw",h.encode(String(a||"")),"PBKDF2",!1,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:c,iterations:u,hash:"SHA-256"},p,{name:"AES-GCM",length:256},!1,["encrypt","decrypt"])}async function Ty(a,c){if(!Hc())throw new Error("no-crypto");const u=crypto.getRandomValues(new Uint8Array(16)),h=crypto.getRandomValues(new Uint8Array(12)),p=await lh(c,u,Ec),y=new TextEncoder().encode(JSON.stringify(a)),j=await crypto.subtle.encrypt({name:"AES-GCM",iv:h},p,y);return{app:"EduCircle",kind:"encrypted-backup",version:1,createdAt:new Date().toISOString(),kdf:{name:"PBKDF2",hash:"SHA-256",iterations:Ec,salt:pc(u)},cipher:{name:"AES-GCM",iv:pc(h)},payload:pc(new Uint8Array(j))}}async function Ry(a,c){if(!Hc())throw new Error("no-crypto");const u=Number(a&&a.kdf&&a.kdf.iterations)||Ec,h=mc(a.kdf.salt),p=mc(a.cipher.iv),y=await lh(c,h,u);let j;try{j=await crypto.subtle.decrypt({name:"AES-GCM",iv:p},y,mc(a.payload))}catch{throw new Error("bad-password")}return JSON.parse(new TextDecoder().decode(j))}const Cs="الريحاني اكاديمي";l(Cs);const si="v19.8.151",hi="educircle_chat_v1";function ah(a){try{const c=JSON.parse(localStorage.getItem(hi)||"{}")||{};return Array.isArray(c[a])?c[a]:[]}catch{return[]}}function wf(a,c){let u={};try{u=JSON.parse(localStorage.getItem(hi)||"{}")||{}}catch{u={}}u[a]=c.slice(-200),localStorage.setItem(hi,JSON.stringify(u));try{If(a,c)}catch{}}function pi(a,c,u){const h=new Blob([c],{type:u||"text/plain;charset=utf-8"}),p=URL.createObjectURL(h),y=document.createElement("a");y.href=p,y.download=a,document.body.appendChild(y),y.click(),setTimeout(()=>{URL.revokeObjectURL(p),y.remove()},1500)}function ih(a){const c=u=>String(u).padStart(2,"0");return a.getFullYear()+"-"+c(a.getMonth()+1)+"-"+c(a.getDate())}function Tc(){return ih(new Date)}function Py(a){if(!a)return"";const c=new Date(a);return isNaN(c.getTime())?"":Ul(ih(c))}function Ly(a){const c=String(a??"");return/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}function Za(a){return a.map(Ly).join(",")}const oh="16508702892";function ch(a,c){const u=(a.attendance||{})[zn()]||{},h=c.filter(C=>u[C.id]==="present").length,p=Math.max(0,c.length-h),y=[l("ملخص فصل «{title}»",{title:a.title}),l("عدد الطلاب: {n}",{n:c.length}),l("حضور النهاردة: {present} حاضر · {absent} غايب",{present:h,absent:p})],j=(a.quizzes||[]).slice(-3);return j.length===0?y.push(l("مفيش نتايج اختبارات لسه.")):j.forEach(C=>{const P=C.results||[];if(P.length===0){y.push(l("{quiz}: مفيش نتايج لسه",{quiz:C.title}));return}const _=Math.round(P.reduce((q,W)=>q+(W.total?W.score/W.total*100:0),0)/P.length);y.push(l("{quiz}: {n} نتيجة · متوسط {avg}%",{quiz:C.title,n:P.length,avg:_}))}),y.push(l("محتاج مساعدة في إيه؟")),y.join(`
 `)}function Iy(a){const c=String(a||"").trim().split(/\s+/).filter(Boolean);if(c.length===0)return"?";const u=c[0][0]||"",h=c.length>1?c[1][0]:c[0][1]||"";return(u+h).toUpperCase()}function Dy(a){const c=["#1676bd","#1d7a42","#5b3fbd","#b13434","#a8641b","#0f7b78"];let u=0;const h=String(a||"");for(let p=0;p<h.length;p++)u=u*31+h.charCodeAt(p)>>>0;return c[u%c.length]}function rt({name:a,userId:c,size:u=40}){const[h,p]=w.useState(""),[y,j]=w.useState(0);w.useEffect(()=>{let P=!0;return Tm(c).then(_=>{P&&p(_||"")}),()=>{P=!1}},[c,y]),w.useEffect(()=>{const P=()=>j(_=>_+1);return window.addEventListener("educircle-avatar",P),()=>window.removeEventListener("educircle-avatar",P)},[]);const C={width:u,height:u,fontSize:Math.max(11,Math.round(u*.38))};return h?s.jsx("img",{className:"avatarImg",src:h,alt:a||"",style:C}):s.jsx("span",{className:"avatarInitials",style:{...C,background:Dy(a)},children:Iy(a)})}function _y(a,c=200){return new Promise((u,h)=>{const p=new FileReader;p.onerror=()=>h(new Error("read")),p.onload=()=>{const y=new Image;y.onerror=()=>h(new Error("image")),y.onload=()=>{const j=document.createElement("canvas");j.width=c,j.height=c;const C=j.getContext("2d"),P=Math.min(y.width,y.height);C.drawImage(y,(y.width-P)/2,(y.height-P)/2,P,P,0,0,c,c),u(j.toDataURL("image/jpeg",.85))},y.src=p.result},p.readAsDataURL(a)})}function Rc(a){try{return new Date(a).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"})}catch{return""}}function My(){const[a,c]=w.useState(()=>ay()),[u,h]=w.useState("home"),[p,y]=w.useState(null),[j,C]=w.useState(""),[P,_]=w.useState(""),[q,W]=w.useState(""),[Q,he]=w.useState({mode:"local",reason:"init"}),[R,ee]=w.useState(typeof navigator>"u"?!0:navigator.onLine),[ae,Se]=w.useState(null);w.useEffect(()=>{let L=!0;try{ECX_noticeFn=O}catch{}const ECX_sync=We=>{L&&he(We.ready?{mode:"cloud",reason:""}:{mode:"local",reason:We.reason})},ECXretry=()=>{if(Bl().ready)return;Zr().then(ECX_sync).catch(()=>{})};Zr().then(ECX_sync).catch(()=>{}),setTimeout(ECXretry,4e3),setTimeout(ECXretry,12e3);const X=()=>{ee(!0),Al(),ECXretry()},Ie=()=>ee(!1);window.addEventListener("online",X),window.addEventListener("offline",Ie);const Ee=setInterval(()=>{ECXretry(),Al(),ECX_tick()},1e4),ECXf=()=>{ECX_tick(),ECXretry()},ECXv=()=>{document.visibilityState==="visible"&&(ECX_tick(),ECXretry())};window.addEventListener("focus",ECXf),document.addEventListener("visibilitychange",ECXv),setTimeout(()=>ECX_tick(),2500);return()=>{L=!1,window.removeEventListener("online",X),window.removeEventListener("offline",Ie),window.removeEventListener("focus",ECXf),document.removeEventListener("visibilitychange",ECXv),clearInterval(Ee)}},[]);
   /* v19.8.146: put him back on the view he was on, whatever it was. the class is only
      restored when it still exists; a class that was deleted falls back to the classes
@@ -10641,6 +10650,7 @@ html.ecxLand .livePage.ecxRoom > .livePeople .ecxPchipAv { width: 26px !importan
       var t = document.createElement('div');
       t.className = 'ecxLkTile ecxPresOnly';
       t.setAttribute('data-ecxName', w.name);
+      try { t.setAttribute('data-ecxUid', String(w.id || '')); } catch (_e) {}
       var av = document.createElement('div');
       av.className = 'ecxLkAv';
       var b = document.createElement('b');
@@ -10831,17 +10841,34 @@ html.ecxLand .livePage.ecxRoom > .livePeople .ecxPchipAv { width: 26px !importan
     }
     var inn=box.querySelector('.ecxSelfAvIn');
     if(!inn) return;
-    var pic=photo(), let0=initial(), val=(pic||'')+'|'+let0;
+    /* v19.8.149: the photo comes from an async lookup, and its promise was being handed
+       to img.src. the browser asked for /[object Promise], which 404s, and the picture
+       never appeared. resolve it first, then set the source. */
+    var put=function(url){
+      try{
+        inn.innerHTML='';
+        inn.textContent=let0;
+        var im=doc.createElement('img'); im.alt='';
+        im.onerror=function(){ try{ im.parentNode&&im.parentNode.removeChild(im); }catch(_){} };
+        im.src=String(url);
+        inn.appendChild(im);
+      }catch(_e){}
+    };
+    var pic=photo(), let0=initial();
+    if(pic&&typeof pic.then==='function'){
+      var val0='p|'+let0;
+      if(inn.getAttribute('data-val')===val0) return;
+      inn.setAttribute('data-val',val0);
+      inn.innerHTML=''; inn.textContent=let0;
+      pic.then(function(v){ if(v) put(v); }).catch(function(){});
+      return;
+    }
+    var val=(pic||'')+'|'+let0;
     if(inn.getAttribute('data-val')===val) return;
     inn.setAttribute('data-val',val);
     inn.innerHTML='';
     inn.textContent=let0;
-    if(pic){
-      var im=doc.createElement('img'); im.alt='';
-      im.onerror=function(){ try{ im.parentNode&&im.parentNode.removeChild(im); }catch(_){} };
-      im.src=pic;
-      inn.appendChild(im);
-    }
+    if(pic) put(pic);
   }
   function selfCamSync(){
     var w=stage(); if(!w) return;
@@ -11834,7 +11861,7 @@ table.ecxSheet td.ecxA{ color:#c0392b; font-weight:700; }
     appId: "1:595920993484:web:bcf4c4b014d20aad685669"
   };
   var SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
-  var V = "v19.8.148";
+  var V = "v19.8.151";
   var ADMIN_EMAIL = "abdalzyzmstf130@gmail.com";
 
   try {
@@ -12000,7 +12027,7 @@ table.ecxSheet td.ecxA{ color:#c0392b; font-weight:700; }
 (function () {
   if (window.__ecxAutoUpd) return;
   window.__ecxAutoUpd = 1;
-  var MINE = 'v19.8.148';
+  var MINE = 'v19.8.151';
   var KEY = 'ecx_auto_reload_v1';
   var busy = false;
   var done = false;
@@ -12085,6 +12112,106 @@ table.ecxSheet td.ecxA{ color:#c0392b; font-weight:700; }
   }
   if (document.readyState === 'complete') setTimeout(start, 1500);
   else window.addEventListener('load', function () { setTimeout(start, 1500); });
+})();
+</script>
+<script>
+/* ===== v19.8.150 — a camera-off tile shows the person, not an empty box =====
+   the photo when we have one (the one saved on this device, or the one in the class's
+   photo collection), and the first letter of the name when we do not. every tile, the
+   people strip and the panel, for every participant. */
+(function () {
+  if (window.__ecxPhotoAvatars) return;
+  window.__ecxPhotoAvatars = 1;
+  var photos = {};
+  var tried = {};
+  var ready = 0;
+
+  function cid() { try { return String((window.ECX_LIVE_CTX || {}).cid || ''); } catch (_e) { return ''; } }
+
+  function remember(id, url) {
+    var k = String(id || '');
+    if (!k || !url) return;
+    if (typeof url !== 'string' || url.indexOf('data:') !== 0) return;
+    photos[k] = url;
+  }
+
+  function localPhotos() {
+    try {
+      var getAva0 = window.__ecxAvatarUrl || ((typeof Tm === 'function') ? Tm : null);
+      if (!getAva0) return Promise.resolve();
+      var ids = [];
+      try { if (typeof Dt === 'function') (Dt() || []).forEach(function (u) { if (u && u.id) ids.push(String(u.id)); if (u && u.cloudUid) ids.push(String(u.cloudUid)); }); } catch (_e) {}
+      try { if (typeof wm === 'function') { var me = wm(); if (me) ids.push(String(me)); } } catch (_e) {}
+      try { var c = window.ECX_LIVE_CTX || {}; if (c.uid) ids.push(String(c.uid)); } catch (_e) {}
+      return Promise.all(ids.map(function (id) {
+        return getAva0(id).then(function (u) { remember(id, u); }).catch(function () {});
+      }));
+    } catch (_e) { return Promise.resolve(); }
+  }
+
+  function classPhotos() {
+    var c = cid();
+    if (!c || typeof ECX_cloud !== 'function') return Promise.resolve();
+    return ECX_cloud().then(function (k) {
+      if (!k || !k.m) return;
+      return k.m.getDocs(k.m.collection(k.db, 'classes/' + c + '/avatars')).then(function (snap) {
+        snap.forEach(function (d) {
+          try {
+            var v = d.data() || {};
+            remember(d.id, v.dataUrl);
+          } catch (_e) {}
+        });
+      });
+    }).catch(function () {});
+  }
+
+  function paint() {
+    var tiles = document.querySelectorAll('.ecxLkTile');
+    for (var i = 0; i < tiles.length; i++) {
+      var t = tiles[i];
+      var av = t.querySelector('.ecxLkAv');
+      if (!av) continue;
+      var b = av.querySelector('b');
+      var uid = String(t.getAttribute('data-ecxUid') || '');
+      var url = uid ? photos[uid] : '';
+      var getAva = window.__ecxAvatarUrl || ((typeof Tm === 'function') ? Tm : null);
+      if (uid && !url && !tried[uid] && getAva) {
+        tried[uid] = 1;
+        try {
+          (function (id) {
+            getAva(id).then(function (u) {
+              if (!u) return;
+              remember(id, u);
+              try { paint(); } catch (_e) {}
+            }).catch(function () {});
+          })(uid);
+        } catch (_e) {}
+      }
+      if (url) {
+        if (av.getAttribute('data-photo') !== url) {
+          av.setAttribute('data-photo', url);
+          av.style.backgroundImage = 'url("' + url + '")';
+          av.style.backgroundSize = 'cover';
+          av.style.backgroundPosition = 'center';
+          if (b) b.style.display = 'none';
+        }
+      } else if (av.getAttribute('data-photo')) {
+        av.removeAttribute('data-photo');
+        av.style.backgroundImage = '';
+        if (b) b.style.display = '';
+      }
+    }
+  }
+
+  function load() {
+    ready = 1;
+    Promise.all([localPhotos(), classPhotos()]).then(paint).catch(function () {});
+  }
+
+  try { window.__ecxPhotoPaint = paint; window.__ecxPhotoMap = photos; } catch (_e) {}
+  setTimeout(load, 1200);
+  setInterval(function () { try { paint(); } catch (_e) {} }, 1500);
+  document.addEventListener('click', function () { setTimeout(function () { try { paint(); } catch (_e) {} }, 80); }, true);
 })();
 </script>
 </body>
