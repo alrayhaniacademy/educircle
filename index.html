@@ -2178,7 +2178,20 @@ try{ window.__ecxQuizSubmit=Hm; }catch(_){}const Lf="educircle_sync_v1";let Nm=P
       const ECXmade=await ecxCloudUpload(q,ECXos);
       if(ECXmade){q.cloud=!0;try{const ECXd2=await el("readwrite");await jt(ECXd2.put(Object.assign({},q)))}catch(_e4){}}
       else{q.cloud=!1;q.cloudError=q.cloudError||"offline"}
-    }catch(ECXce){const ECXcc=(ECXce&&ECXce.code)||"";if(ECXcc==="quota"||ECXcc==="file_too_big"||ECXcc==="chunk_too_big"||ECXcc==="not_member"||ECXcc==="storage_off"||ECXcc==="no_auth"||ECXcc==="expired"){try{const ECXd=await el("readwrite");await jt(ECXd.delete(q.id))}catch(_e3){}throw new Error(ecxCloudMsg(ECXce))}q.cloudError=ECXcc||String((ECXce&&ECXce.message)||"")}}try{P&&Df(P,q)}catch{}return q}async function _c(){const a=await el("readonly");return(await jt(a.getAll())||[]).map(({blob:u,...h})=>h).sort((u,h)=>h.createdAt-u.createdAt)}async function Af(a){const c=await el("readonly");return await jt(c.get(a))||null}async function bf(a){let ECXcid="",ECXcl=ECX_REMOTE.has(a);try{const ECXr=await Af(a);if(ECXr){ECXcid=ECXr.classId||"";ECXcl=ECXcl||!!ECXr.cloud}}catch(_e){}ECXcid=ECXcid||ecxCloudCidOf(a);if(ECXcl&&ECXcid){try{await ecxCloudDelete(ECXcid,a)}catch(_e2){}}const c=await el("readwrite");return await jt(c.delete(a)),!0}/* ===================== ECX cloud storage (Cloudflare D1) =====================
+    }catch(ECXce){const ECXcc=(ECXce&&ECXce.code)||"";if(ECXcc==="quota"||ECXcc==="file_too_big"||ECXcc==="chunk_too_big"||ECXcc==="not_member"||ECXcc==="storage_off"||ECXcc==="no_auth"||ECXcc==="expired"){try{const ECXd=await el("readwrite");await jt(ECXd.delete(q.id))}catch(_e3){}throw new Error(ecxCloudMsg(ECXce))}q.cloudError=ECXcc||String((ECXce&&ECXce.message)||"")}}try{P&&Df(P,q)}catch{}return q}async function _c(){const a=await el("readonly");return(await jt(a.getAll())||[]).map(({blob:u,...h})=>h).sort((u,h)=>h.createdAt-u.createdAt)}async function Af(a){const c=await el("readonly");return await jt(c.get(a))||null}async function bf(a){
+  let ECXcid="",ECXcl=ECX_REMOTE.has(a);
+  try{const ECXr=await Af(a);if(ECXr){ECXcid=ECXr.classId||"";ECXcl=ECXcl||!!ECXr.cloud}}catch(_e){}
+  ECXcid=ECXcid||ecxCloudCidOf(a);
+  /* v19.8.145: the local copy goes first, so the library loses the file even when the
+     network never answers. the cloud steps below must never be able to hold this up. */
+  const c=await el("readwrite");
+  try{await jt(c.delete(a))}catch(_e){}
+  if(ECXcl&&ECXcid){try{ecxCloudDelete(ECXcid,a).catch(function(){})}catch(_e2){}}
+  /* and the Firestore document goes too: it is the copy the library reads, so leaving
+     it behind made a deleted file come straight back on the next list. */
+  if(ECXcid){try{ecxCloudDeleteDoc(ECXcid,a).catch(function(){})}catch(_e5){}}
+  return true;
+}/* ===================== ECX cloud storage (Cloudflare D1) =====================
    The bytes of a file live in our own storage worker, so a student on another
    phone opens the same file the teacher uploaded. IndexedDB stays as the local
    copy and keeps working offline; the cloud is the shared one. Nothing here
@@ -2397,6 +2410,26 @@ async function ecxCloudDelete(cid, id) {
   if (!ecxCloudOn() || !id || !cid) return false;
   await ecxCloudCall("/files/" + encodeURIComponent(id) + "?classId=" + encodeURIComponent(cid), { method: "DELETE" });
   ECX_REMOTE.delete(id);
+  return true;
+}
+/* v19.8.145: the record of a file lives in Firestore too, and the library reads that
+   collection. deleting only the bytes and the local copy left the document behind, so
+   the file came straight back on the next list. this removes the document. */
+async function ecxCloudDeleteDoc(cid, id) {
+  if (!cid || !id) return false;
+  let k = null;
+  try {
+    const getK = (typeof window !== 'undefined' && window.__ecxCloudOverride) || ECX_cloud;
+    k = await getK();
+  } catch (_e) { return false; }
+  if (!k || !k.m) return false;
+  try {
+    await k.m.deleteDoc(k.m.doc(k.db, "classes/" + cid + "/materials/" + id));
+  } catch (e) {
+    try { ECX_syncErr(e); } catch (_e) {}
+    return false;
+  }
+  try { ECX_REMOTE.delete(id); } catch (_e) {}
   return true;
 }
 async function ecxCloudRename(cid, id, title) {
@@ -8076,8 +8109,12 @@ function xy({room:a,user:c,role:u,live:h=!1,onEndLive:p,onExit:y,setNotice:j,onL
   }
   async function matDeleteDo(){
     if(!D2)return;
-    try{await bf(D2.id);setDel(null);u(l("تم حذف الملف من المكتبة."));await ee()}
-    catch(e){u(l("الحذف فشل: ")+e.message)}
+    try{
+      await bf(D2.id);setDel(null);u(l("تم حذف الملف من المكتبة."));
+      await ee();
+      /* the Firestore document is removed in the background; refresh once more when it is gone */
+      setTimeout(function(){try{ee()}catch(_e){}},1500);
+    }catch(e){u(l("الحذف فشل: ")+e.message)}
   }
   const kindOf=O=>ecxKind4(O.mime,O.filename||O.title);
   /* v19.8.139: the download failure used to be swallowed and every miss said "not on
@@ -8229,7 +8266,7 @@ function matEyeIcon(){
 function matPenIcon(){
   return s.jsx("svg",{width:14,height:14,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",children:s.jsx("path",{d:"M4 20h4L20 8l-4-4L4 16v4z"})});
 }
-const sh="educircle_theme_v1";function zc(){try{const a=localStorage.getItem(sh);if(a==="light"||a==="dark")return a}catch{}return"light"}function zy(){try{return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches}catch{return!1}}function jf(a){return a==="dark"?"dark":"light"}function rh(a){try{document.documentElement.dataset.theme=jf(a),document.documentElement.style.colorScheme=jf(a)}catch{}}function Ey(a){try{localStorage.setItem(sh,a)}catch{}rh(a)}rh(zc());const Ec=6e5;function pc(a){let c="";for(let u=0;u<a.length;u++)c+=String.fromCharCode(a[u]);return btoa(c)}function mc(a){const c=atob(String(a||"")),u=new Uint8Array(c.length);for(let h=0;h<c.length;h++)u[h]=c.charCodeAt(h);return u}function Hc(){try{return!!(typeof crypto<"u"&&crypto.subtle&&crypto.getRandomValues)}catch{return!1}}async function lh(a,c,u){const h=new TextEncoder,p=await crypto.subtle.importKey("raw",h.encode(String(a||"")),"PBKDF2",!1,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:c,iterations:u,hash:"SHA-256"},p,{name:"AES-GCM",length:256},!1,["encrypt","decrypt"])}async function Ty(a,c){if(!Hc())throw new Error("no-crypto");const u=crypto.getRandomValues(new Uint8Array(16)),h=crypto.getRandomValues(new Uint8Array(12)),p=await lh(c,u,Ec),y=new TextEncoder().encode(JSON.stringify(a)),j=await crypto.subtle.encrypt({name:"AES-GCM",iv:h},p,y);return{app:"EduCircle",kind:"encrypted-backup",version:1,createdAt:new Date().toISOString(),kdf:{name:"PBKDF2",hash:"SHA-256",iterations:Ec,salt:pc(u)},cipher:{name:"AES-GCM",iv:pc(h)},payload:pc(new Uint8Array(j))}}async function Ry(a,c){if(!Hc())throw new Error("no-crypto");const u=Number(a&&a.kdf&&a.kdf.iterations)||Ec,h=mc(a.kdf.salt),p=mc(a.cipher.iv),y=await lh(c,h,u);let j;try{j=await crypto.subtle.decrypt({name:"AES-GCM",iv:p},y,mc(a.payload))}catch{throw new Error("bad-password")}return JSON.parse(new TextDecoder().decode(j))}const Cs="الريحاني اكاديمي";l(Cs);const si="v19.8.144",hi="educircle_chat_v1";function ah(a){try{const c=JSON.parse(localStorage.getItem(hi)||"{}")||{};return Array.isArray(c[a])?c[a]:[]}catch{return[]}}function wf(a,c){let u={};try{u=JSON.parse(localStorage.getItem(hi)||"{}")||{}}catch{u={}}u[a]=c.slice(-200),localStorage.setItem(hi,JSON.stringify(u));try{If(a,c)}catch{}}function pi(a,c,u){const h=new Blob([c],{type:u||"text/plain;charset=utf-8"}),p=URL.createObjectURL(h),y=document.createElement("a");y.href=p,y.download=a,document.body.appendChild(y),y.click(),setTimeout(()=>{URL.revokeObjectURL(p),y.remove()},1500)}function ih(a){const c=u=>String(u).padStart(2,"0");return a.getFullYear()+"-"+c(a.getMonth()+1)+"-"+c(a.getDate())}function Tc(){return ih(new Date)}function Py(a){if(!a)return"";const c=new Date(a);return isNaN(c.getTime())?"":Ul(ih(c))}function Ly(a){const c=String(a??"");return/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}function Za(a){return a.map(Ly).join(",")}const oh="16508702892";function ch(a,c){const u=(a.attendance||{})[zn()]||{},h=c.filter(C=>u[C.id]==="present").length,p=Math.max(0,c.length-h),y=[l("ملخص فصل «{title}»",{title:a.title}),l("عدد الطلاب: {n}",{n:c.length}),l("حضور النهاردة: {present} حاضر · {absent} غايب",{present:h,absent:p})],j=(a.quizzes||[]).slice(-3);return j.length===0?y.push(l("مفيش نتايج اختبارات لسه.")):j.forEach(C=>{const P=C.results||[];if(P.length===0){y.push(l("{quiz}: مفيش نتايج لسه",{quiz:C.title}));return}const _=Math.round(P.reduce((q,W)=>q+(W.total?W.score/W.total*100:0),0)/P.length);y.push(l("{quiz}: {n} نتيجة · متوسط {avg}%",{quiz:C.title,n:P.length,avg:_}))}),y.push(l("محتاج مساعدة في إيه؟")),y.join(`
+const sh="educircle_theme_v1";function zc(){try{const a=localStorage.getItem(sh);if(a==="light"||a==="dark")return a}catch{}return"light"}function zy(){try{return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches}catch{return!1}}function jf(a){return a==="dark"?"dark":"light"}function rh(a){try{document.documentElement.dataset.theme=jf(a),document.documentElement.style.colorScheme=jf(a)}catch{}}function Ey(a){try{localStorage.setItem(sh,a)}catch{}rh(a)}rh(zc());const Ec=6e5;function pc(a){let c="";for(let u=0;u<a.length;u++)c+=String.fromCharCode(a[u]);return btoa(c)}function mc(a){const c=atob(String(a||"")),u=new Uint8Array(c.length);for(let h=0;h<c.length;h++)u[h]=c.charCodeAt(h);return u}function Hc(){try{return!!(typeof crypto<"u"&&crypto.subtle&&crypto.getRandomValues)}catch{return!1}}async function lh(a,c,u){const h=new TextEncoder,p=await crypto.subtle.importKey("raw",h.encode(String(a||"")),"PBKDF2",!1,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:c,iterations:u,hash:"SHA-256"},p,{name:"AES-GCM",length:256},!1,["encrypt","decrypt"])}async function Ty(a,c){if(!Hc())throw new Error("no-crypto");const u=crypto.getRandomValues(new Uint8Array(16)),h=crypto.getRandomValues(new Uint8Array(12)),p=await lh(c,u,Ec),y=new TextEncoder().encode(JSON.stringify(a)),j=await crypto.subtle.encrypt({name:"AES-GCM",iv:h},p,y);return{app:"EduCircle",kind:"encrypted-backup",version:1,createdAt:new Date().toISOString(),kdf:{name:"PBKDF2",hash:"SHA-256",iterations:Ec,salt:pc(u)},cipher:{name:"AES-GCM",iv:pc(h)},payload:pc(new Uint8Array(j))}}async function Ry(a,c){if(!Hc())throw new Error("no-crypto");const u=Number(a&&a.kdf&&a.kdf.iterations)||Ec,h=mc(a.kdf.salt),p=mc(a.cipher.iv),y=await lh(c,h,u);let j;try{j=await crypto.subtle.decrypt({name:"AES-GCM",iv:p},y,mc(a.payload))}catch{throw new Error("bad-password")}return JSON.parse(new TextDecoder().decode(j))}const Cs="الريحاني اكاديمي";l(Cs);const si="v19.8.145",hi="educircle_chat_v1";function ah(a){try{const c=JSON.parse(localStorage.getItem(hi)||"{}")||{};return Array.isArray(c[a])?c[a]:[]}catch{return[]}}function wf(a,c){let u={};try{u=JSON.parse(localStorage.getItem(hi)||"{}")||{}}catch{u={}}u[a]=c.slice(-200),localStorage.setItem(hi,JSON.stringify(u));try{If(a,c)}catch{}}function pi(a,c,u){const h=new Blob([c],{type:u||"text/plain;charset=utf-8"}),p=URL.createObjectURL(h),y=document.createElement("a");y.href=p,y.download=a,document.body.appendChild(y),y.click(),setTimeout(()=>{URL.revokeObjectURL(p),y.remove()},1500)}function ih(a){const c=u=>String(u).padStart(2,"0");return a.getFullYear()+"-"+c(a.getMonth()+1)+"-"+c(a.getDate())}function Tc(){return ih(new Date)}function Py(a){if(!a)return"";const c=new Date(a);return isNaN(c.getTime())?"":Ul(ih(c))}function Ly(a){const c=String(a??"");return/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}function Za(a){return a.map(Ly).join(",")}const oh="16508702892";function ch(a,c){const u=(a.attendance||{})[zn()]||{},h=c.filter(C=>u[C.id]==="present").length,p=Math.max(0,c.length-h),y=[l("ملخص فصل «{title}»",{title:a.title}),l("عدد الطلاب: {n}",{n:c.length}),l("حضور النهاردة: {present} حاضر · {absent} غايب",{present:h,absent:p})],j=(a.quizzes||[]).slice(-3);return j.length===0?y.push(l("مفيش نتايج اختبارات لسه.")):j.forEach(C=>{const P=C.results||[];if(P.length===0){y.push(l("{quiz}: مفيش نتايج لسه",{quiz:C.title}));return}const _=Math.round(P.reduce((q,W)=>q+(W.total?W.score/W.total*100:0),0)/P.length);y.push(l("{quiz}: {n} نتيجة · متوسط {avg}%",{quiz:C.title,n:P.length,avg:_}))}),y.push(l("محتاج مساعدة في إيه؟")),y.join(`
 `)}function Iy(a){const c=String(a||"").trim().split(/\s+/).filter(Boolean);if(c.length===0)return"?";const u=c[0][0]||"",h=c.length>1?c[1][0]:c[0][1]||"";return(u+h).toUpperCase()}function Dy(a){const c=["#1676bd","#1d7a42","#5b3fbd","#b13434","#a8641b","#0f7b78"];let u=0;const h=String(a||"");for(let p=0;p<h.length;p++)u=u*31+h.charCodeAt(p)>>>0;return c[u%c.length]}function rt({name:a,userId:c,size:u=40}){const[h,p]=w.useState(""),[y,j]=w.useState(0);w.useEffect(()=>{let P=!0;return Tm(c).then(_=>{P&&p(_||"")}),()=>{P=!1}},[c,y]),w.useEffect(()=>{const P=()=>j(_=>_+1);return window.addEventListener("educircle-avatar",P),()=>window.removeEventListener("educircle-avatar",P)},[]);const C={width:u,height:u,fontSize:Math.max(11,Math.round(u*.38))};return h?s.jsx("img",{className:"avatarImg",src:h,alt:a||"",style:C}):s.jsx("span",{className:"avatarInitials",style:{...C,background:Dy(a)},children:Iy(a)})}function _y(a,c=200){return new Promise((u,h)=>{const p=new FileReader;p.onerror=()=>h(new Error("read")),p.onload=()=>{const y=new Image;y.onerror=()=>h(new Error("image")),y.onload=()=>{const j=document.createElement("canvas");j.width=c,j.height=c;const C=j.getContext("2d"),P=Math.min(y.width,y.height);C.drawImage(y,(y.width-P)/2,(y.height-P)/2,P,P,0,0,c,c),u(j.toDataURL("image/jpeg",.85))},y.src=p.result},p.readAsDataURL(a)})}function Rc(a){try{return new Date(a).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"})}catch{return""}}function My(){const[a,c]=w.useState(()=>ay()),[u,h]=w.useState("home"),[p,y]=w.useState(null),[j,C]=w.useState(""),[P,_]=w.useState(""),[q,W]=w.useState(""),[Q,he]=w.useState({mode:"local",reason:"init"}),[R,ee]=w.useState(typeof navigator>"u"?!0:navigator.onLine),[ae,Se]=w.useState(null);w.useEffect(()=>{let L=!0;try{ECX_noticeFn=O}catch{}const ECX_sync=We=>{L&&he(We.ready?{mode:"cloud",reason:""}:{mode:"local",reason:We.reason})},ECXretry=()=>{if(Bl().ready)return;Zr().then(ECX_sync).catch(()=>{})};Zr().then(ECX_sync).catch(()=>{}),setTimeout(ECXretry,4e3),setTimeout(ECXretry,12e3);const X=()=>{ee(!0),Al(),ECXretry()},Ie=()=>ee(!1);window.addEventListener("online",X),window.addEventListener("offline",Ie);const Ee=setInterval(()=>{ECXretry(),Al(),ECX_tick()},1e4),ECXf=()=>{ECX_tick(),ECXretry()},ECXv=()=>{document.visibilityState==="visible"&&(ECX_tick(),ECXretry())};window.addEventListener("focus",ECXf),document.addEventListener("visibilitychange",ECXv),setTimeout(()=>ECX_tick(),2500);return()=>{L=!1,window.removeEventListener("online",X),window.removeEventListener("offline",Ie),window.removeEventListener("focus",ECXf),document.removeEventListener("visibilitychange",ECXv),clearInterval(Ee)}},[]);
   /* v19.8.132: re-enter the class this tab was on before the refresh */
   w.useEffect(()=>{try{const r=ECX_routeGet();if(r&&r.cls&&ay()&&fn(r.cls)){y(r.cls),C(typeof r.tab==="string"?r.tab:""),h("class")}}catch(e){}},[]);
@@ -11725,7 +11762,7 @@ table.ecxSheet td.ecxA{ color:#c0392b; font-weight:700; }
     appId: "1:595920993484:web:bcf4c4b014d20aad685669"
   };
   var SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
-  var V = "v19.8.144";
+  var V = "v19.8.145";
   var ADMIN_EMAIL = "abdalzyzmstf130@gmail.com";
 
   try {
@@ -11891,7 +11928,7 @@ table.ecxSheet td.ecxA{ color:#c0392b; font-weight:700; }
 (function () {
   if (window.__ecxAutoUpd) return;
   window.__ecxAutoUpd = 1;
-  var MINE = 'v19.8.144';
+  var MINE = 'v19.8.145';
   var KEY = 'ecx_auto_reload_v1';
   var busy = false;
   var done = false;
