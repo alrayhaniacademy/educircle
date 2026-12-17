@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
   <head>
 <style id="ecxThemeBase">html{background:#f4f7fb;color-scheme:light}html[data-theme=dark]{background:#0f1620;color-scheme:dark}</style>
-    <meta charset="UTF-8" /><meta name="ecx-version" content="v19.8.187" />
+    <meta charset="UTF-8" /><meta name="ecx-version" content="v19.8.188" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#ffffff" />
     <title>الريحاني أكاديمي | دروس أونلاين بفيديو مباشر وسبورة تفاعلية</title>
@@ -2299,7 +2299,7 @@ const Lf="educircle_sync_v1";let Nm=Pf,cc=!1;function sr(){try{const a=localStor
   /* v19.8.133: when the class has no ownerUid yet, only its own teacher may publish it.
      before this, a student's device could queue a write for a class it does not own and
      every attempt came back permission-denied. */
-  if(!ECXow0){var ecxOwn=null;try{ecxOwn=ay()}catch(_){}if(!ecxOwn||String(a.teacherId||"")!==String(ecxOwn.id||""))return;}const ECXow=ECXow0||ECXme||"";({}).subOnly||Gn("classes/"+a.id,{id:a.id,title:a.title||"",code:a.code||"",inviteCode:a.inviteCode||"",teacherId:a.teacherId||"",teacherName:a.teacherName||"",ownerUid:ECXow||"",uids:ECX_classUids(a),memberUids:(a.memberUids||[]).slice(),schedule:a.schedule||null,assignments:a.assignments||[],assistants:a.assistants||[],members:a.members||[],requests:ECX_safeRequests(a.requests),memberNames:ECX_memberNames(a),left:a.left||[],live:a.live&&a.live.on?{on:!0,byId:a.live.byId||"",byName:a.live.byName||"",title:a.live.title||"",lessonId:a.live.lessonId||"",startedAt:a.live.startedAt||0}:null,status:a.status||"live",updatedAt:Date.now()});try{ECX_publishCodes(a,ECXow)}catch{}const h=a.attendance||{};Object.keys(h).forEach(p=>{Gn("classes/"+a.id+"/attendance/"+p,{day:p,marks:h[p]||{},updatedAt:Date.now()})}),(a.lessons||[]).forEach(p=>{!p||!p.id||Gn("classes/"+a.id+"/lessons/"+p.id,{id:p.id,title:p.title||"",content:p.content||"",link:p.link||"",byName:p.byName||"",at:p.at||0,updatedAt:p.updatedAt||p.at||0})})}function If(a,c){!a||!Array.isArray(c)||c.forEach(u=>{!u||!u.id||Gn("classes/"+a+"/chat/"+u.id,{id:u.id,text:u.text||"",name:u.name||"",userId:u.userId||"",toId:u.toId||"",at:u.at||0})})}function Df(a,c){!a||!c||!c.id||Gn("classes/"+a+"/materials/"+c.id,{id:c.id,title:c.title||"",filename:c.filename||"",kind:c.kind||"file",mime:c.mime||"",size:c.size||0,createdAt:c.createdAt||Date.now(),uploadedBy:c.uploadedBy||"",uploaderName:c.uploaderName||"",cloud:!!c.cloud,chunks:c.cloud?c.chunks||0:0,localOnly:!c.cloud})}function _f(a,c){!a||!c||!c.id||Gn("classes/"+a+"/recordings/"+c.id,{id:c.id,lessonId:c.lessonId||"",title:c.title||"",duration:c.duration||0,size:c.size||0,createdAt:c.createdAt||Date.now(),byId:c.byId||"",byName:c.byName||"",localOnly:!0})}const Cm="educircle_db",zm=3,ii="materials",oi="avatars",ur="recordings",Mf="educircle_classrooms_v1",ci="educircle_chat_v1";let Ga=null;function Dc(){return Ga||(Ga=new Promise((a,c)=>{if(!("indexedDB"in window)){c(new Error(l("المتصفح ده مش بيدعم IndexedDB.")));return}const u=indexedDB.open(Cm,zm);u.onupgradeneeded=()=>{const h=u.result;h.objectStoreNames.contains(ii)||h.createObjectStore(ii,{keyPath:"id"}),h.objectStoreNames.contains(oi)||h.createObjectStore(oi,{keyPath:"userId"}),h.objectStoreNames.contains(ur)||h.createObjectStore(ur,{keyPath:"id"})},u.onsuccess=()=>a(u.result),u.onerror=()=>c(u.error||new Error(l("مش قادر أفتح قاعدة البيانات.")))}),Ga)}function el(a){return Dc().then(c=>c.transaction(ii,a).objectStore(ii))}function Hl(a,c){return Dc().then(u=>u.transaction(a,c).objectStore(a))}function jt(a){return new Promise((c,u)=>{a.onsuccess=()=>c(a.result),a.onerror=()=>u(a.error)})}function dr(a){return a+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}async function bl({title:a,kind:c="file",filename:u,mime:h="",size:p=0,blob:y,uploadedBy:j="",uploaderName:C="",classId:P="",onStep:ECXos=null}){const _=await el("readwrite"),q={id:dr("m"),title:a||u||l("ملف"),kind:c,filename:u||"file",mime:h||y&&y.type||"application/octet-stream",size:p||y&&y.size||0,blob:y,uploadedBy:j,uploaderName:C,classId:P,createdAt:Date.now()};await jt(_.put(q));q.cloud=!1;if(P&&y&&c!=="board"&&c!=="recording"){try{
+  if(!ECXow0){var ecxOwn=null;try{ecxOwn=ay()}catch(_){}if(!ecxOwn||String(a.teacherId||"")!==String(ecxOwn.id||""))return;}const ECXow=ECXow0||ECXme||"";({}).subOnly||Gn("classes/"+a.id,{id:a.id,title:a.title||"",code:a.code||"",inviteCode:a.inviteCode||"",teacherId:a.teacherId||"",teacherName:a.teacherName||"",ownerUid:ECXow||"",uids:ECX_classUids(a),memberUids:(a.memberUids||[]).slice(),schedule:a.schedule||null,assignments:a.assignments||[],assistants:a.assistants||[],members:a.members||[],requests:ECX_safeRequests(a.requests),memberNames:ECX_memberNames(a),left:a.left||[],live:a.live&&a.live.on?{on:!0,byId:a.live.byId||"",byName:a.live.byName||"",title:a.live.title||"",lessonId:a.live.lessonId||"",startedAt:a.live.startedAt||0}:null,status:a.status||"live",updatedAt:Date.now()});try{ECX_publishCodes(a,ECXow)}catch{}const h=a.attendance||{};Object.keys(h).forEach(p=>{Gn("classes/"+a.id+"/attendance/"+p,{day:p,marks:h[p]||{},updatedAt:Date.now()})}),(a.lessons||[]).forEach(p=>{!p||!p.id||Gn("classes/"+a.id+"/lessons/"+p.id,{id:p.id,title:p.title||"",content:p.content||"",link:p.link||"",byName:p.byName||"",at:p.at||0,updatedAt:p.updatedAt||p.at||0})})}function If(a,c){!a||!Array.isArray(c)||c.forEach(u=>{!u||!u.id||Gn("classes/"+a+"/chat/"+u.id,{id:u.id,text:u.text||"",name:u.name||"",userId:u.userId||"",toId:u.toId||"",at:u.at||0})})}function Df(a,c){!a||!c||!c.id||Gn("classes/"+a+"/materials/"+c.id,{id:c.id,title:c.title||"",filename:c.filename||"",kind:c.kind||"file",mime:c.mime||"",size:c.size||0,createdAt:c.createdAt||Date.now(),uploadedBy:c.uploadedBy||"",uploaderName:c.uploaderName||"",cloud:!!c.cloud,chunks:c.cloud?c.chunks||0:0,localOnly:!c.cloud})}function _f(a,c){!a||!c||!c.id||Gn("classes/"+a+"/recordings/"+c.id,{id:c.id,lessonId:c.lessonId||"",title:c.title||"",duration:c.duration||0,size:c.size||0,createdAt:c.createdAt||Date.now(),byId:c.byId||"",byName:c.byName||"",ytId:c.ytId||"",ytUrl:c.ytUrl||"",ytTitle:c.ytTitle||"",localOnly:!0})}const Cm="educircle_db",zm=3,ii="materials",oi="avatars",ur="recordings",Mf="educircle_classrooms_v1",ci="educircle_chat_v1";let Ga=null;function Dc(){return Ga||(Ga=new Promise((a,c)=>{if(!("indexedDB"in window)){c(new Error(l("المتصفح ده مش بيدعم IndexedDB.")));return}const u=indexedDB.open(Cm,zm);u.onupgradeneeded=()=>{const h=u.result;h.objectStoreNames.contains(ii)||h.createObjectStore(ii,{keyPath:"id"}),h.objectStoreNames.contains(oi)||h.createObjectStore(oi,{keyPath:"userId"}),h.objectStoreNames.contains(ur)||h.createObjectStore(ur,{keyPath:"id"})},u.onsuccess=()=>a(u.result),u.onerror=()=>c(u.error||new Error(l("مش قادر أفتح قاعدة البيانات.")))}),Ga)}function el(a){return Dc().then(c=>c.transaction(ii,a).objectStore(ii))}function Hl(a,c){return Dc().then(u=>u.transaction(a,c).objectStore(a))}function jt(a){return new Promise((c,u)=>{a.onsuccess=()=>c(a.result),a.onerror=()=>u(a.error)})}function dr(a){return a+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}async function bl({title:a,kind:c="file",filename:u,mime:h="",size:p=0,blob:y,uploadedBy:j="",uploaderName:C="",classId:P="",onStep:ECXos=null}){const _=await el("readwrite"),q={id:dr("m"),title:a||u||l("ملف"),kind:c,filename:u||"file",mime:h||y&&y.type||"application/octet-stream",size:p||y&&y.size||0,blob:y,uploadedBy:j,uploaderName:C,classId:P,createdAt:Date.now()};await jt(_.put(q));q.cloud=!1;if(P&&y&&c!=="board"&&c!=="recording"){try{
       /* v19.8.140: ecxCloudUpload returns null when it did nothing (offline, or the cloud is
          off). that is not a success: marking cloud:true there told the class a file was on
          the server when nothing had been sent, and the student's tap then failed with no
@@ -2624,8 +2624,29 @@ function ecxGb(n) {
   if (v < 0.01) return "0";
   return v >= 10 ? String(Math.round(v)) : v.toFixed(2);
 }
+
+async function ecxRecDocs(cid) {
+  const out = [];
+  if (!cid) return out;
+  const k = await ECX_cloud();
+  if (!k) return out;
+  try {
+    const snap = await k.m.getDocs(k.m.collection(k.db, "classes/" + cid + "/recordings"));
+    snap.forEach((d) => {
+      try {
+        const m = d.data() || {};
+        out.push(Object.assign({ id: String(m.id || d.id || "") }, m));
+      } catch (_e) {}
+    });
+  } catch (e) { try { ECX_syncErr(e); } catch (_e) {} }
+  return out;
+}
+function ecxRecSetDoc(cid, rec) {
+  if (!cid || !rec || !rec.id) return null;
+  return _f(cid, rec);
+}
 try {
-  window.ECX_CLOUD = { list: ecxCloudList, blob: ecxCloudBlob, quota: ecxCloudQuota, on: ecxCloudOn, shrink: ecxShrink, upload: ecxCloudUpload };
+  window.ECX_CLOUD = { list: ecxCloudList, blob: ecxCloudBlob, quota: ecxCloudQuota, on: ecxCloudOn, shrink: ecxShrink, upload: ecxCloudUpload, recs: ecxRecDocs, recSet: ecxRecSetDoc };
 } catch (_e) {}
 /* ================== end of ECX cloud storage ================== */
 function Mc(a){return Dc().then(c=>c.transaction(oi,a).objectStore(oi))}async function Em(a,c){if(!a||!c)return null;const u=await Mc("readwrite");return await jt(u.put({userId:a,dataUrl:c,updatedAt:Date.now()})),c}async function Tm(a){if(!a)return"";try{const c=await Mc("readonly"),u=await jt(c.get(a));return u&&u.dataUrl?u.dataUrl:""}catch{return""}}
@@ -7446,7 +7467,47 @@ window.ECX_oriented = function (on) {
     }
   }
 
+  function playYt(rec) {
+    closePlayer();
+    var id = String(rec.ytId || (rec.ytUrl || '').split('/').pop() || '');
+    if (!id) return;
+    var o = document.createElement('div');
+    o.id = 'ecxRecPlayer';
+    o.setAttribute('style', 'position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column');
+    var stage = document.createElement('div');
+    stage.setAttribute('style', 'position:relative;flex:1 1 auto;min-height:0;background:#000');
+    var fr = document.createElement('iframe');
+    fr.setAttribute('src', 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?autoplay=1&rel=0&playsinline=1');
+    fr.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen');
+    fr.setAttribute('allowfullscreen', '');
+    fr.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    fr.setAttribute('style', 'width:100%;height:100%;border:0;display:block;background:#000');
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.textContent = 'إغلاق';
+    x.setAttribute('style', 'position:absolute;top:14px;left:14px;z-index:2;background:rgba(255,255,255,.92);color:#102b50;border:0;border-radius:10px;padding:8px 16px;font-weight:700;font-family:inherit;cursor:pointer');
+    x.onclick = closePlayer;
+    stage.appendChild(fr);
+    stage.appendChild(x);
+    var bar = document.createElement('div');
+    bar.setAttribute('style', 'flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:#0b1420;color:#fff;font-family:inherit');
+    var nm = document.createElement('span');
+    nm.textContent = rec.title || 'تسجيل';
+    nm.setAttribute('style', 'font:700 13px/1.4 inherit;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap');
+    var a = document.createElement('a');
+    a.href = 'https://youtu.be/' + id;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = 'يوتيوب';
+    a.setAttribute('style', 'flex:0 0 auto;background:rgba(255,255,255,.14);color:#fff;border-radius:9px;padding:7px 12px;font:700 12px/1 inherit;text-decoration:none');
+    bar.appendChild(nm); bar.appendChild(a);
+    o.appendChild(stage);
+    o.appendChild(bar);
+    document.body.appendChild(o);
+  }
+
   function play(rec) {
+    if (!rec.blob && (rec.ytId || rec.ytUrl)) { playYt(rec); return; }
     closePlayer();
     var o = document.createElement('div');
     o.id = 'ecxRecPlayer';
@@ -7633,7 +7694,13 @@ function ecxRecMenu(rec, cardEl, titleEl) {
       };
       m.appendChild(x);
     };
-        mk('تعديل الاسم', false, function () { ecxRecRename(rec, titleEl); });
+        if (!rec.remote && rec.blob && !rec.ytId && window.ECX_YT_UI) {
+      mk('ارفع على يوتيوب', false, function () { window.ECX_YT_UI.run(rec, document.getElementById('ecxYtPanel') || (function () { window.ECX_YT_UI.prompt(rec); return document.getElementById('ecxYtPanel'); })()); });
+    }
+    if (rec.ytId) {
+      mk('شوف على يوتيوب', false, function () { try { window.open(rec.ytUrl || ('https://youtu.be/' + rec.ytId), '_blank', 'noopener'); } catch (e) {} });
+    }
+    mk('تعديل الاسم', false, function () { ecxRecRename(rec, titleEl); });
     mk('حذف', true, function () { ecxRecDelete(rec, cardEl); });
     cardEl.appendChild(m);
     
@@ -7673,6 +7740,13 @@ function ecxRecMenu(rec, cardEl, titleEl) {
     b.setAttribute('style', 'display:block;width:100%;text-align:right;background:#fff;border:1px solid rgba(16,43,80,.12);border-radius:14px;padding:8px;font-family:inherit;cursor:pointer;box-shadow:0 1px 2px rgba(16,43,80,.06);position:relative');
     var pic = document.createElement('span');
     pic.setAttribute('style', 'display:block;position:relative;border-radius:10px;overflow:hidden;background:#0b1a2e;aspect-ratio:16/9');
+    if (!rec.__thumb && rec.ytId) {
+      var ym = document.createElement('img');
+      ym.src = 'https://i.ytimg.com/vi/' + encodeURIComponent(rec.ytId) + '/hqdefault.jpg';
+      ym.alt = '';
+      ym.setAttribute('style', 'width:100%;height:100%;object-fit:cover;display:block');
+      pic.appendChild(ym);
+    }
     if (rec.__thumb) {
       var im = document.createElement('img');
       im.src = rec.__thumb;
@@ -7861,12 +7935,41 @@ function ecxRecMenu(rec, cardEl, titleEl) {
     return a;
   }
 
+  var remoteCache = {};
+  window.__ecxRecDbg = function () { return { cid: window.ECX_CLASS_ID || '', cache: Object.keys(remoteCache), last: lastKey }; };
+  function remoteRecs(cid) {
+    if (!cid || !window.ECX_CLOUD || !window.ECX_CLOUD.recs) return Promise.resolve([]);
+    var c = remoteCache[cid];
+    if (c && Date.now() - c.at < 5000) return Promise.resolve(c.list);
+    return Promise.resolve(window.ECX_CLOUD.recs(cid)).then(function (list) {
+      var out = (list || []).filter(function (r) { return r && r.ytId; });
+      if (out.length) remoteCache[cid] = { at: Date.now(), list: out };
+      return out;
+    }).catch(function () { return []; });
+  }
+  function mergeRemote(local, remote, cid) {
+    var out = (local || []).slice();
+    var have = {};
+    out.forEach(function (r) { if (r && r.id) have[String(r.id)] = 1; });
+    (remote || []).forEach(function (r) {
+      if (!r || !r.id || !r.ytId || have[String(r.id)]) return;
+      have[String(r.id)] = 1;
+      out.push({
+        id: String(r.id), classId: r.classId || cid || '', title: r.title || 'تسجيل', duration: r.duration || 0,
+        size: r.size || 0, createdAt: r.createdAt || 0, byId: r.byId || '', byName: r.byName || '',
+        ytId: r.ytId, ytUrl: r.ytUrl || ('https://youtu.be/' + r.ytId), remote: true
+      });
+    });
+    return out;
+  }
+
   function tick() {
     var host = document.getElementById(HOST);
     if (!host || !host.parentNode) { lastKey = ''; return; }
     var cid = window.ECX_CLASS_ID || '';
-    readAll().then(function (rows) {
-      var mine = (rows || []).filter(function (r) { return r && r.blob && (!cid || r.classId === cid); });
+    Promise.all([readAll(), remoteRecs(cid)]).then(function (both) {
+      var rows = mergeRemote(both[0], both[1], cid);
+      var mine = (rows || []).filter(function (r) { return r && (r.blob || r.ytId) && (!cid || r.classId === cid); });
       mine.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
       var key = cid + '|' + mine.length + '|' + mine.map(function (r) { return r.id + (r.thumb ? 't' : '-'); }).join(',');
       if (key === lastKey) return;
@@ -7874,7 +7977,7 @@ function ecxRecMenu(rec, cardEl, titleEl) {
       mine.forEach(function (r) { if (r.thumb) r.__thumb = r.thumb; });
       paint(anchor(host), mine);
       mine.forEach(function (r) {
-        if (r.thumb) return;
+        if (r.thumb || !r.blob) return;
         if (busy[r.id]) return;
         busy[r.id] = true;
         thumbFromBlob(r.blob).then(function (dataUrl) {
@@ -8638,7 +8741,7 @@ function matEyeIcon(){
 function matPenIcon(){
   return s.jsx("svg",{width:14,height:14,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",children:s.jsx("path",{d:"M4 20h4L20 8l-4-4L4 16v4z"})});
 }
-const sh="educircle_theme_v1";function zc(){try{const a=localStorage.getItem(sh);if(a==="light"||a==="dark")return a}catch{}return"light"}function zy(){try{return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches}catch{return!1}}function jf(a){return a==="dark"?"dark":"light"}function rh(a){try{document.documentElement.dataset.theme=jf(a),document.documentElement.style.colorScheme=jf(a)}catch{}}function Ey(a){try{localStorage.setItem(sh,a)}catch{}rh(a)}rh(zc());const Ec=6e5;function pc(a){let c="";for(let u=0;u<a.length;u++)c+=String.fromCharCode(a[u]);return btoa(c)}function mc(a){const c=atob(String(a||"")),u=new Uint8Array(c.length);for(let h=0;h<c.length;h++)u[h]=c.charCodeAt(h);return u}function Hc(){try{return!!(typeof crypto<"u"&&crypto.subtle&&crypto.getRandomValues)}catch{return!1}}async function lh(a,c,u){const h=new TextEncoder,p=await crypto.subtle.importKey("raw",h.encode(String(a||"")),"PBKDF2",!1,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:c,iterations:u,hash:"SHA-256"},p,{name:"AES-GCM",length:256},!1,["encrypt","decrypt"])}async function Ty(a,c){if(!Hc())throw new Error("no-crypto");const u=crypto.getRandomValues(new Uint8Array(16)),h=crypto.getRandomValues(new Uint8Array(12)),p=await lh(c,u,Ec),y=new TextEncoder().encode(JSON.stringify(a)),j=await crypto.subtle.encrypt({name:"AES-GCM",iv:h},p,y);return{app:"EduCircle",kind:"encrypted-backup",version:1,createdAt:new Date().toISOString(),kdf:{name:"PBKDF2",hash:"SHA-256",iterations:Ec,salt:pc(u)},cipher:{name:"AES-GCM",iv:pc(h)},payload:pc(new Uint8Array(j))}}async function Ry(a,c){if(!Hc())throw new Error("no-crypto");const u=Number(a&&a.kdf&&a.kdf.iterations)||Ec,h=mc(a.kdf.salt),p=mc(a.cipher.iv),y=await lh(c,h,u);let j;try{j=await crypto.subtle.decrypt({name:"AES-GCM",iv:p},y,mc(a.payload))}catch{throw new Error("bad-password")}return JSON.parse(new TextDecoder().decode(j))}try{window.ECX_T=l}catch(_ecxT){}const Cs="الريحاني اكاديمي";l(Cs);const si="v19.8.187",hi="educircle_chat_v1";function ah(a){try{const c=JSON.parse(localStorage.getItem(hi)||"{}")||{};return Array.isArray(c[a])?c[a]:[]}catch{return[]}}function wf(a,c){let u={};try{u=JSON.parse(localStorage.getItem(hi)||"{}")||{}}catch{u={}}u[a]=c.slice(-200),localStorage.setItem(hi,JSON.stringify(u));try{If(a,c)}catch{}}function pi(a,c,u){const h=new Blob([c],{type:u||"text/plain;charset=utf-8"}),p=URL.createObjectURL(h),y=document.createElement("a");y.href=p,y.download=a,document.body.appendChild(y),y.click(),setTimeout(()=>{URL.revokeObjectURL(p),y.remove()},1500)}function ih(a){const c=u=>String(u).padStart(2,"0");return a.getFullYear()+"-"+c(a.getMonth()+1)+"-"+c(a.getDate())}function Tc(){return ih(new Date)}function Py(a){if(!a)return"";const c=new Date(a);return isNaN(c.getTime())?"":Ul(ih(c))}function Ly(a){const c=String(a??"");return/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}function Za(a){return a.map(Ly).join(",")}const oh="16508702892";function ch(a,c){const u=(a.attendance||{})[zn()]||{},h=c.filter(C=>u[C.id]==="present").length,p=Math.max(0,c.length-h),y=[l("ملخص فصل «{title}»",{title:a.title}),l("عدد الطلاب: {n}",{n:c.length}),l("حضور النهاردة: {present} حاضر · {absent} غايب",{present:h,absent:p})],j=(a.quizzes||[]).slice(-3);return j.length===0?y.push(l("مفيش نتايج اختبارات لسه.")):j.forEach(C=>{const P=C.results||[];if(P.length===0){y.push(l("{quiz}: مفيش نتايج لسه",{quiz:C.title}));return}const _=Math.round(P.reduce((q,W)=>q+(W.total?W.score/W.total*100:0),0)/P.length);y.push(l("{quiz}: {n} نتيجة · متوسط {avg}%",{quiz:C.title,n:P.length,avg:_}))}),y.push(l("محتاج مساعدة في إيه؟")),y.join(`
+const sh="educircle_theme_v1";function zc(){try{const a=localStorage.getItem(sh);if(a==="light"||a==="dark")return a}catch{}return"light"}function zy(){try{return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches}catch{return!1}}function jf(a){return a==="dark"?"dark":"light"}function rh(a){try{document.documentElement.dataset.theme=jf(a),document.documentElement.style.colorScheme=jf(a)}catch{}}function Ey(a){try{localStorage.setItem(sh,a)}catch{}rh(a)}rh(zc());const Ec=6e5;function pc(a){let c="";for(let u=0;u<a.length;u++)c+=String.fromCharCode(a[u]);return btoa(c)}function mc(a){const c=atob(String(a||"")),u=new Uint8Array(c.length);for(let h=0;h<c.length;h++)u[h]=c.charCodeAt(h);return u}function Hc(){try{return!!(typeof crypto<"u"&&crypto.subtle&&crypto.getRandomValues)}catch{return!1}}async function lh(a,c,u){const h=new TextEncoder,p=await crypto.subtle.importKey("raw",h.encode(String(a||"")),"PBKDF2",!1,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:c,iterations:u,hash:"SHA-256"},p,{name:"AES-GCM",length:256},!1,["encrypt","decrypt"])}async function Ty(a,c){if(!Hc())throw new Error("no-crypto");const u=crypto.getRandomValues(new Uint8Array(16)),h=crypto.getRandomValues(new Uint8Array(12)),p=await lh(c,u,Ec),y=new TextEncoder().encode(JSON.stringify(a)),j=await crypto.subtle.encrypt({name:"AES-GCM",iv:h},p,y);return{app:"EduCircle",kind:"encrypted-backup",version:1,createdAt:new Date().toISOString(),kdf:{name:"PBKDF2",hash:"SHA-256",iterations:Ec,salt:pc(u)},cipher:{name:"AES-GCM",iv:pc(h)},payload:pc(new Uint8Array(j))}}async function Ry(a,c){if(!Hc())throw new Error("no-crypto");const u=Number(a&&a.kdf&&a.kdf.iterations)||Ec,h=mc(a.kdf.salt),p=mc(a.cipher.iv),y=await lh(c,h,u);let j;try{j=await crypto.subtle.decrypt({name:"AES-GCM",iv:p},y,mc(a.payload))}catch{throw new Error("bad-password")}return JSON.parse(new TextDecoder().decode(j))}try{window.ECX_T=l}catch(_ecxT){}const Cs="الريحاني اكاديمي";l(Cs);const si="v19.8.188",hi="educircle_chat_v1";function ah(a){try{const c=JSON.parse(localStorage.getItem(hi)||"{}")||{};return Array.isArray(c[a])?c[a]:[]}catch{return[]}}function wf(a,c){let u={};try{u=JSON.parse(localStorage.getItem(hi)||"{}")||{}}catch{u={}}u[a]=c.slice(-200),localStorage.setItem(hi,JSON.stringify(u));try{If(a,c)}catch{}}function pi(a,c,u){const h=new Blob([c],{type:u||"text/plain;charset=utf-8"}),p=URL.createObjectURL(h),y=document.createElement("a");y.href=p,y.download=a,document.body.appendChild(y),y.click(),setTimeout(()=>{URL.revokeObjectURL(p),y.remove()},1500)}function ih(a){const c=u=>String(u).padStart(2,"0");return a.getFullYear()+"-"+c(a.getMonth()+1)+"-"+c(a.getDate())}function Tc(){return ih(new Date)}function Py(a){if(!a)return"";const c=new Date(a);return isNaN(c.getTime())?"":Ul(ih(c))}function Ly(a){const c=String(a??"");return/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}function Za(a){return a.map(Ly).join(",")}const oh="16508702892";function ch(a,c){const u=(a.attendance||{})[zn()]||{},h=c.filter(C=>u[C.id]==="present").length,p=Math.max(0,c.length-h),y=[l("ملخص فصل «{title}»",{title:a.title}),l("عدد الطلاب: {n}",{n:c.length}),l("حضور النهاردة: {present} حاضر · {absent} غايب",{present:h,absent:p})],j=(a.quizzes||[]).slice(-3);return j.length===0?y.push(l("مفيش نتايج اختبارات لسه.")):j.forEach(C=>{const P=C.results||[];if(P.length===0){y.push(l("{quiz}: مفيش نتايج لسه",{quiz:C.title}));return}const _=Math.round(P.reduce((q,W)=>q+(W.total?W.score/W.total*100:0),0)/P.length);y.push(l("{quiz}: {n} نتيجة · متوسط {avg}%",{quiz:C.title,n:P.length,avg:_}))}),y.push(l("محتاج مساعدة في إيه؟")),y.join(`
 `)}function Iy(a){const c=String(a||"").trim().split(/\s+/).filter(Boolean);if(c.length===0)return"?";const u=c[0][0]||"",h=c.length>1?c[1][0]:c[0][1]||"";return(u+h).toUpperCase()}function Dy(a){const c=["#1676bd","#1d7a42","#5b3fbd","#b13434","#a8641b","#0f7b78"];let u=0;const h=String(a||"");for(let p=0;p<h.length;p++)u=u*31+h.charCodeAt(p)>>>0;return c[u%c.length]}function rt({name:a,userId:c,size:u=40}){const[h,p]=w.useState(""),[y,j]=w.useState(0);w.useEffect(()=>{let P=!0;return Tm(c).then(_=>{P&&p(_||"")}),()=>{P=!1}},[c,y]),w.useEffect(()=>{const P=()=>j(_=>_+1);return window.addEventListener("educircle-avatar",P),()=>window.removeEventListener("educircle-avatar",P)},[]);const C={width:u,height:u,fontSize:Math.max(11,Math.round(u*.38))};return h?s.jsx("img",{className:"avatarImg",src:h,alt:a||"",style:C}):s.jsx("span",{className:"avatarInitials",style:{...C,background:Dy(a)},children:Iy(a)})}function _y(a,c=200){return new Promise((u,h)=>{const p=new FileReader;p.onerror=()=>h(new Error("read")),p.onload=()=>{const y=new Image;y.onerror=()=>h(new Error("image")),y.onload=()=>{const j=document.createElement("canvas");j.width=c,j.height=c;const C=j.getContext("2d"),P=Math.min(y.width,y.height);C.drawImage(y,(y.width-P)/2,(y.height-P)/2,P,P,0,0,c,c),u(j.toDataURL("image/jpeg",.85))},y.src=p.result},p.readAsDataURL(a)})}function Rc(a){try{return new Date(a).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"})}catch{return""}}function My(){const[a,c]=w.useState(()=>ay()),[u,h]=w.useState("home"),[p,y]=w.useState(null),[j,C]=w.useState(""),[P,_]=w.useState(""),[q,W]=w.useState(""),[Q,he]=w.useState({mode:"local",reason:"init"}),[R,ee]=w.useState(typeof navigator>"u"?!0:navigator.onLine),[ae,Se]=w.useState(null);w.useEffect(()=>{let L=!0;try{ECX_noticeFn=O}catch{}const ECX_sync=We=>{L&&he(We.ready?{mode:"cloud",reason:""}:{mode:"local",reason:We.reason})},ECXretry=()=>{if(Bl().ready)return;Zr().then(ECX_sync).catch(()=>{})};Zr().then(ECX_sync).catch(()=>{}),setTimeout(ECXretry,4e3),setTimeout(ECXretry,12e3);const X=()=>{ee(!0),Al(),ECXretry()},Ie=()=>ee(!1);window.addEventListener("online",X),window.addEventListener("offline",Ie);const Ee=setInterval(()=>{ECXretry(),Al(),ECX_tick()},1e4),ECXf=()=>{ECX_tick(),ECXretry()},ECXv=()=>{document.visibilityState==="visible"&&(ECX_tick(),ECXretry())};window.addEventListener("focus",ECXf),document.addEventListener("visibilitychange",ECXv),setTimeout(()=>ECX_tick(),2500);return()=>{L=!1,window.removeEventListener("online",X),window.removeEventListener("offline",Ie),window.removeEventListener("focus",ECXf),document.removeEventListener("visibilitychange",ECXv),clearInterval(Ee)}},[]);
   /* v19.8.146: put him back on the view he was on, whatever it was. the class is only
      restored when it still exists; a class that was deleted falls back to the classes
@@ -12207,7 +12310,7 @@ table.ecxSheet td.ecxA{ color:#c0392b; font-weight:700; }
     appId: "1:595920993484:web:bcf4c4b014d20aad685669"
   };
   var SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
-  var V = "v19.8.187";
+  var V = "v19.8.188";
   var ADMIN_EMAIL = "abdalzyzmstf130@gmail.com";
 
   try {
@@ -12373,7 +12476,7 @@ table.ecxSheet td.ecxA{ color:#c0392b; font-weight:700; }
 (function () {
   if (window.__ecxAutoUpd) return;
   window.__ecxAutoUpd = 1;
-  var MINE = 'v19.8.187';
+  var MINE = 'v19.8.188';
   var KEY = 'ecx_auto_reload_v1';
   var busy = false;
   var done = false;
@@ -13991,7 +14094,7 @@ html.ecx185night #ecx185bar .clr185{background:#3a1f22;color:#ff9b9b}
 
 </script>
 <script id="ecx187rec">
-/* ===================== v19.8.187 - تسجيل الحصة =====================
+/* ===================== v19.8.188 - تسجيل الحصة =====================
    المدرس بس: صورة السبورة + صوت الحصة كله (الميك والطلاب) في فايل واحد.
    بيبدأ من زرار «التسجيل» في شريط الفصل، وبيقف بنفس الزرار، وبنهاية البث،
    وبالخروج من الفصل. الملف بيتنزّل على الجهاز، وبيتحفظ في تسجيلات الفصل،
@@ -14363,6 +14466,18 @@ html.ecx185night #ecx185bar .clr185{background:#3a1f22;color:#ff9b9b}
   window.ECX_REC_DRIVE = function (blob, info, notice) {
     try { elapsedAtStop = elapsed(info); } catch (_e) { elapsedAtStop = 0; }
     if (!elapsedAtStop) { try { elapsedAtStop = Number((info && info.seconds) || 0); } catch (_e) {} }
+    try {
+      var _secs = elapsedAtStop || 0;
+      if (window.ECX_YT_UI && window.ECX_YT && _secs >= 3) {
+        setTimeout(function () {
+          Promise.resolve(window.ECX_YT.newest(info && info.classId)).then(function (rec) {
+            if (!rec || rec.ytId) return;
+            try { rec.uploadTitle = (classTitle(info) + ' — ' + (String(rec.title || '') || new Date().toLocaleDateString('ar-EG'))).slice(0, 95); } catch (_e1) {}
+            window.ECX_YT_UI.prompt(rec);
+          }).catch(function () {});
+        }, 1200);
+      }
+    } catch (_e0) {}
     try { driveUpload(blob, info || {}, notice); } catch (e) {
       if (typeof notice === 'function') notice(T('التسجيل محفوظ على جهازك وفي تسجيلات الفصل، بس مش قادر أرفعه على درايف.', 'التسجيل محفوظ على جهازك وفي تسجيلات الفصل، بس مش قادر أرفعه على درايف.'));
     }
@@ -14406,6 +14521,367 @@ html.ecx185night #ecx185bar .clr185{background:#3a1f22;color:#ff9b9b}
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
+})();
+
+/* ===================== v19.8.188 - رفع الحصة على يوتيوب =====================
+   الحصة بتترفع على قناته بحالة «غير مدرج» (Unlisted)، واللينك بيتحفظ مع
+   التسجيل، فالطالب بيفتحه من تبويب «التسجيل» في الفصل وبيتفرج عليه جوه المنصة.
+   الدخول بحسابه على جوجل مرة واحدة، والرفع بيحصل من الصفحة نفسها.
+   ========================================================================= */
+(function () {
+  if (window.ECX_YT) return;
+
+  var CLIENT_ID = '853032603447-tueojq6o8suj3lurj0dfb2gjrpp9tef5.apps.googleusercontent.com';
+  var SCOPE = 'https://www.googleapis.com/auth/youtube.upload';
+  var GIS_SRC = 'https://accounts.google.com/gsi/client';
+  var DB = 'educircle_db', STORE = 'recordings';
+
+  var gisLoading = null, token = null, tokenExp = 0, busy = false;
+
+  function t(k, f) {
+    try { if (window.ECX_T) { var v = window.ECX_T(k); if (v && v !== k) return v; } } catch (_e) {}
+    return f;
+  }
+
+  function loadGis() {
+    if (window.google && window.google.accounts && window.google.accounts.oauth2) return Promise.resolve(true);
+    if (gisLoading) return gisLoading;
+    gisLoading = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = GIS_SRC;
+      s.async = true;
+      s.onload = function () { resolve(true); };
+      s.onerror = function () { reject(new Error('gis-load')); };
+      document.head.appendChild(s);
+    });
+    return gisLoading;
+  }
+
+  function getToken() {
+    if (token && Date.now() < tokenExp - 60000) return Promise.resolve(token);
+    return loadGis().then(function () {
+      return new Promise(function (resolve, reject) {
+        var g = window.google && window.google.accounts && window.google.accounts.oauth2;
+        if (!g) { reject(new Error('gis-missing')); return; }
+        var done = false;
+        var client = g.initTokenClient({
+          client_id: CLIENT_ID,
+          scope: SCOPE,
+          callback: function (resp) {
+            if (done) return;
+            if (resp && resp.access_token) {
+              done = true;
+              token = resp.access_token;
+              tokenExp = Date.now() + (Number(resp.expires_in || 3600) * 1000);
+              resolve(token);
+            } else {
+              done = true;
+              reject(new Error((resp && resp.error) || 'no-token'));
+            }
+          },
+          error_callback: function (err) {
+            if (done) return;
+            done = true;
+            reject(new Error((err && (err.type || err.message)) || 'closed'));
+          }
+        });
+        try { client.requestAccessToken({ prompt: '' }); } catch (e) { reject(e); }
+      });
+    });
+  }
+
+  function apiError(status, text) {
+    var e = new Error('yt-' + status);
+    e.status = status;
+    e.body = String(text || '').slice(0, 300);
+    try {
+      var j = JSON.parse(text);
+      var er = j && j.error;
+      e.reason = (er && er.errors && er.errors[0] && er.errors[0].reason) || (er && er.status) || '';
+    } catch (_e) {}
+    return e;
+  }
+
+  function initSession(tok, blob, meta) {
+    var url = 'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status';
+    return fetch(url, {
+      method: 'POST',
+      headers: {
+        'authorization': 'Bearer ' + tok,
+        'content-type': 'application/json; charset=UTF-8',
+        'x-upload-content-type': blob.type || 'video/webm',
+        'x-upload-content-length': String(blob.size)
+      },
+      body: JSON.stringify({
+        snippet: { title: String(meta.title || 'EduCircle lesson').slice(0, 100), description: String(meta.description || '').slice(0, 4900), categoryId: '27' },
+        status: { privacyStatus: 'unlisted', selfDeclaredMadeForKids: false }
+      })
+    }).then(function (res) {
+      if (!res.ok) return res.text().then(function (tx) { throw apiError(res.status, tx); });
+      var loc = res.headers.get('location') || res.headers.get('Location');
+      if (!loc) throw new Error('yt-no-location');
+      return loc;
+    });
+  }
+
+  function putBlob(loc, blob, tok, onProgress) {
+    return new Promise(function (resolve, reject) {
+      var xhr = new XMLHttpRequest();
+      xhr.open('PUT', loc, true);
+      try {
+        xhr.setRequestHeader('authorization', 'Bearer ' + tok);
+        xhr.setRequestHeader('content-type', blob.type || 'video/webm');
+      } catch (_e) {}
+      xhr.upload.onprogress = function (ev) {
+        if (ev && ev.lengthComputable && onProgress) { try { onProgress(Math.round(ev.loaded / ev.total * 100)); } catch (_e) {} }
+      };
+      xhr.onload = function () {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try { resolve(JSON.parse(xhr.responseText || '{}')); } catch (_e) { resolve({}); }
+        } else {
+          reject(apiError(xhr.status, xhr.responseText));
+        }
+      };
+      xhr.onerror = function () { reject(new Error('yt-network')); };
+      xhr.ontimeout = function () { reject(new Error('yt-network')); };
+      xhr.send(blob);
+    });
+  }
+
+  function message(e) {
+    var m = String((e && (e.message || e)) || '');
+    var st = Number((e && e.status) || 0);
+    if (m === 'gis-load' || m === 'gis-missing') return t('مش قادر أحمّل دخول جوجل. اتأكد من النت وجرّب تاني.', 'مش قادر أحمّل دخول جوجل. اتأكد من النت وجرّب تاني.');
+    if (m === 'closed' || m === 'popup_closed' || m === 'access_denied') return t('انت مقفلتش نافذة جوجل قبل ما توافق، فمفيش رفع.', 'انت قفلت نافذة جوجل قبل ما توافق، فمفيش رفع.');
+    if (st === 401 || m === 'yt-401') return t('جلسة جوجل انتهت. دوس تاني ووافق من جديد.', 'جلسة جوجل انتهت. دوس تاني ووافق من جديد.');
+    if (st === 403) return t('يوتيوب رفض الرفع (حد الاستخدام أو القناة مش متظبطة). جرّب تاني بعد شوية.', 'يوتيوب رفض الرفع (حد الاستخدام أو القناة مش متظبطة). جرّب تاني بعد شوية.');
+    if (m === 'yt-network') return t('النت قطع أثناء الرفع. جرّب تاني.', 'النت قطع أثناء الرفع. جرّب تاني.');
+    return t('مش قادر أرفع على يوتيوب دلوقتي. جرّب تاني.', 'مش قادر أرفع على يوتيوب دلوقتي. جرّب تاني.');
+  }
+
+  function openDb() {
+    return new Promise(function (res, rej) {
+      var r = indexedDB.open(DB);
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  function recGet(id) {
+    return openDb().then(function (db) {
+      return new Promise(function (res) {
+        try {
+          var g = db.transaction(STORE, 'readonly').objectStore(STORE).get(id);
+          g.onsuccess = function () { res(g.result || null); };
+          g.onerror = function () { res(null); };
+        } catch (e) { res(null); }
+      });
+    }).catch(function () { return null; });
+  }
+  function recNewest(classId) {
+    return openDb().then(function (db) {
+      return new Promise(function (res) {
+        try {
+          var g = db.transaction(STORE, 'readonly').objectStore(STORE).getAll();
+          g.onsuccess = function () {
+            var rows = (g.result || []).filter(function (r) { return r && r.blob && (!classId || r.classId === classId); });
+            rows.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+            res(rows[0] || null);
+          };
+          g.onerror = function () { res(null); };
+        } catch (e) { res(null); }
+      });
+    }).catch(function () { return null; });
+  }
+  function recPut(rec) {
+    return openDb().then(function (db) {
+      return new Promise(function (res) {
+        try {
+          var tx = db.transaction(STORE, 'readwrite');
+          tx.objectStore(STORE).put(rec);
+          tx.oncomplete = function () { res(true); };
+          tx.onerror = function () { res(false); };
+        } catch (e) { res(false); }
+      });
+    }).catch(function () { return false; });
+  }
+
+  function saveLink(rec, made) {
+    var id = String((made && made.id) || '');
+    if (!id) return Promise.resolve(null);
+    var url = 'https://youtu.be/' + id;
+    var next = Object.assign({}, rec, { ytId: id, ytUrl: url, ytAt: Date.now(), ytTitle: (made && made.snippet && made.snippet.title) || rec.uploadTitle || rec.title || '' });
+    return recPut(next).then(function () {
+      try {
+        if (window.ECX_CLOUD && window.ECX_CLOUD.recSet && rec.classId) window.ECX_CLOUD.recSet(rec.classId, next);
+      } catch (_e) {}
+      return url;
+    });
+  }
+
+  function start(rec, opts) {
+    opts = opts || {};
+    var onStep = typeof opts.onStep === 'function' ? opts.onStep : function () {};
+    if (busy) return Promise.reject(new Error('busy'));
+    if (!rec || !rec.blob) return Promise.reject(new Error('no-blob'));
+    if (rec.ytId) return Promise.resolve(rec.ytUrl || ('https://youtu.be/' + rec.ytId));
+    busy = true;
+    onStep('auth', 0);
+    return getToken()
+      .then(function (tok) {
+        onStep('init', 0);
+        return initSession(tok, rec.blob, { title: rec.uploadTitle || rec.title || 'EduCircle lesson', description: t('درس مسجل من منصة الريحاني أكاديمي.', 'درس مسجل من منصة الريحاني أكاديمي.') }).then(function (loc) {
+          onStep('upload', 0);
+          return putBlob(loc, rec.blob, tok, function (p) { onStep('upload', p); });
+        });
+      })
+      .then(function (made) {
+        return saveLink(rec, made).then(function (url) {
+          busy = false;
+          if (!url) throw new Error('yt-no-id');
+          onStep('done', 100, url);
+          return url;
+        });
+      })
+      .catch(function (e) {
+        busy = false;
+        onStep('error', 0, null, message(e));
+        throw e;
+      });
+  }
+
+  window.ECX_YT = {
+    start: start,
+    newest: recNewest,
+    get: recGet,
+    play: function (rec) {
+      var id = rec && (rec.ytId || (rec.ytUrl ? String(rec.ytUrl).split('/').pop() : ''));
+      return id || '';
+    }
+  };
+})();
+
+/* ---- the little panel that offers the YouTube upload after a recording ---- */
+(function () {
+  if (window.ECX_YT_UI) return;
+
+  function t(k, f) {
+    try { if (window.ECX_T) { var v = window.ECX_T(k); if (v && v !== k) return v; } } catch (_e) {}
+    return f;
+  }
+
+  function host() {
+    var h = document.getElementById('ecxYtPanel');
+    if (h) return h;
+    h = document.createElement('div');
+    h.id = 'ecxYtPanel';
+    h.setAttribute('style', 'position:fixed;bottom:14px;left:14px;z-index:2147482000;max-width:min(360px,86vw);background:#fff;color:#102b50;border:1px solid rgba(16,43,80,.14);border-radius:14px;box-shadow:0 12px 34px rgba(10,25,45,.24);padding:12px 14px;font:600 13px/1.6 Cairo,system-ui,sans-serif;direction:rtl;display:none');
+    document.body.appendChild(h);
+    return h;
+  }
+
+  function close() {
+    var h = document.getElementById('ecxYtPanel');
+    if (h && h.parentNode) h.parentNode.removeChild(h);
+  }
+
+  function btn(label, primary, fn) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.setAttribute('style', 'border:0;border-radius:10px;padding:8px 14px;font:700 13px/1.2 inherit;cursor:pointer;' + (primary ? 'background:#c4302b;color:#fff' : 'background:#eef3f9;color:#102b50'));
+    b.onclick = fn;
+    return b;
+  }
+
+  function bar() {
+    var wrap = document.createElement('div');
+    wrap.setAttribute('style', 'margin-top:8px;height:8px;border-radius:99px;background:#e6edf6;overflow:hidden');
+    var fill = document.createElement('div');
+    fill.setAttribute('style', 'height:100%;width:0%;background:#c4302b;transition:width .25s ease');
+    wrap.appendChild(fill);
+    return { wrap: wrap, fill: fill };
+  }
+
+  function prompt(rec) {
+    if (!rec || !rec.blob) return;
+    if (rec.ytId) return;
+    if (!window.ECX_YT) return;
+    var h = host();
+    h.innerHTML = '';
+    h.style.display = 'block';
+    var title = document.createElement('b');
+    title.textContent = t('الحصة اتحفظت', 'الحصة اتحفظت');
+    title.setAttribute('style', 'display:block;font-size:14px');
+    var sub = document.createElement('small');
+    sub.textContent = t('تقدر ترفعها على يوتيوب (غير مدرجة) عشان الطلبة يتفرجوا عليها من أي جهاز.', 'تقدر ترفعها على يوتيوب (غير مدرجة) عشان الطلبة يتفرجوا عليها من أي جهاز.');
+    sub.setAttribute('style', 'display:block;color:#5b6b82;font-weight:600;margin:2px 0 10px');
+    var row = document.createElement('div');
+    row.setAttribute('style', 'display:flex;gap:8px;align-items:center;flex-wrap:wrap');
+    var go = btn(t('ارفع على يوتيوب', 'ارفع على يوتيوب'), true, function () { run(rec, h); });
+    var no = btn(t('مش دلوقتي', 'مش دلوقتي'), false, close);
+    row.appendChild(go); row.appendChild(no);
+    h.appendChild(title); h.appendChild(sub); h.appendChild(row);
+  }
+
+  function run(rec, h) {
+    h.innerHTML = '';
+    var title = document.createElement('b');
+    title.textContent = t('بيرفع على يوتيوب…', 'بيرفع على يوتيوب…');
+    title.setAttribute('style', 'display:block;font-size:14px');
+    var sub = document.createElement('small');
+    sub.textContent = t('سيب الصفحة مفتوحة لحد ما يخلص.', 'سيب الصفحة مفتوحة لحد ما يخلص.');
+    sub.setAttribute('style', 'display:block;color:#5b6b82;font-weight:600;margin:2px 0 6px');
+    var b = bar();
+    h.appendChild(title); h.appendChild(sub); h.appendChild(b.wrap);
+    window.ECX_YT.start(rec, {
+      onStep: function (step, pct, url, err) {
+        if (step === 'upload') { b.fill.style.width = Math.max(2, pct || 0) + '%'; title.textContent = t('بيرفع على يوتيوب… ', 'بيرفع على يوتيوب… ') + (pct || 0) + '%'; }
+        else if (step === 'init') { title.textContent = t('بيبدأ الرفع…', 'بيبدأ الرفع…'); }
+        else if (step === 'auth') { title.textContent = t('مستني موافقة جوجل…', 'مستني موافقة جوجل…'); }
+        else if (step === 'done') { done(h, rec, url); }
+        else if (step === 'error') { failed(h, err); }
+      }
+    }).catch(function () {});
+  }
+
+  function done(h, rec, url) {
+    h.innerHTML = '';
+    var title = document.createElement('b');
+    title.textContent = t('اترفعت على يوتيوب ✅', 'اترفعت على يوتيوب ✅');
+    title.setAttribute('style', 'display:block;font-size:14px;color:#1f7a4d');
+    var sub = document.createElement('small');
+    sub.textContent = t('الطلبة هيلاقوها في تبويب «التسجيل» في الفصل ويتفرجوا عليها من هناك.', 'الطلبة هيلاقوها في تبويب «التسجيل» في الفصل ويتفرجوا عليها من هناك.');
+    sub.setAttribute('style', 'display:block;color:#5b6b82;font-weight:600;margin:2px 0 10px');
+    var row = document.createElement('div');
+    row.setAttribute('style', 'display:flex;gap:8px;align-items:center;flex-wrap:wrap');
+    var a = document.createElement('a');
+    a.href = url || '#';
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = t('افتح على يوتيوب', 'افتح على يوتيوب');
+    a.setAttribute('style', 'background:#102b50;color:#fff;border-radius:10px;padding:8px 14px;font:700 13px/1.2 inherit;text-decoration:none');
+    var no = btn(t('تم', 'تم'), false, close);
+    row.appendChild(a); row.appendChild(no);
+    h.appendChild(title); h.appendChild(sub); h.appendChild(row);
+    try { window.ECX_YT_LAST = url; } catch (_e) {}
+  }
+
+  function failed(h, err) {
+    h.innerHTML = '';
+    var title = document.createElement('b');
+    title.textContent = t('الرفع ماحصلش', 'الرفع ماحصلش');
+    title.setAttribute('style', 'display:block;font-size:14px;color:#c0261c');
+    var sub = document.createElement('small');
+    sub.textContent = err || t('جرّب تاني بعد شوية.', 'جرّب تاني بعد شوية.');
+    sub.setAttribute('style', 'display:block;color:#5b6b82;font-weight:600;margin:2px 0 10px');
+    var row = document.createElement('div');
+    row.setAttribute('style', 'display:flex;gap:8px');
+    var no = btn(t('تمام', 'تمام'), false, close);
+    row.appendChild(no);
+    h.appendChild(title); h.appendChild(sub); h.appendChild(row);
+  }
+
+  window.ECX_YT_UI = { prompt: prompt, close: close, run: run, done: done, failed: failed };
 })();
 
 </script>
