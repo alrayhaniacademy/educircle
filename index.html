@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
   <head>
 <style id="ecxThemeBase">html{background:#f4f7fb;color-scheme:light}html[data-theme=dark]{background:#0f1620;color-scheme:dark}</style>
-    <meta charset="UTF-8" /><meta name="ecx-version" content="v19.8.276" />
+    <meta charset="UTF-8" /><meta name="ecx-version" content="v19.8.277" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Scheherazade+New:wght@400;700&display=swap" />
@@ -5559,6 +5559,23 @@ function ecxBoardPublishState(open, force) {
   } catch (_) { return false; }
 }
 
+function ecxBoardPublishHeartbeat() {
+  const ctx = window.ECX_LIVE_CTX || {};
+  if (ctx.role !== 'teacher' && ctx.role !== 'admin') return false;
+  const page = document.querySelector('.livePage.ecxRoom');
+  const openId = String(window.__ecxBoardOpenId || '');
+  if (!page || !page.classList.contains('ecxBoardOpen') || !openId) return false;
+  try {
+    const room = window.__ecxGetRoom ? window.__ecxGetRoom() : null;
+    if (!room || !room.localParticipant) return false;
+    const result = room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ t: 'ecxboard', alive: true, openId: openId, at: Date.now() })), { reliable: true });
+    if (result && typeof result.catch === 'function') result.catch(function () {
+      if (page.classList.contains('ecxBoardOpen')) page.__ecxBoardHeartbeatAt = 0;
+    });
+    return true;
+  } catch (_) { return false; }
+}
+
 function ecxBoardStateWatchStop(page) {
   const target = page || window.__ecxBoardStatePage || document.querySelector('.livePage.ecxRoom');
   if (!target) return;
@@ -5570,6 +5587,7 @@ function ecxBoardStateWatchStop(page) {
     try { target.__ecxBoardStateObserver.disconnect(); } catch (_) {}
     target.__ecxBoardStateObserver = null;
   }
+  target.__ecxBoardHeartbeatAt = 0;
   target.__ecxBoardStateWatch = false;
   if (window.__ecxBoardStatePage === target) window.__ecxBoardStatePage = null;
 }
@@ -5597,17 +5615,41 @@ function ecxBoardStateWatch() {
       page.__ecxBoardStateWatch = true;
     } catch (_) { page.__ecxBoardStateObserver = null; }
   }
+  function ensureBoardHeadCloseHook() {
+    const head = page.querySelector('.boardHead');
+    if (!head || head.__ecxBoardHeadCloseHook) return;
+    head.__ecxBoardHeadCloseHook = true;
+    head.addEventListener('click', function () {
+      if (!page.classList.contains('ecxBoardOpen')) return;
+      setTimeout(function () {
+        const current = document.querySelector('.livePage.ecxRoom');
+        if (current === page && page.classList.contains('ecxBoardOpen')) return;
+        const hadOpenState = page.__ecxBoardObservedOpen === true || page.__ecxBoardLastSentOpen === true || window.__ecxBoardLastSentOpen === true;
+        if (hadOpenState) ecxBoardPublishState(false, true);
+      }, 0);
+    }, true);
+  }
   function syncState() {
     if (document.querySelector('.livePage.ecxRoom') !== page || !page.isConnected) {
       ecxBoardStateWatchStop(page);
       return;
     }
     ensureObserver();
+    ensureBoardHeadCloseHook();
     const open = page.classList.contains('ecxBoardOpen');
     const wasObservedOpen = page.__ecxBoardObservedOpen;
     page.__ecxBoardObservedOpen = open;
     if (wasObservedOpen !== open) ecxBoardPublishState(open, !open);
     else if (open !== page.__ecxBoardLastSentOpen) ecxBoardPublishState(open, !open);
+    if (!open) page.__ecxBoardHeartbeatAt = 0;
+    else {
+      const now = Date.now();
+      if (!page.__ecxBoardHeartbeatAt) page.__ecxBoardHeartbeatAt = now;
+      else if (now - page.__ecxBoardHeartbeatAt >= 2000) {
+        page.__ecxBoardHeartbeatAt = now;
+        ecxBoardPublishHeartbeat();
+      }
+    }
   }
   ensureObserver();
   if (!page.__ecxBoardStateTimer) page.__ecxBoardStateTimer = setInterval(syncState, 500);
@@ -6494,7 +6536,7 @@ function ecxBoardStageSync() {
     box.__ecxOpen = open;
     if (open) {
       ecxBoardSized();
-      if (ecxBoards[ecxBoardIdx] && ecxBoards[ecxBoardIdx].data) ecxBoardPaint(ecxBoardIdx);
+      if (ecxBoardCanEdit() && ecxBoards[ecxBoardIdx] && ecxBoards[ecxBoardIdx].data) ecxBoardPaint(ecxBoardIdx);
     }
   }
   if (!ecxBoardCanEdit()) {
@@ -8579,16 +8621,22 @@ function ecxBoardAny() {
 function ecxBoardPaint(i) {
   const c = ecxBoardCanvas();
   if (!c) return;
+  const ctx = window.ECX_LIVE_CTX || {};
+  const student = !!document.querySelector('.livePage.ecxRoom') && ctx.role !== 'teacher' && ctx.role !== 'admin';
+  const token = student ? ((c.__ecxStudentPaintToken || 0) + 1) : 0;
+  const width = c.width, height = c.height;
+  if (student) c.__ecxStudentPaintToken = token;
   const g = c.getContext('2d');
-  try {
-    g.clearRect(0, 0, c.width, c.height);
-  } catch (_) {}
+  try { g.clearRect(0, 0, c.width, c.height); } catch (_) {}
   const d = ecxBoards[i] && ecxBoards[i].data;
   if (d) {
     const img = new Image();
     img.onload = () => {
+      if (student && (c.__ecxStudentPaintToken !== token || i !== ecxBoardIdx || c.width !== width || c.height !== height)) return;
       try {
-        g.drawImage(img, 0, 0, c.width, c.height);
+        const target = c.getContext('2d');
+        if (student) target.clearRect(0, 0, c.width, c.height);
+        target.drawImage(img, 0, 0, c.width, c.height);
       } catch (_) {}
     };
     img.src = d;
@@ -9534,6 +9582,10 @@ window.ECX_BOARD_SYNC = dbg;
   var lastRequestedOpenId = '';
   var activeBoardOpenId = '';
   var dismissedBoardOpenId = '';
+  var studentBoardWatchTimer = null;
+  var studentBoardLastPacketAt = 0;
+  var studentBoardMisses = 0;
+  var studentBoardWatchOpenId = '';
 
   var TARGET = 120000;   // chars of base64 we accept for one board frame
   var CHUNK = 10000;     // chars per data message, well under the channel limit
@@ -9662,9 +9714,74 @@ window.ECX_BOARD_SYNC = dbg;
     return ctx.role === 'teacher' || ctx.role === 'admin';
   }
 
+  function ensureStudentBoardLayoutStyle() {
+    if (document.getElementById('ecxStudentBoardLayoutStyle')) return;
+    var style = document.createElement('style');
+    style.id = 'ecxStudentBoardLayoutStyle';
+    style.textContent = 'html body .livePage.ecxRoom:not(.ecxTeacher).ecxBoardOpen .boardBox{display:flex!important;flex-direction:column!important;position:fixed!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;z-index:4!important;overflow:hidden!important;box-sizing:border-box!important} html body .livePage.ecxRoom:not(.ecxTeacher).ecxBoardOpen .boardBox canvas.boardCanvas{display:block!important;flex:1 1 auto!important;min-height:0!important;width:100%!important;height:100%!important;pointer-events:none!important;cursor:default!important}';
+    document.head.appendChild(style);
+  }
+
   function boardOpen() {
     var page = document.querySelector('.livePage.ecxRoom');
     return !!(page && page.classList.contains('ecxBoardOpen'));
+  }
+
+  function stopStudentBoardWatch() {
+    if (studentBoardWatchTimer) { clearInterval(studentBoardWatchTimer); studentBoardWatchTimer = null; }
+    studentBoardLastPacketAt = 0;
+    studentBoardMisses = 0;
+    studentBoardWatchOpenId = '';
+  }
+
+  function clearStudentBoardSurface() {
+    stopStudentBoardWatch();
+    var page = document.querySelector('.livePage.ecxRoom');
+    if (page) {
+      page.classList.remove('ecxBoardOpen');
+      var btn = page.querySelector('.ecxBoardBtn');
+      if (btn) btn.classList.remove('active');
+      page.style.removeProperty('grid-template-rows');
+      page.style.removeProperty('grid-template-columns');
+      page.style.removeProperty('grid-template-areas');
+    }
+    lastRequestedOpenId = '';
+    activeBoardOpenId = '';
+    window.__ecxBoardStudentOpenId = '';
+    dismissedBoardOpenId = '';
+    parts = Object.create(null);
+    document.querySelectorAll('#ecxBoardViewer,#ecxBoardStage,#ecxStudentBoardCaption,.ecxBoardStage,#ecxBoardViewerWait').forEach(function (el) { el.remove(); });
+    try { ecxReskinSync(); } catch (_) {}
+  }
+
+  function startStudentBoardWatch(openId) {
+    stopStudentBoardWatch();
+    studentBoardWatchOpenId = String(openId || activeBoardOpenId || '');
+    studentBoardLastPacketAt = Date.now();
+    studentBoardMisses = 0;
+    studentBoardWatchTimer = setInterval(function () {
+      var ctx = window.ECX_LIVE_CTX || {};
+      var page = document.querySelector('.livePage.ecxRoom');
+      if (ctx.role === 'teacher' || ctx.role === 'admin' || !page || !page.classList.contains('ecxBoardOpen') || String(activeBoardOpenId || '') !== studentBoardWatchOpenId) {
+        stopStudentBoardWatch();
+        return;
+      }
+      if (Date.now() - studentBoardLastPacketAt < 7000) { studentBoardMisses = 0; return; }
+      studentBoardMisses++;
+      if (studentBoardMisses >= 2) clearStudentBoardSurface();
+    }, 1000);
+  }
+
+  function noteStudentBoardPacket(m) {
+    var ctx = window.ECX_LIVE_CTX || {};
+    if (ctx.role === 'teacher' || ctx.role === 'admin' || !m || m.t !== 'ecxboard' || m.open === false) return;
+    var page = document.querySelector('.livePage.ecxRoom');
+    if (!page || !page.classList.contains('ecxBoardOpen')) return;
+    var activeId = String(activeBoardOpenId || '');
+    var packetId = String(m.openId || '');
+    if (packetId && activeId && packetId !== activeId) return;
+    studentBoardLastPacketAt = Date.now();
+    studentBoardMisses = 0;
   }
 
   function currentOpenId() {
@@ -9705,22 +9822,7 @@ window.ECX_BOARD_SYNC = dbg;
   }
 
   function boardViewerWaiting(openId) {
-    var v = viewerBox();
-    var body = v.querySelector('.ecxBVBody');
-    var pic = v.querySelector('#ecxBoardViewerImg');
-    if (pic) { pic.removeAttribute('src'); pic.style.display = 'none'; }
-    var wait = v.querySelector('#ecxBoardViewerWait');
-    if (!wait) {
-      wait = document.createElement('div');
-      wait.id = 'ecxBoardViewerWait';
-      wait.setAttribute('style', 'display:grid;place-items:center;width:100%;height:100%;min-height:60vh;background:#fff;color:#5b6b82;font:700 16px/1.5 Cairo,system-ui,sans-serif;text-align:center');
-      body.appendChild(wait);
-    }
-    wait.textContent = 'بنستنى سبورة المدرس';
-    wait.style.display = 'grid';
-    v.setAttribute('data-openid', String(openId || ''));
-    v.setAttribute('data-full', '1');
-    v.setAttribute('data-state', 'open');
+    boardViewerClose();
   }
 
   function boardViewerClose() {
@@ -9898,6 +10000,22 @@ window.ECX_BOARD_SYNC = dbg;
   }
 
 
+  function ecxBoardStudentCaption() {
+    var ctx = window.ECX_LIVE_CTX || {};
+    if (ctx.role === 'teacher' || ctx.role === 'admin') return;
+    var page = document.querySelector('.livePage.ecxRoom');
+    if (!page || !page.classList.contains('ecxBoardOpen')) return;
+    var label = document.getElementById('ecxStudentBoardCaption');
+    if (!label) {
+      label = document.createElement('span');
+      label.id = 'ecxStudentBoardCaption';
+      label.setAttribute('style', 'position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:9;background:rgba(255,255,255,.92);color:#102b50;font:700 12px/1.4 Cairo,system-ui,sans-serif;padding:3px 10px;border-radius:8px;pointer-events:none');
+      document.body.appendChild(label);
+    }
+    var position = window.__ecxBoardPos || 'سبورة المعلم';
+    if (label.textContent !== position) label.textContent = position;
+  }
+
   function boardStage(imgDataUrl) {
     var ctx = window.ECX_LIVE_CTX || {};
     if (ctx.role === 'teacher') return;
@@ -9935,6 +10053,7 @@ window.ECX_BOARD_SYNC = dbg;
       if (bytes && bytes.payload && bytes.payload.byteLength !== undefined) bytes = bytes.payload;
       var txt = new TextDecoder().decode(bytes);
       var m = JSON.parse(txt);
+      if (m && m.t === 'ecxboard' && m.open !== true && m.open !== false) noteStudentBoardPacket(m);
       if (m && m.t === 'ecxboardreq') {
         var ctx = window.ECX_LIVE_CTX || {};
         var peer = participant && participant.identity;
@@ -9956,32 +10075,30 @@ window.ECX_BOARD_SYNC = dbg;
         return;
       }
       if (m && m.t === 'ecxboard' && m.open === false) {
-        try {
-          var closePage = document.querySelector('.livePage.ecxRoom');
-          if (closePage) {
-            closePage.classList.remove('ecxBoardOpen');
-            const closeButton = closePage.querySelector('.ecxBoardBtn');
-            if (closeButton) closeButton.classList.remove('active');
-          }
-          try { ecxReskinSync(); } catch (_e) {}
-        } catch (_e) {}
         var closeCtx = window.ECX_LIVE_CTX || {};
         if (closeCtx.role === 'teacher' || closeCtx.role === 'admin') {
-          try { window.__ecxBoardOpenId = ''; window.__ecxBoardLastSentOpen = false; if (closePage) closePage.__ecxBoardLastSentOpen = false; } catch (_) {}
-        } else {
-          lastRequestedOpenId = '';
-          activeBoardOpenId = '';
-          window.__ecxBoardStudentOpenId = '';
-          dismissedBoardOpenId = '';
-          parts = Object.create(null);
-          boardViewerClose();
-        }
+          try {
+            var closePage = document.querySelector('.livePage.ecxRoom');
+            if (closePage) {
+              closePage.classList.remove('ecxBoardOpen');
+              const closeButton = closePage.querySelector('.ecxBoardBtn');
+              if (closeButton) closeButton.classList.remove('active');
+              closePage.style.removeProperty('grid-template-rows');
+              closePage.style.removeProperty('grid-template-columns');
+              closePage.style.removeProperty('grid-template-areas');
+            }
+            window.__ecxBoardOpenId = ''; window.__ecxBoardLastSentOpen = false;
+            if (closePage) closePage.__ecxBoardLastSentOpen = false;
+            try { ecxReskinSync(); } catch (_e) {}
+          } catch (_) {}
+        } else clearStudentBoardSurface();
         return;
       }
       if (m && m.t === 'ecxboard' && m.open === true) {
         try {
           const pg = document.querySelector('.livePage.ecxRoom');
           if (pg) {
+            ensureStudentBoardLayoutStyle();
             pg.classList.add('ecxBoardOpen');
             const bb = pg.querySelector('.ecxBoardBtn');
             if (bb) bb.classList.add('active');
@@ -10000,7 +10117,9 @@ window.ECX_BOARD_SYNC = dbg;
           }
           activeBoardOpenId = openId;
           window.__ecxBoardStudentOpenId = openId;
-          if (dismissedBoardOpenId !== openId) boardViewerWaiting(openId);
+          dismissedBoardOpenId = '';
+          boardViewerClose();
+          startStudentBoardWatch(openId);
           if (m.reply) lastRequestedOpenId = openId;
           else if (lastRequestedOpenId !== openId) {
             lastRequestedOpenId = openId;
@@ -10051,8 +10170,8 @@ window.ECX_BOARD_SYNC = dbg;
     if (typeof ecxBoardPaint === 'function' && i === ecxBoardIdx) ecxBoardPaint(i);
     dbg.applied++;
     window.__ecxBoardPos = (m.n > 1) ? ('سبورة المعلم — ' + (i + 1) + ' من ' + m.n) : 'سبورة المعلم';
-    boardStage(m.img);
-    if (!student || dismissedBoardOpenId !== activeBoardOpenId) ecxBoardViewer(m.img, i, m.n, m.rot);
+    if (!student) { boardStage(m.img); ecxBoardViewer(m.img, i, m.n, m.rot); }
+    else ecxBoardStudentCaption();
   }
 
   function recvChunk(m) {
@@ -10203,11 +10322,7 @@ window.ECX_BOARD_SYNC = dbg;
             var teacherId = String(ctx.teacherId || '');
             var identity = String(participant && participant.identity || '').split('~')[0];
             if (boardTeacher() || !teacherId || identity !== teacherId) return;
-            var page = document.querySelector('.livePage.ecxRoom');
-            if (page) page.classList.remove('ecxBoardOpen');
-            activeBoardOpenId = ''; window.__ecxBoardStudentOpenId = '';
-            lastRequestedOpenId = ''; dismissedBoardOpenId = '';
-            parts = Object.create(null); boardViewerClose();
+            clearStudentBoardSurface();
           } catch (_) {}
         });
       }
@@ -10456,7 +10571,7 @@ function matEyeIcon(){
 function matPenIcon(){
   return s.jsx("svg",{width:14,height:14,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",children:s.jsx("path",{d:"M4 20h4L20 8l-4-4L4 16v4z"})});
 }
-const sh="educircle_theme_v1";function zc(){try{const a=localStorage.getItem(sh);if(a==="light"||a==="dark")return a}catch{}return"light"}function zy(){try{return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches}catch{return!1}}function jf(a){return a==="dark"?"dark":"light"}function rh(a){try{document.documentElement.dataset.theme=jf(a),document.documentElement.style.colorScheme=jf(a)}catch{}}function Ey(a){try{localStorage.setItem(sh,a)}catch{}rh(a)}rh(zc());const Ec=6e5;function pc(a){let c="";for(let u=0;u<a.length;u++)c+=String.fromCharCode(a[u]);return btoa(c)}function mc(a){const c=atob(String(a||"")),u=new Uint8Array(c.length);for(let h=0;h<c.length;h++)u[h]=c.charCodeAt(h);return u}function Hc(){try{return!!(typeof crypto<"u"&&crypto.subtle&&crypto.getRandomValues)}catch{return!1}}async function lh(a,c,u){const h=new TextEncoder,p=await crypto.subtle.importKey("raw",h.encode(String(a||"")),"PBKDF2",!1,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:c,iterations:u,hash:"SHA-256"},p,{name:"AES-GCM",length:256},!1,["encrypt","decrypt"])}async function Ty(a,c){if(!Hc())throw new Error("no-crypto");const u=crypto.getRandomValues(new Uint8Array(16)),h=crypto.getRandomValues(new Uint8Array(12)),p=await lh(c,u,Ec),y=new TextEncoder().encode(JSON.stringify(a)),j=await crypto.subtle.encrypt({name:"AES-GCM",iv:h},p,y);return{app:"EduCircle",kind:"encrypted-backup",version:1,createdAt:new Date().toISOString(),kdf:{name:"PBKDF2",hash:"SHA-256",iterations:Ec,salt:pc(u)},cipher:{name:"AES-GCM",iv:pc(h)},payload:pc(new Uint8Array(j))}}async function Ry(a,c){if(!Hc())throw new Error("no-crypto");const u=Number(a&&a.kdf&&a.kdf.iterations)||Ec,h=mc(a.kdf.salt),p=mc(a.cipher.iv),y=await lh(c,h,u);let j;try{j=await crypto.subtle.decrypt({name:"AES-GCM",iv:p},y,mc(a.payload))}catch{throw new Error("bad-password")}return JSON.parse(new TextDecoder().decode(j))}try{window.ECX_T=l}catch(_ecxT){}const Cs="الريحاني اكاديمي";l(Cs);const si="v19.8.276",hi="educircle_chat_v1";function ah(a){try{const c=JSON.parse(localStorage.getItem(hi)||"{}")||{};return Array.isArray(c[a])?c[a]:[]}catch{return[]}}function wf(a,c){let u={};try{u=JSON.parse(localStorage.getItem(hi)||"{}")||{}}catch{u={}}u[a]=c.slice(-200),localStorage.setItem(hi,JSON.stringify(u));try{If(a,c)}catch{}}function pi(a,c,u){const h=new Blob([c],{type:u||"text/plain;charset=utf-8"}),p=URL.createObjectURL(h),y=document.createElement("a");y.href=p,y.download=a,document.body.appendChild(y),y.click(),setTimeout(()=>{URL.revokeObjectURL(p),y.remove()},1500)}function ih(a){const c=u=>String(u).padStart(2,"0");return a.getFullYear()+"-"+c(a.getMonth()+1)+"-"+c(a.getDate())}function Tc(){return ih(new Date)}function Py(a){if(!a)return"";const c=new Date(a);return isNaN(c.getTime())?"":Ul(ih(c))}function Ly(a){const c=String(a??"");return/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}function Za(a){return a.map(Ly).join(",")}const oh="16508702892";function ch(a,c){const u=(a.attendance||{})[zn()]||{},h=c.filter(C=>u[C.id]==="present").length,p=Math.max(0,c.length-h),y=[l("ملخص فصل «{title}»",{title:a.title}),l("عدد الطلاب: {n}",{n:c.length}),l("حضور النهاردة: {present} حاضر · {absent} غايب",{present:h,absent:p})],j=(a.quizzes||[]).slice(-3);return j.length===0?y.push(l("مفيش نتايج اختبارات لسه.")):j.forEach(C=>{const P=C.results||[];if(P.length===0){y.push(l("{quiz}: مفيش نتايج لسه",{quiz:C.title}));return}const _=Math.round(P.reduce((q,W)=>q+(W.total?W.score/W.total*100:0),0)/P.length);y.push(l("{quiz}: {n} نتيجة · متوسط {avg}%",{quiz:C.title,n:P.length,avg:_}))}),y.push(l("محتاج مساعدة في إيه؟")),y.join(`
+const sh="educircle_theme_v1";function zc(){try{const a=localStorage.getItem(sh);if(a==="light"||a==="dark")return a}catch{}return"light"}function zy(){try{return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches}catch{return!1}}function jf(a){return a==="dark"?"dark":"light"}function rh(a){try{document.documentElement.dataset.theme=jf(a),document.documentElement.style.colorScheme=jf(a)}catch{}}function Ey(a){try{localStorage.setItem(sh,a)}catch{}rh(a)}rh(zc());const Ec=6e5;function pc(a){let c="";for(let u=0;u<a.length;u++)c+=String.fromCharCode(a[u]);return btoa(c)}function mc(a){const c=atob(String(a||"")),u=new Uint8Array(c.length);for(let h=0;h<c.length;h++)u[h]=c.charCodeAt(h);return u}function Hc(){try{return!!(typeof crypto<"u"&&crypto.subtle&&crypto.getRandomValues)}catch{return!1}}async function lh(a,c,u){const h=new TextEncoder,p=await crypto.subtle.importKey("raw",h.encode(String(a||"")),"PBKDF2",!1,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:c,iterations:u,hash:"SHA-256"},p,{name:"AES-GCM",length:256},!1,["encrypt","decrypt"])}async function Ty(a,c){if(!Hc())throw new Error("no-crypto");const u=crypto.getRandomValues(new Uint8Array(16)),h=crypto.getRandomValues(new Uint8Array(12)),p=await lh(c,u,Ec),y=new TextEncoder().encode(JSON.stringify(a)),j=await crypto.subtle.encrypt({name:"AES-GCM",iv:h},p,y);return{app:"EduCircle",kind:"encrypted-backup",version:1,createdAt:new Date().toISOString(),kdf:{name:"PBKDF2",hash:"SHA-256",iterations:Ec,salt:pc(u)},cipher:{name:"AES-GCM",iv:pc(h)},payload:pc(new Uint8Array(j))}}async function Ry(a,c){if(!Hc())throw new Error("no-crypto");const u=Number(a&&a.kdf&&a.kdf.iterations)||Ec,h=mc(a.kdf.salt),p=mc(a.cipher.iv),y=await lh(c,h,u);let j;try{j=await crypto.subtle.decrypt({name:"AES-GCM",iv:p},y,mc(a.payload))}catch{throw new Error("bad-password")}return JSON.parse(new TextDecoder().decode(j))}try{window.ECX_T=l}catch(_ecxT){}const Cs="الريحاني اكاديمي";l(Cs);const si="v19.8.277",hi="educircle_chat_v1";function ah(a){try{const c=JSON.parse(localStorage.getItem(hi)||"{}")||{};return Array.isArray(c[a])?c[a]:[]}catch{return[]}}function wf(a,c){let u={};try{u=JSON.parse(localStorage.getItem(hi)||"{}")||{}}catch{u={}}u[a]=c.slice(-200),localStorage.setItem(hi,JSON.stringify(u));try{If(a,c)}catch{}}function pi(a,c,u){const h=new Blob([c],{type:u||"text/plain;charset=utf-8"}),p=URL.createObjectURL(h),y=document.createElement("a");y.href=p,y.download=a,document.body.appendChild(y),y.click(),setTimeout(()=>{URL.revokeObjectURL(p),y.remove()},1500)}function ih(a){const c=u=>String(u).padStart(2,"0");return a.getFullYear()+"-"+c(a.getMonth()+1)+"-"+c(a.getDate())}function Tc(){return ih(new Date)}function Py(a){if(!a)return"";const c=new Date(a);return isNaN(c.getTime())?"":Ul(ih(c))}function Ly(a){const c=String(a??"");return/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}function Za(a){return a.map(Ly).join(",")}const oh="16508702892";function ch(a,c){const u=(a.attendance||{})[zn()]||{},h=c.filter(C=>u[C.id]==="present").length,p=Math.max(0,c.length-h),y=[l("ملخص فصل «{title}»",{title:a.title}),l("عدد الطلاب: {n}",{n:c.length}),l("حضور النهاردة: {present} حاضر · {absent} غايب",{present:h,absent:p})],j=(a.quizzes||[]).slice(-3);return j.length===0?y.push(l("مفيش نتايج اختبارات لسه.")):j.forEach(C=>{const P=C.results||[];if(P.length===0){y.push(l("{quiz}: مفيش نتايج لسه",{quiz:C.title}));return}const _=Math.round(P.reduce((q,W)=>q+(W.total?W.score/W.total*100:0),0)/P.length);y.push(l("{quiz}: {n} نتيجة · متوسط {avg}%",{quiz:C.title,n:P.length,avg:_}))}),y.push(l("محتاج مساعدة في إيه؟")),y.join(`
 `)}function Iy(a){const c=String(a||"").trim().split(/\s+/).filter(Boolean);if(c.length===0)return"?";const u=c[0][0]||"",h=c.length>1?c[1][0]:c[0][1]||"";return(u+h).toUpperCase()}function Dy(a){const c=["#1676bd","#1d7a42","#5b3fbd","#b13434","#a8641b","#0f7b78"];let u=0;const h=String(a||"");for(let p=0;p<h.length;p++)u=u*31+h.charCodeAt(p)>>>0;return c[u%c.length]}function rt({name:a,userId:c,size:u=40}){const[h,p]=w.useState(""),[y,j]=w.useState(0);w.useEffect(()=>{let P=!0;return Tm(c).then(_=>{P&&p(_||"")}),()=>{P=!1}},[c,y]),w.useEffect(()=>{const P=()=>j(_=>_+1);return window.addEventListener("educircle-avatar",P),()=>window.removeEventListener("educircle-avatar",P)},[]);const C={width:u,height:u,fontSize:Math.max(11,Math.round(u*.38))};return h?s.jsx("img",{className:"avatarImg",src:h,alt:a||"",style:C}):s.jsx("span",{className:"avatarInitials",style:{...C,background:Dy(a)},children:Iy(a)})}function _y(a,c=200){return new Promise((u,h)=>{const p=new FileReader;p.onerror=()=>h(new Error("read")),p.onload=()=>{const y=new Image;y.onerror=()=>h(new Error("image")),y.onload=()=>{const j=document.createElement("canvas");j.width=c,j.height=c;const C=j.getContext("2d"),P=Math.min(y.width,y.height);C.drawImage(y,(y.width-P)/2,(y.height-P)/2,P,P,0,0,c,c),u(j.toDataURL("image/jpeg",.85))},y.src=p.result},p.readAsDataURL(a)})}function Rc(a){try{return new Date(a).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"})}catch{return""}}function My(){const ecxTopBack=w.useRef([]);const[a,c]=w.useState(()=>ay()),[u,h]=w.useState("home"),[p,y]=w.useState(null),[j,C]=w.useState(""),[P,_]=w.useState(""),[q,W]=w.useState(""),[Q,he]=w.useState({mode:"local",reason:"init"}),[R,ee]=w.useState(typeof navigator>"u"?!0:navigator.onLine),[ae,Se]=w.useState(null);w.useEffect(()=>{let L=!0;try{ECX_noticeFn=O}catch{}const ECX_sync=We=>{L&&he(We.ready?{mode:"cloud",reason:""}:{mode:"local",reason:We.reason})},ECXretry=()=>{if(Bl().ready)return;Zr().then(ECX_sync).catch(()=>{})};Zr().then(ECX_sync).catch(()=>{}),setTimeout(ECXretry,4e3),setTimeout(ECXretry,12e3);const X=()=>{ee(!0),Al(),ECXretry()},Ie=()=>ee(!1);window.addEventListener("online",X),window.addEventListener("offline",Ie);const Ee=setInterval(()=>{ECXretry(),Al(),ECX_tick()},1e4),ECXf=()=>{ECX_tick(),ECXretry()},ECXv=()=>{document.visibilityState==="visible"&&(ECX_tick(),ECXretry())};window.addEventListener("focus",ECXf),document.addEventListener("visibilitychange",ECXv),setTimeout(()=>ECX_tick(),2500);return()=>{L=!1,window.removeEventListener("online",X),window.removeEventListener("offline",Ie),window.removeEventListener("focus",ECXf),document.removeEventListener("visibilitychange",ECXv),clearInterval(Ee)}},[]);
   /* v19.8.146: put him back on the view he was on, whatever it was. the class is only
      restored when it still exists; a class that was deleted falls back to the classes
@@ -15217,7 +15332,7 @@ table.ecxSheet td.ecxA{ color:#c0392b; font-weight:700; }
     appId: "1:595920993484:web:bcf4c4b014d20aad685669"
   };
   var SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
-  var V = "v19.8.276";
+  var V = "v19.8.277";
   var ADMIN_EMAIL = "abdalzyzmstf130@gmail.com";
 
   try {
