@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
   <head>
 <style id="ecxThemeBase">html{background:#f4f7fb;color-scheme:light}html[data-theme=dark]{background:#0f1620;color-scheme:dark}</style>
-    <meta charset="UTF-8" /><meta name="ecx-version" content="v19.8.290" />
+    <meta charset="UTF-8" /><meta name="ecx-version" content="v19.8.292" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Scheherazade+New:wght@400;700&display=swap" />
@@ -168,6 +168,33 @@
 .ecx290cbtns{ display:flex; gap:8px; }
 .ecx290no,.ecx290yes{ flex:1 1 auto; font-family:inherit; font-size:13px; font-weight:800; padding:11px; border-radius:12px; border:1px solid #cfd8e3; background:#fff; color:#102b50; cursor:pointer; }
 .ecx290yes{ background:#b4232b; border-color:#b4232b; color:#fff; }
+
+/* ================= v19.8.292 ================= */
+.ecx292pager{display:flex;gap:8px;align-items:center;justify-content:center;margin:10px 0;flex-wrap:wrap}
+.ecx292pginfo{font-size:12px;opacity:.75}
+.ecx292groups{display:flex;gap:6px;overflow:auto;padding:2px 0 8px;flex-wrap:wrap}
+.ecx292group{border:1px solid rgba(0,0,0,.12);background:transparent;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.ecx292group.active{background:#1c7a44;color:#fff;border-color:#1c7a44}
+.ecx292check .ecx292checkHead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ecx292checkList{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.ecx292checkRow{display:flex;gap:8px;align-items:center;border:1px solid rgba(0,0,0,.08);background:transparent;border-radius:10px;padding:8px 10px;font:inherit;text-align:right;cursor:pointer}
+.ecx292checkRow.done{opacity:.6;cursor:default}
+.ecx292checkRow.done span:last-child{text-decoration:line-through}
+.ecx292checkMark{width:22px;height:22px;border-radius:50%;background:#e6edf5;display:flex;align-items:center;justify-content:center;font-size:12px;flex:0 0 auto}
+.ecx292checkRow.done .ecx292checkMark{background:#1c7a44;color:#fff}
+.ecx292quizWin{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:8px 0}
+.ecx292quizWin label{display:flex;flex-direction:column;gap:4px;font-size:12px}
+.ecx292quizWin input{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid rgba(0,0,0,.15)}
+.ecx292quizGate{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.ecx292mwStats{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.ecx292mwChip{font-size:12px;padding:4px 10px;border-radius:999px;background:#eef3f9}
+.ecx292mwRow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;border:1px solid rgba(0,0,0,.08);background:transparent;border-radius:10px;padding:10px 12px;margin-bottom:6px;font:inherit;text-align:right;cursor:pointer}
+.ecx292mwRow small{display:block;opacity:.7;font-size:12px}
+.ecx292mwRow.todo span{color:#b26a00;font-weight:700}
+.ecx292mwRow.graded span{color:#1c7a44;font-weight:700}
+html[data-theme=dark] .ecx292group{border-color:rgba(255,255,255,.18)}
+html[data-theme=dark] .ecx292mwChip{background:rgba(255,255,255,.08)}
+html[data-theme=dark] .ecx292checkMark{background:rgba(255,255,255,.12)}
 </style>
 </head><body><div id="ecxSplash" aria-hidden="true" style="position:fixed;inset:0;z-index:2147483647;margin:0;padding:0;background:radial-gradient(120% 72% at 50% 16%,#1b4a7a 0%,#102b50 44%,#0d1723 100%);direction:rtl;overflow:hidden">
   <div style="position:absolute;inset:14px;border:1px solid rgba(28,161,241,.26);border-radius:22px;pointer-events:none"></div>
@@ -2669,7 +2696,7 @@ function ecxQSave(key,change){const data=ecxQRead(key);change(data);localStorage
    student's device may receive (text and options). the keys go to classes/{cid}/quizKeys/{id},
    which only the class owner may read. the revision hash covers the public body only, so the
    teacher's copy and the student's copy always produce the same value. */
-function ecxQBody(q){return {id:String(q.id),title:String(q.title||""),byName:String(q.byName||""),createdAt:Number(q.createdAt||q.at)||0,
+function ecxQBody(q){return {id:String(q.id),title:String(q.title||""),byName:String(q.byName||""),createdAt:Number(q.createdAt||q.at)||0,openAt:Number(q.openAt||0)||0,closeAt:Number(q.closeAt||0)||0,
   questions:(q.questions||[]).map((x,i)=>({id:String(x.id||i),text:String(x.text||""),options:(x.options||[]).map(String)}))};}
 function ecxQKeys(q){return (q.questions||[]).map(x=>Number.isInteger(x.correct)?Number(x.correct):0)}
 function ecxQFull(q,keys){const body=ecxQBody(q),ks=Array.isArray(keys)?keys:ecxQKeys(q);
@@ -10898,7 +10925,7 @@ function matEyeIcon(){
 function matPenIcon(){
   return s.jsx("svg",{width:14,height:14,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true",children:s.jsx("path",{d:"M4 20h4L20 8l-4-4L4 16v4z"})});
 }
-const sh="educircle_theme_v1";function zc(){try{const a=localStorage.getItem(sh);if(a==="light"||a==="dark")return a}catch{}return"light"}function zy(){try{return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches}catch{return!1}}function jf(a){return a==="dark"?"dark":"light"}function rh(a){try{document.documentElement.dataset.theme=jf(a),document.documentElement.style.colorScheme=jf(a)}catch{}}function Ey(a){try{localStorage.setItem(sh,a)}catch{}rh(a)}rh(zc());const Ec=6e5;function pc(a){let c="";for(let u=0;u<a.length;u++)c+=String.fromCharCode(a[u]);return btoa(c)}function mc(a){const c=atob(String(a||"")),u=new Uint8Array(c.length);for(let h=0;h<c.length;h++)u[h]=c.charCodeAt(h);return u}function Hc(){try{return!!(typeof crypto<"u"&&crypto.subtle&&crypto.getRandomValues)}catch{return!1}}async function lh(a,c,u){const h=new TextEncoder,p=await crypto.subtle.importKey("raw",h.encode(String(a||"")),"PBKDF2",!1,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:c,iterations:u,hash:"SHA-256"},p,{name:"AES-GCM",length:256},!1,["encrypt","decrypt"])}async function Ty(a,c){if(!Hc())throw new Error("no-crypto");const u=crypto.getRandomValues(new Uint8Array(16)),h=crypto.getRandomValues(new Uint8Array(12)),p=await lh(c,u,Ec),y=new TextEncoder().encode(JSON.stringify(a)),j=await crypto.subtle.encrypt({name:"AES-GCM",iv:h},p,y);return{app:"EduCircle",kind:"encrypted-backup",version:1,createdAt:new Date().toISOString(),kdf:{name:"PBKDF2",hash:"SHA-256",iterations:Ec,salt:pc(u)},cipher:{name:"AES-GCM",iv:pc(h)},payload:pc(new Uint8Array(j))}}async function Ry(a,c){if(!Hc())throw new Error("no-crypto");const u=Number(a&&a.kdf&&a.kdf.iterations)||Ec,h=mc(a.kdf.salt),p=mc(a.cipher.iv),y=await lh(c,h,u);let j;try{j=await crypto.subtle.decrypt({name:"AES-GCM",iv:p},y,mc(a.payload))}catch{throw new Error("bad-password")}return JSON.parse(new TextDecoder().decode(j))}try{window.ECX_T=l}catch(_ecxT){}const Cs="الريحاني اكاديمي";l(Cs);const si="v19.8.290",hi="educircle_chat_v1";function ah(a){try{const c=JSON.parse(localStorage.getItem(hi)||"{}")||{};return Array.isArray(c[a])?c[a]:[]}catch{return[]}}function wf(a,c){let u={};try{u=JSON.parse(localStorage.getItem(hi)||"{}")||{}}catch{u={}}u[a]=c.slice(-200),localStorage.setItem(hi,JSON.stringify(u));try{If(a,c)}catch{}}function pi(a,c,u){const h=new Blob([c],{type:u||"text/plain;charset=utf-8"}),p=URL.createObjectURL(h),y=document.createElement("a");y.href=p,y.download=a,document.body.appendChild(y),y.click(),setTimeout(()=>{URL.revokeObjectURL(p),y.remove()},1500)}function ih(a){const c=u=>String(u).padStart(2,"0");return a.getFullYear()+"-"+c(a.getMonth()+1)+"-"+c(a.getDate())}function Tc(){return ih(new Date)}function Py(a){if(!a)return"";const c=new Date(a);return isNaN(c.getTime())?"":Ul(ih(c))}function Ly(a){const c=String(a??"");return/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}function Za(a){return a.map(Ly).join(",")}const oh="16508702892";function ch(a,c){const u=(a.attendance||{})[zn()]||{},h=c.filter(C=>u[C.id]==="present").length,p=Math.max(0,c.length-h),y=[l("ملخص فصل «{title}»",{title:a.title}),l("عدد الطلاب: {n}",{n:c.length}),l("حضور النهاردة: {present} حاضر · {absent} غايب",{present:h,absent:p})],j=(a.quizzes||[]).slice(-3);return j.length===0?y.push(l("مفيش نتايج اختبارات لسه.")):j.forEach(C=>{const P=C.results||[];if(P.length===0){y.push(l("{quiz}: مفيش نتايج لسه",{quiz:C.title}));return}const _=Math.round(P.reduce((q,W)=>q+(W.total?W.score/W.total*100:0),0)/P.length);y.push(l("{quiz}: {n} نتيجة · متوسط {avg}%",{quiz:C.title,n:P.length,avg:_}))}),y.push(l("محتاج مساعدة في إيه؟")),y.join(`
+const sh="educircle_theme_v1";function zc(){try{const a=localStorage.getItem(sh);if(a==="light"||a==="dark")return a}catch{}return"light"}function zy(){try{return window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches}catch{return!1}}function jf(a){return a==="dark"?"dark":"light"}function rh(a){try{document.documentElement.dataset.theme=jf(a),document.documentElement.style.colorScheme=jf(a)}catch{}}function Ey(a){try{localStorage.setItem(sh,a)}catch{}rh(a)}rh(zc());const Ec=6e5;function pc(a){let c="";for(let u=0;u<a.length;u++)c+=String.fromCharCode(a[u]);return btoa(c)}function mc(a){const c=atob(String(a||"")),u=new Uint8Array(c.length);for(let h=0;h<c.length;h++)u[h]=c.charCodeAt(h);return u}function Hc(){try{return!!(typeof crypto<"u"&&crypto.subtle&&crypto.getRandomValues)}catch{return!1}}async function lh(a,c,u){const h=new TextEncoder,p=await crypto.subtle.importKey("raw",h.encode(String(a||"")),"PBKDF2",!1,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:c,iterations:u,hash:"SHA-256"},p,{name:"AES-GCM",length:256},!1,["encrypt","decrypt"])}async function Ty(a,c){if(!Hc())throw new Error("no-crypto");const u=crypto.getRandomValues(new Uint8Array(16)),h=crypto.getRandomValues(new Uint8Array(12)),p=await lh(c,u,Ec),y=new TextEncoder().encode(JSON.stringify(a)),j=await crypto.subtle.encrypt({name:"AES-GCM",iv:h},p,y);return{app:"EduCircle",kind:"encrypted-backup",version:1,createdAt:new Date().toISOString(),kdf:{name:"PBKDF2",hash:"SHA-256",iterations:Ec,salt:pc(u)},cipher:{name:"AES-GCM",iv:pc(h)},payload:pc(new Uint8Array(j))}}async function Ry(a,c){if(!Hc())throw new Error("no-crypto");const u=Number(a&&a.kdf&&a.kdf.iterations)||Ec,h=mc(a.kdf.salt),p=mc(a.cipher.iv),y=await lh(c,h,u);let j;try{j=await crypto.subtle.decrypt({name:"AES-GCM",iv:p},y,mc(a.payload))}catch{throw new Error("bad-password")}return JSON.parse(new TextDecoder().decode(j))}try{window.ECX_T=l}catch(_ecxT){}const Cs="الريحاني اكاديمي";l(Cs);const si="v19.8.292",hi="educircle_chat_v1";function ah(a){try{const c=JSON.parse(localStorage.getItem(hi)||"{}")||{};return Array.isArray(c[a])?c[a]:[]}catch{return[]}}function wf(a,c){let u={};try{u=JSON.parse(localStorage.getItem(hi)||"{}")||{}}catch{u={}}u[a]=c.slice(-200),localStorage.setItem(hi,JSON.stringify(u));try{If(a,c)}catch{}}function pi(a,c,u){const h=new Blob([c],{type:u||"text/plain;charset=utf-8"}),p=URL.createObjectURL(h),y=document.createElement("a");y.href=p,y.download=a,document.body.appendChild(y),y.click(),setTimeout(()=>{URL.revokeObjectURL(p),y.remove()},1500)}function ih(a){const c=u=>String(u).padStart(2,"0");return a.getFullYear()+"-"+c(a.getMonth()+1)+"-"+c(a.getDate())}function Tc(){return ih(new Date)}function Py(a){if(!a)return"";const c=new Date(a);return isNaN(c.getTime())?"":Ul(ih(c))}function Ly(a){const c=String(a??"");return/[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}function Za(a){return a.map(Ly).join(",")}const oh="16508702892";function ch(a,c){const u=(a.attendance||{})[zn()]||{},h=c.filter(C=>u[C.id]==="present").length,p=Math.max(0,c.length-h),y=[l("ملخص فصل «{title}»",{title:a.title}),l("عدد الطلاب: {n}",{n:c.length}),l("حضور النهاردة: {present} حاضر · {absent} غايب",{present:h,absent:p})],j=(a.quizzes||[]).slice(-3);return j.length===0?y.push(l("مفيش نتايج اختبارات لسه.")):j.forEach(C=>{const P=C.results||[];if(P.length===0){y.push(l("{quiz}: مفيش نتايج لسه",{quiz:C.title}));return}const _=Math.round(P.reduce((q,W)=>q+(W.total?W.score/W.total*100:0),0)/P.length);y.push(l("{quiz}: {n} نتيجة · متوسط {avg}%",{quiz:C.title,n:P.length,avg:_}))}),y.push(l("محتاج مساعدة في إيه؟")),y.join(`
 `)}function Iy(a){const c=String(a||"").trim().split(/\s+/).filter(Boolean);if(c.length===0)return"?";const u=c[0][0]||"",h=c.length>1?c[1][0]:c[0][1]||"";return(u+h).toUpperCase()}function Dy(a){const c=["#1676bd","#1d7a42","#5b3fbd","#b13434","#a8641b","#0f7b78"];let u=0;const h=String(a||"");for(let p=0;p<h.length;p++)u=u*31+h.charCodeAt(p)>>>0;return c[u%c.length]}function rt({name:a,userId:c,size:u=40}){const[h,p]=w.useState(""),[y,j]=w.useState(0);w.useEffect(()=>{let P=!0;return Tm(c).then(_=>{P&&p(_||"")}),()=>{P=!1}},[c,y]),w.useEffect(()=>{const P=()=>j(_=>_+1);return window.addEventListener("educircle-avatar",P),()=>window.removeEventListener("educircle-avatar",P)},[]);const C={width:u,height:u,fontSize:Math.max(11,Math.round(u*.38))};return h?s.jsx("img",{className:"avatarImg",src:h,alt:a||"",style:C}):s.jsx("span",{className:"avatarInitials",style:{...C,background:Dy(a)},children:Iy(a)})}function _y(a,c=200){return new Promise((u,h)=>{const p=new FileReader;p.onerror=()=>h(new Error("read")),p.onload=()=>{const y=new Image;y.onerror=()=>h(new Error("image")),y.onload=()=>{const j=document.createElement("canvas");j.width=c,j.height=c;const C=j.getContext("2d"),P=Math.min(y.width,y.height);C.drawImage(y,(y.width-P)/2,(y.height-P)/2,P,P,0,0,c,c),u(j.toDataURL("image/jpeg",.85))},y.src=p.result},p.readAsDataURL(a)})}function Rc(a){try{return new Date(a).toLocaleString("ar-EG",{dateStyle:"short",timeStyle:"short"})}catch{return""}}function My(){const ecxTopBack=w.useRef([]);const[a,c]=w.useState(()=>ay()),[u,h]=w.useState("home"),[p,y]=w.useState(null),[j,C]=w.useState(""),[P,_]=w.useState(""),[q,W]=w.useState(""),[Q,he]=w.useState({mode:"local",reason:"init"}),[R,ee]=w.useState(typeof navigator>"u"?!0:navigator.onLine),[ae,Se]=w.useState(null);w.useEffect(()=>{let L=!0;try{ECX_noticeFn=O}catch{}const ECX_sync=We=>{L&&he(We.ready?{mode:"cloud",reason:""}:{mode:"local",reason:We.reason})},ECXretry=()=>{if(Bl().ready)return;Zr().then(ECX_sync).catch(()=>{})};Zr().then(ECX_sync).catch(()=>{}),setTimeout(ECXretry,4e3),setTimeout(ECXretry,12e3);const X=()=>{ee(!0),Al(),ECXretry()},Ie=()=>ee(!1);window.addEventListener("online",X),window.addEventListener("offline",Ie);const Ee=setInterval(()=>{ECXretry(),Al(),ECX_tick()},1e4),ECXf=()=>{ECX_tick(),ECXretry()},ECXv=()=>{document.visibilityState==="visible"&&(ECX_tick(),ECXretry())};window.addEventListener("focus",ECXf),document.addEventListener("visibilitychange",ECXv),setTimeout(()=>ECX_tick(),2500);return()=>{L=!1,window.removeEventListener("online",X),window.removeEventListener("offline",Ie),window.removeEventListener("focus",ECXf),document.removeEventListener("visibilitychange",ECXv),clearInterval(Ee)}},[]);
   /* v19.8.146: put him back on the view he was on, whatever it was. the class is only
      restored when it still exists; a class that was deleted falls back to the classes
@@ -10951,7 +10978,7 @@ ke(!0);const I=await u({name:xe,email:A,phone:ecxPh.replace(/[\s-]/g,""),passwor
      account saved on this device, so the email decides and the password is the key. */
   ke(!0); const xe=await h(ee.trim(),ve); ke(!1);
   if(xe&&!xe.ok){ce(xe.error)}
-}return s.jsxs(s.Fragment,{children:[y&&s.jsx("div",{className:"rowBtns",style:{marginBottom:12},children:s.jsxs("button",{className:"secondary small",onClick:y,children:[s.jsx(xt,{size:15}),l("رجوع للإعدادات")]})}),s.jsxs("section",{className:"hero",children:[s.jsxs("div",{children:[s.jsx("span",{className:"eyebrow",children:l("منصتك التعليمية")}),s.jsx("h1",{children:l(Cs)}),s.jsx("p",{children:l("فصول، دروس، سبورة، تسجيل للمحاضرات، ومكتبة مواد في مكان واحد.")})]}),s.jsxs("div",{className:"heroArt",children:[s.jsx("div",{className:"heroCircle",children:s.jsx(ir,{size:54})}),s.jsx("span",{children:l(Cs)})]})]}),_==="landing"&&s.jsxs(s.Fragment,{children:[s.jsxs("section",{className:"panel authPanel",children:[s.jsx("h2",{style:{marginTop:0},children:l("أهلاً بيك")}),s.jsxs("div",{className:"authChoices",children:[s.jsxs("button",{className:"authChoice primaryChoice",onClick:()=>Te("signup"),children:[s.jsx("span",{className:"authIcon",children:s.jsx(Xn,{size:22})}),s.jsx("b",{children:l("إنشاء حساب جديد")}),s.jsx("small",{children:l("حساب جديد — معلم أو طالب.")})]}),s.jsxs("button",{className:"authChoice",onClick:()=>Te("login"),children:[s.jsx("span",{className:"authIcon",children:s.jsx(df,{size:22})}),s.jsx("b",{children:l("تسجيل الدخول")}),s.jsx("small",{children:l("عندك حساب بالفعل — دخول بالإيميل وكلمة المرور.")})]})]})]}),a.length>0&&s.jsxs("section",{className:"panel",children:[s.jsx("h3",{style:{marginTop:0},children:l("حسابات على الجهاز ده")}),s.jsx("p",{className:"muted",children:l("ادخل بحساب موجود من غير ما تكتب باسورد.")}),a.map($=>s.jsxs("div",{className:"roomItem",children:[s.jsxs("div",{children:[s.jsx("b",{children:$.name}),s.jsxs("small",{children:[l(Tn[$.role])," · ",$.email]})]}),s.jsx("button",{className:"secondary small",onClick:()=>c($.id),children:l("دخول")})]},$.id))]})]}),_==="login"&&s.jsxs("section",{className:"panel authPanel",children:[s.jsxs("div",{className:"subHead",children:[s.jsx("button",{className:"subBack",type:"button",onClick:()=>Te("landing"),"aria-label":l("رجوع"),children:s.jsx("svg",{viewBox:"0 0 24 24",width:18,height:18,fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:s.jsx("path",{d:"M9 5l7 7-7 7"})})}),s.jsx("h2",{style:{margin:0},children:l("تسجيل الدخول")})]}),s.jsx("p",{className:"muted",children:l("اكتب الإيميل وكلمة المرور بتوع حسابك — وإحنا هنعرف لو حساب معلم ولا طالب من الإيميل.")}),s.jsxs("form",{onSubmit:Fe,className:"form",children:[s.jsx("label",{children:l("البريد الإلكتروني")}),s.jsx("input",{type:"email",value:ee,onChange:$=>ae($.target.value),dir:"ltr",placeholder:"name@example.com",inputMode:"email"}),s.jsx("label",{children:l("كلمة المرور")}),s.jsx("input",{type:"password",value:ve,onChange:$=>B($.target.value),placeholder:l("مثال: Ahmed@123")}),pe&&s.jsx("p",{className:"errorText",children:pe}),s.jsx("button",{type:"button",className:"linkBtn",onClick:Oe,disabled:Pe,children:l("نسيت كلمة السر؟")}),,s.jsxs("div",{className:"formButtons",children:[s.jsxs("button",{className:"primary",disabled:Pe,children:[s.jsx(df,{size:16})," ",l("تسجيل الدخول")]}),s.jsx("button",{type:"button",className:"secondary",onClick:()=>Te("signup"),children:l("إنشاء حساب")})]})]}),C&&s.jsx("p",{className:"hintBox",children:C})]}),_==="signup"&&s.jsxs("section",{className:"panel authPanel",children:[s.jsxs("div",{className:"subHead",children:[s.jsx("button",{className:"subBack",type:"button",onClick:()=>Te("landing"),"aria-label":l("رجوع"),children:s.jsx("svg",{viewBox:"0 0 24 24",width:18,height:18,fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:s.jsx("path",{d:"M9 5l7 7-7 7"})})}),s.jsx("h2",{style:{margin:0},children:l(W?(W==="student"?"إنشاء حساب طالب":"إنشاء حساب معلم"):"اعمل حساب جديد")})]}),s.jsx("p",{className:"muted",children:l(W?"نوع الحساب:":"اختار نوع الحساب الأول:")}),s.jsx("div",{className:"roleButtons",children:qe.map($=>s.jsxs("button",{className:W===$.role?"roleBtn selected":"roleBtn",onClick:()=>Q($.role),children:[$.icon,s.jsx("b",{children:$.label}),s.jsx("small",{children:$.hint})]},$.role))}),!!W&&s.jsxs("form",{onSubmit:Me,className:"form",children:[s.jsx("label",{children:l("الاسم")}),s.jsx("input",{value:he,onChange:$=>R($.target.value),placeholder:l("اسمك")}),s.jsx("label",{children:l("البريد الإلكتروني")}),s.jsx("input",{type:"email",value:ee,onChange:$=>ae($.target.value),dir:"ltr",placeholder:"name@example.com",inputMode:"email"}),s.jsx("label",{children:l("تاريخ الميلاد")}),s.jsxs("div",{className:"ecxDobRow",children:[s.jsx("input",{value:ecxD,onChange:$=>ecxDs($.target.value.replace(/[^0-9]/g,"").slice(0,2)),placeholder:l("يوم"),inputMode:"numeric",maxLength:2,"aria-label":l("يوم")}),s.jsx("input",{value:ecxM,onChange:$=>ecxMs($.target.value.replace(/[^0-9]/g,"").slice(0,2)),placeholder:l("شهر"),inputMode:"numeric",maxLength:2,"aria-label":l("شهر")}),s.jsx("input",{value:ecxY,onChange:$=>ecxYs($.target.value.replace(/[^0-9]/g,"").slice(0,4)),placeholder:l("سنة"),inputMode:"numeric",maxLength:4,"aria-label":l("سنة")})]}),s.jsx("label",{children:l("رقم الهاتف")}),s.jsx("input",{type:"tel",value:ecxPh,onChange:$=>ecxPhs($.target.value),dir:"ltr",placeholder:"01xxxxxxxxx",inputMode:"tel",autoComplete:"tel"}),s.jsx("label",{children:l("كلمة المرور")}),s.jsxs("div",{className:"ecxPwWrap",children:[s.jsx("input",{type:ecxEye1?"text":"password",value:ve,onChange:$=>B($.target.value),placeholder:l("مثال: Ahmed@123")}),s.jsx("button",{type:"button",className:ecxEye1?"ecxEye on":"ecxEye","aria-label":l("إظهار كلمة المرور"),onClick:()=>ecxEye1s(!ecxEye1),children:"👁"})]}),s.jsx("label",{children:l("كلمة المرور تاني")}),s.jsxs("div",{className:"ecxPwWrap",children:[s.jsx("input",{type:ecxEye2?"text":"password",value:O,onChange:$=>ie($.target.value),placeholder:l("نفس كلمة المرور")}),s.jsx("button",{type:"button",className:ecxEye2?"ecxEye on":"ecxEye","aria-label":l("إظهار كلمة المرور"),onClick:()=>ecxEye2s(!ecxEye2),children:"👁"})]}),s.jsx("p",{className:"muted",style:{margin:"2px 0 0",fontSize:"12px"},children:l("كلمة المرور: ٦ حروف على الأقل، فيها حرف ورقم. الاسم بحد أقصى ٢٨ حرف.")}),s.jsx("label",{children:l("سؤال التأكيد")}),s.jsx("p",{className:"muted",style:{margin:"0 0 6px"},children:l("عشان نتأكد إنك مش روبوت: كام {a} + {b}؟",{a:ecxQa.a,b:ecxQa.b})}),s.jsx("input",{value:ecxQr,onChange:$=>ecxQrS(ecxQNum($.target.value)),inputMode:"numeric",placeholder:l("اكتب الناتج"),dir:"ltr"}),pe&&s.jsx("p",{className:"errorText",children:pe}),s.jsxs("div",{className:"formButtons",children:[s.jsxs("button",{className:"primary",disabled:Pe,children:[s.jsx(Xn,{size:16})," ",l("إنشاء حساب")]}),s.jsx("button",{type:"button",className:"secondary",onClick:()=>Te("login"),children:l("تسجيل الدخول")})]})]})]})]})}let ECX_BUSY=!1;function By({user:a,role:c,version:u,onOpenClass:h,onOpenLive:p,onChanged:y,setNotice:j}){const[C,P]=w.useState(()=>Zn(a)),[_,q]=w.useState(""),[W,Q]=w.useState(""),[he,R]=w.useState(""),[ECX_dl,ECX_dlSet]=w.useState(null);const[ECX_jf,ECX_jfSet]=w.useState(()=>{try{return localStorage.getItem("educircle_join_first_v1")==="1"}catch{return!1}});const ECX_joinFirst=ECX_jf&&!ECX_dl;function ECX_jfDone(){try{localStorage.removeItem("educircle_join_first_v1")}catch{}ECX_jfSet(!1)}w.useEffect(()=>{P(Zn(a))},[a,u]);w.useEffect(()=>{const ECXdc=ECX_take();if(!ECXdc)return;R(ECXdc),ECX_peek(ECXdc).then(ECXv=>{ECXv&&ECX_dlSet(ECXv)}).catch(()=>{})},[]);const ee=c==="teacher"||c==="trainer"||c==="admin",[ae,Se]=w.useState(()=>gf(a));w.useEffect(()=>{Se(gf(a))},[a,u]);const Be=Fm(),ve=Tc(),B=bc(ve),O=C.filter(N=>{const I=N.schedule||{};return I.date?I.date===ve:!!I.day&&I.day===B});function ie(){return Te?ch(Te,Me):""}function pe(){if(!Te)return;const N="https://wa.me/"+oh+"?text="+encodeURIComponent(ie());window.open(N,"_blank","noopener"),j(l("فتحت واتساب بالملخص. لو مش فتح، استخدم «نسخ الملخص»."))}async function ce(){try{await navigator.clipboard.writeText(ie()),j(l("الملخص اتنسخ. الصقه في واتساب عند المساعد."))}catch{j(l("النسخ مش مسموح هنا. اختار النص وانسخه بإيدك."))}}const Pe=[];c==="student"&&C.forEach(N=>{(N.quizzes||[]).forEach(I=>{const v=(I.results||[]).find(E=>E.userId===a.id);v&&Pe.push({key:N.id+"-"+I.id,room:N,quiz:I.title,score:v.score,total:v.total,at:v.at})})});const ke=_.trim().toLowerCase(),qe=qc(),Te=C[0],Me=Te?(Te.members||[]).map(N=>qe.find(I=>I.id===N)).filter(Boolean):[],Oe=ke?C.filter(N=>N.title.toLowerCase().includes(ke)):[],Fe=[],$=[];if(ke){const N=new Set;C.forEach(I=>{const v=[],E=qe.find(G=>G.id===I.teacherId);E&&v.push({u:E,role:E.role}),(I.members||[]).forEach(G=>{const le=qe.find(ue=>ue.id===G);le&&v.push({u:le,role:le.role})}),v.forEach(({u:G,role:le})=>{if(!G.name.toLowerCase().includes(ke))return;const ue=I.id+"-"+G.id;N.has(ue)||(N.add(ue),Fe.push({key:ue,name:G.name,userId:G.id,role:le,room:I}))}),(I.lessons||[]).forEach(G=>{String(G.title||"").toLowerCase().includes(ke)&&$.push({key:I.id+"-"+G.id,title:G.title,room:I})})})}function xe(){const N=Ac({title:W.trim()||l("فصل جديد"),teacherId:a.id,teacherName:a.name});Cn({classId:N.id,className:N.title,kind:"class",tkey:"تم إنشاء فصل «{title}»",vars:{title:N.title}}),Q(""),P(Zn(a)),y(),j(l("تم إنشاء الفصل. كوده: {code}",{code:N.code})),h(N.id)}async function A(ECXc){if(ECX_BUSY)return;ECX_BUSY=!0;let N;try{N=await Hf(typeof ECXc==="string"&&ECXc?ECXc:he,a)}catch(ECXerr){N={ok:!1,error:l("مش قادر أبعت الطلب دلوقتي. جرّب تاني.")}}ECX_BUSY=!1;if(!N||!N.ok){j(N&&N.error?N.error:l("مش قادر أبعت الطلب دلوقتي. جرّب تاني."));return}ECX_drop();if(N.status==="member"){R(""),y(),j(l("إنت عضو في الفصل ده بالفعل.")),h(N.room.id);return}R(""),y(),ECX_dlSet(null),ECX_jfDone(),Se(gf(a)),ECX_tick(),j(l("طلب الانضمام اتبعت. مستني موافقة المعلم."))}return s.jsxs(s.Fragment,{children:[!ECX_joinFirst&&s.jsxs("section",{className:"panel searchPanel",children:[s.jsxs("div",{className:"searchRow",children:[s.jsx(Lc,{size:16}),s.jsx("input",{value:_,onChange:N=>{var ECX289v=N.target.value;window.ECX289_DEB(function(){q(ECX289v)})},placeholder:l("ابحث عن فصل أو مدرس أو طالب أو درس")})]}),ke&&s.jsxs("div",{className:"searchResults",children:[Oe.length===0&&Fe.length===0&&$.length===0&&s.jsx("p",{className:"emptyBox",children:l("مفيش حاجة اسمها «{q}» في فصولك. جرّب اسم تاني، أو ابحث بكود الفصل.",{q:_.trim()})}),s.jsx("b",{className:"searchGroup",children:l("الفصول")}),Oe.length===0&&s.jsx("p",{className:"muted",children:l("مفيش فصول بالاسم ده.")}),Oe.map(N=>s.jsxs("button",{className:"searchRowItem",onClick:()=>h(N.id),children:[s.jsx("span",{className:"searchIcon",children:s.jsx(Jr,{size:16})}),s.jsxs("div",{children:[s.jsx("b",{children:N.title}),s.jsx("small",{children:N.teacherName||l("بدون معلم")})]})]},"c"+N.id)),s.jsx("b",{className:"searchGroup",children:l("الأشخاص")}),Fe.length===0&&s.jsx("p",{className:"muted",children:l("مفيش حد بالاسم ده.")}),Fe.map(N=>s.jsxs("button",{className:"searchRowItem",onClick:()=>h(N.room.id),children:[s.jsx(rt,{name:N.name,userId:N.userId,size:32}),s.jsxs("div",{children:[s.jsx("b",{children:N.name}),s.jsxs("small",{children:[l(Tn[N.role])," · ",N.room.title]})]})]},N.key)),s.jsx("b",{className:"searchGroup",children:l("الدروس")}),$.length===0&&s.jsx("p",{className:"muted",children:l("مفيش دروس بالاسم ده.")}),$.map(N=>s.jsxs("button",{className:"searchRowItem",onClick:()=>h(N.room.id,null,"lessons"),children:[s.jsx("span",{className:"searchIcon",children:s.jsx(ar,{size:16})}),s.jsxs("div",{children:[s.jsx("b",{children:N.title}),s.jsx("small",{children:N.room.title})]})]},N.key))]})]}),!ECX_joinFirst&&s.jsxs("section",{className:"panel joinCodePanel",children:[s.jsx("label",{children:l("عندك كود فصل؟")}),s.jsxs("div",{className:"joinRow",children:[s.jsx("input",{value:he,onChange:N=>R(N.target.value.toUpperCase()),placeholder:"EDU-ABCDE"}),s.jsx("button",{className:"primary",onClick:A,children:l("انضمام إلى هذا الفصل")})]})]}),ECX_joinFirst&&s.jsxs("section",{className:"panel joinFirstPanel",children:[s.jsx("h3",{style:{marginTop:0},children:l("انضم لفصلك بكود")}),s.jsx("p",{className:"muted",children:l("اكتب كود الفصل اللي المعلم ادّاه لك، وهنبعتله طلب انضمام.")}),s.jsxs("div",{className:"joinRow",children:[s.jsx("input",{value:he,onChange:N=>R(N.target.value.toUpperCase()),placeholder:"EDU-ABCDE",autoFocus:!0}),s.jsx("button",{className:"primary",onClick:()=>A(he),children:l("انضم إلى هذا الفصل")})]}),s.jsx("button",{type:"button",className:"linkBtn",onClick:ECX_jfDone,children:l("بعدين")})]}),ee&&s.jsxs("section",{className:"panel",children:[s.jsx("label",{children:l("اسم الفصل الجديد")}),s.jsx("input",{value:W,onChange:N=>Q(N.target.value),placeholder:l("مثال: ميكاترونكس — المستوى الأول")}),s.jsxs("button",{className:"primary full",onClick:xe,children:[s.jsx(Fl,{size:18})," ",l("إنشاء فصل جديد")]})]}),s.jsx("section",{className:"homeHead",children:s.jsxs("div",{children:[s.jsx("h1",{children:l("فصولك")}),s.jsxs("p",{className:"muted",children:[l("{n} فصل",{n:C.length})," · ",a.name," (",l(Tn[c]),")"]}),s.jsx("p",{className:"muted","data-ecx-sync":"1",style:{fontSize:12,marginTop:2},children:ECX_syncState().t})]})}),s.jsxs("div",{className:"greetRow",children:[s.jsx(rt,{name:a.name,userId:a.id,size:46}),s.jsx("h2",{className:"greeting",children:l("أهلاً يا {name}",{name:a.name})})]}),s.jsxs("div",{className:"classGrid",children:[C.length===0&&s.jsxs("p",{className:"emptyBox",children:[l("لسه مفيش فصول.")," ",l(ee?"اعمل فصلك الأول من فوق.":"اطلب من المعلم كود الفصل وانضم بيه.")]}),C.map(N=>s.jsxs("div",{className:"classCard",children:[s.jsx("div",{className:"classCardIcon",children:s.jsx(Jr,{size:22})}),s.jsxs("button",{className:"classCardMain",onClick:()=>h(N.id),children:[s.jsx("b",{children:N.title}),s.jsxs("small",{className:"teacherLine",children:[s.jsx(Jt,{size:13})," ",N.teacherName||l("بدون معلم")]}),s.jsxs("small",{className:"scheduleLine",children:[s.jsx(ri,{size:13})," ",ui(N)]}),s.jsxs("span",{className:"classMeta",children:[s.jsx(Jt,{size:13})," ",l("{n} طالب",{n:(N.members||[]).length})]})]}),di(N)&&s.jsxs("span",{className:"liveTag",children:[s.jsx("span",{className:"liveDot"})," ",l("مباشر الآن")]}),di(N)?s.jsxs("button",{className:"primary joinNow",onClick:()=>p(N.id),children:[s.jsx(Kt,{size:15})," ",l("انضمام إلى الفصل")]}):Be[N.id]&&s.jsx("button",{className:"primary joinNow",onClick:()=>h(N.id,Be[N.id]),children:l("انضمام")})]},N.id))]}),O.length>0&&s.jsxs("section",{className:"panel todayBox",children:[s.jsxs("h3",{style:{marginTop:0},children:[s.jsx(ri,{size:18})," ",l("عندك حصة النهاردة")]}),O.map(N=>s.jsxs("button",{className:"todayRow",onClick:()=>h(N.id),children:[s.jsxs("div",{children:[s.jsx("b",{children:N.title}),s.jsxs("small",{children:[N.schedule&&N.schedule.time?l("الساعة {time}",{time:ecxTime12Label(N.schedule.time)}):l("الوقت مش محدد"),N.schedule&&N.schedule.date?" · "+Ul(N.schedule.date):""]})]}),s.jsx(xt,{size:16})]},"t"+N.id))]}),,ECX_dl&&s.jsxs("section",{className:"panel",children:[s.jsx("h3",{style:{marginTop:0},children:l("دعوة للانضمام")}),s.jsx("p",{className:"muted",children:l("هتنضم لفصل «{title}» — المعلم: {teacher}",{title:ECX_dl.title||l("فصل"),teacher:ECX_dl.teacherName||l("غير معروف")})}),s.jsxs("button",{className:"primary full",onClick:()=>A(ECX_dl.code||""),children:[s.jsx(Fl,{size:18})," ",l("انضم للفصل ده")]})]}),,ae.length>0&&s.jsxs("section",{className:"panel",children:[s.jsx("h3",{style:{marginTop:0},children:l("طلبات انضمام مستنية")}),s.jsx("p",{className:"muted",children:l("الفصول دي لسه مستنية موافقة المعلم. مش هتقدر تدخلها قبل ما يوافق.")}),ae.map(N=>s.jsxs("div",{className:"roomItem",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:N.title,size:34}),s.jsxs("div",{children:[s.jsx("b",{children:N.title}),s.jsxs("small",{children:[l("المعلم"),": ",N.teacherName||l("بدون معلم")," · ",l("رقم الفصل"),": ",N.code]})]})]}),s.jsx("span",{className:"roleChip pendingChip",children:l("مستني الموافقة")})]},"p"+N.id))]}),ee&&Te&&s.jsxs("section",{className:"panel",children:[s.jsxs("h3",{style:{marginTop:0},children:[s.jsx(dn,{size:18})," ",l("مساعد الفصل")," — ",Te.title]}),s.jsx("p",{className:"muted",children:l("ملخص سريع لفصلك الأساسي: عدد الطلاب، حضور النهاردة، ومتوسط نتايج الاختبارات.")}),s.jsx("pre",{className:"summaryBox",children:ie()}),s.jsxs("div",{className:"rowBtns",children:[s.jsxs("button",{className:"primary small",onClick:pe,children:[s.jsx(dn,{size:15})," ",l("اسأل المساعد")]}),s.jsxs("button",{className:"secondary small",onClick:ce,children:[s.jsx(vc,{size:15})," ",l("نسخ الملخص")]})]}),s.jsxs("p",{className:"hintBox",children:[s.jsx(En,{size:14})," ",l("الملخص بيتنسخ، وتقدر تبعته لمساعدك على واتساب.")]})]}),c==="student"&&s.jsxs("section",{className:"panel",children:[s.jsxs("h3",{style:{marginTop:0},children:[s.jsx(Jp,{size:18})," ",l("درجاتي ونتايج الاختبارات")]}),Pe.length===0&&s.jsx("p",{className:"muted",children:l("لسه مفيش نتايج. لما تحل اختبار في أي فصل، الدرجة هتظهر هنا.")}),Pe.map(N=>s.jsxs("button",{className:"gradeRow",onClick:()=>h(N.room.id,null,"quizzes"),children:[s.jsxs("div",{children:[s.jsx("b",{children:N.quiz}),s.jsxs("small",{children:[N.room.title,N.at?" · "+Py(N.at):""]})]}),s.jsxs("span",{className:N.total&&N.score/N.total>=.5?"gradeChip":"gradeChip low",children:[N.score,"/",N.total]})]},N.key))]})]})}function Oy({user:a,role:c,version:u,onOpenClass:h,onChanged:p,setNotice:y}){const[j,C]=w.useState(()=>Zn(a)),[P,_]=w.useState(""),[q,W]=w.useState(""),[Q,he]=w.useState("");w.useEffect(()=>{C(Zn(a))},[a,u]);const R=c==="teacher"||c==="trainer"||c==="admin",ee=Q.trim().toLowerCase(),ae=ee?j.filter(B=>String(B.title||"").toLowerCase().includes(ee)):j;function Se(B){B&&B.preventDefault&&B.preventDefault();const O=q.trim();if(!O){y(l("اكتب اسم الفصل الأول."));return}const ie=Ac({title:O,teacherId:a.id,teacherName:a.name});W(""),p(),y(l("تم إنشاء الفصل «{title}».",{title:ie.title}))}function Be(B,O){Bf(B.id,a.id,wm()),_(""),p(),y(O?l("خرجت من فصل «{title}». الفصل زي ما هو لطلابه، وتقدر ترجع بكود الفصل.",{title:B.title}):l("خرجت من فصل «{title}». الفصل نفسه زي ما هو.",{title:B.title}))}function ve(B){Ym(B.id),Km(B.id),Im(B.id),_(""),p(),y(l("تم حذف الفصل «{title}» نهائيًا.",{title:B.title}));
+}return s.jsxs(s.Fragment,{children:[y&&s.jsx("div",{className:"rowBtns",style:{marginBottom:12},children:s.jsxs("button",{className:"secondary small",onClick:y,children:[s.jsx(xt,{size:15}),l("رجوع للإعدادات")]})}),s.jsxs("section",{className:"hero",children:[s.jsxs("div",{children:[s.jsx("span",{className:"eyebrow",children:l("منصتك التعليمية")}),s.jsx("h1",{children:l(Cs)}),s.jsx("p",{children:l("فصول، دروس، سبورة، تسجيل للمحاضرات، ومكتبة مواد في مكان واحد.")})]}),s.jsxs("div",{className:"heroArt",children:[s.jsx("div",{className:"heroCircle",children:s.jsx(ir,{size:54})}),s.jsx("span",{children:l(Cs)})]})]}),_==="landing"&&s.jsxs(s.Fragment,{children:[s.jsxs("section",{className:"panel authPanel",children:[s.jsx("h2",{style:{marginTop:0},children:l("أهلاً بيك")}),s.jsxs("div",{className:"authChoices",children:[s.jsxs("button",{className:"authChoice primaryChoice",onClick:()=>Te("signup"),children:[s.jsx("span",{className:"authIcon",children:s.jsx(Xn,{size:22})}),s.jsx("b",{children:l("إنشاء حساب جديد")}),s.jsx("small",{children:l("حساب جديد — معلم أو طالب.")})]}),s.jsxs("button",{className:"authChoice",onClick:()=>Te("login"),children:[s.jsx("span",{className:"authIcon",children:s.jsx(df,{size:22})}),s.jsx("b",{children:l("تسجيل الدخول")}),s.jsx("small",{children:l("عندك حساب بالفعل — دخول بالإيميل وكلمة المرور.")})]})]})]}),a.length>0&&s.jsxs("section",{className:"panel",children:[s.jsx("h3",{style:{marginTop:0},children:l("حسابات على الجهاز ده")}),s.jsx("p",{className:"muted",children:l("ادخل بحساب موجود من غير ما تكتب باسورد.")}),a.map($=>s.jsxs("div",{className:"roomItem",children:[s.jsxs("div",{children:[s.jsx("b",{children:$.name}),s.jsxs("small",{children:[l(Tn[$.role])," · ",$.email]})]}),s.jsx("button",{className:"secondary small",onClick:()=>c($.id),children:l("دخول")})]},$.id))]})]}),_==="login"&&s.jsxs("section",{className:"panel authPanel",children:[s.jsxs("div",{className:"subHead",children:[s.jsx("button",{className:"subBack",type:"button",onClick:()=>Te("landing"),"aria-label":l("رجوع"),children:s.jsx("svg",{viewBox:"0 0 24 24",width:18,height:18,fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:s.jsx("path",{d:"M9 5l7 7-7 7"})})}),s.jsx("h2",{style:{margin:0},children:l("تسجيل الدخول")})]}),s.jsx("p",{className:"muted",children:l("اكتب الإيميل وكلمة المرور بتوع حسابك — وإحنا هنعرف لو حساب معلم ولا طالب من الإيميل.")}),s.jsxs("form",{onSubmit:Fe,className:"form",children:[s.jsx("label",{children:l("البريد الإلكتروني")}),s.jsx("input",{type:"email",value:ee,onChange:$=>ae($.target.value),dir:"ltr",placeholder:"name@example.com",inputMode:"email"}),s.jsx("label",{children:l("كلمة المرور")}),s.jsx("input",{type:"password",value:ve,onChange:$=>B($.target.value),placeholder:l("مثال: Ahmed@123")}),pe&&s.jsx("p",{className:"errorText",children:pe}),s.jsx("button",{type:"button",className:"linkBtn",onClick:Oe,disabled:Pe,children:l("نسيت كلمة السر؟")}),,s.jsxs("div",{className:"formButtons",children:[s.jsxs("button",{className:"primary",disabled:Pe,children:[s.jsx(df,{size:16})," ",l("تسجيل الدخول")]}),s.jsx("button",{type:"button",className:"secondary",onClick:()=>Te("signup"),children:l("إنشاء حساب")})]})]}),C&&s.jsx("p",{className:"hintBox",children:C})]}),_==="signup"&&s.jsxs("section",{className:"panel authPanel",children:[s.jsxs("div",{className:"subHead",children:[s.jsx("button",{className:"subBack",type:"button",onClick:()=>Te("landing"),"aria-label":l("رجوع"),children:s.jsx("svg",{viewBox:"0 0 24 24",width:18,height:18,fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:s.jsx("path",{d:"M9 5l7 7-7 7"})})}),s.jsx("h2",{style:{margin:0},children:l(W?(W==="student"?"إنشاء حساب طالب":"إنشاء حساب معلم"):"اعمل حساب جديد")})]}),s.jsx("p",{className:"muted",children:l(W?"نوع الحساب:":"اختار نوع الحساب الأول:")}),s.jsx("div",{className:"roleButtons",children:qe.map($=>s.jsxs("button",{className:W===$.role?"roleBtn selected":"roleBtn",onClick:()=>Q($.role),children:[$.icon,s.jsx("b",{children:$.label}),s.jsx("small",{children:$.hint})]},$.role))}),!!W&&s.jsxs("form",{onSubmit:Me,className:"form",children:[s.jsx("label",{children:l("الاسم")}),s.jsx("input",{value:he,onChange:$=>R($.target.value),placeholder:l("اسمك")}),s.jsx("label",{children:l("البريد الإلكتروني")}),s.jsx("input",{type:"email",value:ee,onChange:$=>ae($.target.value),dir:"ltr",placeholder:"name@example.com",inputMode:"email"}),s.jsx("label",{children:l("تاريخ الميلاد")}),s.jsxs("div",{className:"ecxDobRow",children:[s.jsx("input",{value:ecxD,onChange:$=>ecxDs($.target.value.replace(/[^0-9]/g,"").slice(0,2)),placeholder:l("يوم"),inputMode:"numeric",maxLength:2,"aria-label":l("يوم")}),s.jsx("input",{value:ecxM,onChange:$=>ecxMs($.target.value.replace(/[^0-9]/g,"").slice(0,2)),placeholder:l("شهر"),inputMode:"numeric",maxLength:2,"aria-label":l("شهر")}),s.jsx("input",{value:ecxY,onChange:$=>ecxYs($.target.value.replace(/[^0-9]/g,"").slice(0,4)),placeholder:l("سنة"),inputMode:"numeric",maxLength:4,"aria-label":l("سنة")})]}),s.jsx("label",{children:l("رقم الهاتف")}),s.jsx("input",{type:"tel",value:ecxPh,onChange:$=>ecxPhs($.target.value),dir:"ltr",placeholder:"01xxxxxxxxx",inputMode:"tel",autoComplete:"tel"}),s.jsx("label",{children:l("كلمة المرور")}),s.jsxs("div",{className:"ecxPwWrap",children:[s.jsx("input",{type:ecxEye1?"text":"password",value:ve,onChange:$=>B($.target.value),placeholder:l("مثال: Ahmed@123")}),s.jsx("button",{type:"button",className:ecxEye1?"ecxEye on":"ecxEye","aria-label":l("إظهار كلمة المرور"),onClick:()=>ecxEye1s(!ecxEye1),children:"👁"})]}),s.jsx("label",{children:l("كلمة المرور تاني")}),s.jsxs("div",{className:"ecxPwWrap",children:[s.jsx("input",{type:ecxEye2?"text":"password",value:O,onChange:$=>ie($.target.value),placeholder:l("نفس كلمة المرور")}),s.jsx("button",{type:"button",className:ecxEye2?"ecxEye on":"ecxEye","aria-label":l("إظهار كلمة المرور"),onClick:()=>ecxEye2s(!ecxEye2),children:"👁"})]}),s.jsx("p",{className:"muted",style:{margin:"2px 0 0",fontSize:"12px"},children:l("كلمة المرور: ٦ حروف على الأقل، فيها حرف ورقم. الاسم بحد أقصى ٢٨ حرف.")}),s.jsx("label",{children:l("سؤال التأكيد")}),s.jsx("p",{className:"muted",style:{margin:"0 0 6px"},children:l("عشان نتأكد إنك مش روبوت: كام {a} + {b}؟",{a:ecxQa.a,b:ecxQa.b})}),s.jsx("input",{value:ecxQr,onChange:$=>ecxQrS(ecxQNum($.target.value)),inputMode:"numeric",placeholder:l("اكتب الناتج"),dir:"ltr"}),pe&&s.jsx("p",{className:"errorText",children:pe}),s.jsxs("div",{className:"formButtons",children:[s.jsxs("button",{className:"primary",disabled:Pe,children:[s.jsx(Xn,{size:16})," ",l("إنشاء حساب")]}),s.jsx("button",{type:"button",className:"secondary",onClick:()=>Te("login"),children:l("تسجيل الدخول")})]})]})]})]})}let ECX_BUSY=!1;function By({user:a,role:c,version:u,onOpenClass:h,onOpenLive:p,onChanged:y,setNotice:j}){const[C,P]=w.useState(()=>Zn(a)),[_,q]=w.useState(""),[W,Q]=w.useState(""),[he,R]=w.useState(""),[ECX_dl,ECX_dlSet]=w.useState(null);const[ECX_jf,ECX_jfSet]=w.useState(()=>{try{return localStorage.getItem("educircle_join_first_v1")==="1"}catch{return!1}});const ECX_joinFirst=ECX_jf&&!ECX_dl;function ECX_jfDone(){try{localStorage.removeItem("educircle_join_first_v1")}catch{}ECX_jfSet(!1)}w.useEffect(()=>{P(Zn(a))},[a,u]);w.useEffect(()=>{const ECXdc=ECX_take();if(!ECXdc)return;R(ECXdc),ECX_peek(ECXdc).then(ECXv=>{ECXv&&ECX_dlSet(ECXv)}).catch(()=>{})},[]);const ee=c==="teacher"||c==="trainer"||c==="admin",[ae,Se]=w.useState(()=>gf(a));w.useEffect(()=>{Se(gf(a))},[a,u]);const Be=Fm(),ve=Tc(),B=bc(ve),O=C.filter(N=>{const I=N.schedule||{};return I.date?I.date===ve:!!I.day&&I.day===B});function ie(){return Te?ch(Te,Me):""}function pe(){if(!Te)return;const N="https://wa.me/"+oh+"?text="+encodeURIComponent(ie());window.open(N,"_blank","noopener"),j(l("فتحت واتساب بالملخص. لو مش فتح، استخدم «نسخ الملخص»."))}async function ce(){try{await navigator.clipboard.writeText(ie()),j(l("الملخص اتنسخ. الصقه في واتساب عند المساعد."))}catch{j(l("النسخ مش مسموح هنا. اختار النص وانسخه بإيدك."))}}const Pe=[];c==="student"&&C.forEach(N=>{(N.quizzes||[]).forEach(I=>{const v=(I.results||[]).find(E=>E.userId===a.id);v&&Pe.push({key:N.id+"-"+I.id,room:N,quiz:I.title,score:v.score,total:v.total,at:v.at})})});const ke=_.trim().toLowerCase(),qe=qc(),Te=C[0],Me=Te?(Te.members||[]).map(N=>qe.find(I=>I.id===N)).filter(Boolean):[],Oe=ke?C.filter(N=>N.title.toLowerCase().includes(ke)):[],Fe=[],$=[];if(ke){const N=new Set;C.forEach(I=>{const v=[],E=qe.find(G=>G.id===I.teacherId);E&&v.push({u:E,role:E.role}),(I.members||[]).forEach(G=>{const le=qe.find(ue=>ue.id===G);le&&v.push({u:le,role:le.role})}),v.forEach(({u:G,role:le})=>{if(!G.name.toLowerCase().includes(ke))return;const ue=I.id+"-"+G.id;N.has(ue)||(N.add(ue),Fe.push({key:ue,name:G.name,userId:G.id,role:le,room:I}))}),(I.lessons||[]).forEach(G=>{String(G.title||"").toLowerCase().includes(ke)&&$.push({key:I.id+"-"+G.id,title:G.title,room:I})})})}function xe(){const N=Ac({title:W.trim()||l("فصل جديد"),teacherId:a.id,teacherName:a.name});Cn({classId:N.id,className:N.title,kind:"class",tkey:"تم إنشاء فصل «{title}»",vars:{title:N.title}}),Q(""),P(Zn(a)),y(),j(l("تم إنشاء الفصل. كوده: {code}",{code:N.code})),h(N.id)}async function A(ECXc){if(ECX_BUSY)return;ECX_BUSY=!0;let N;try{N=await Hf(typeof ECXc==="string"&&ECXc?ECXc:he,a)}catch(ECXerr){N={ok:!1,error:l("مش قادر أبعت الطلب دلوقتي. جرّب تاني.")}}ECX_BUSY=!1;if(!N||!N.ok){j(N&&N.error?N.error:l("مش قادر أبعت الطلب دلوقتي. جرّب تاني."));return}ECX_drop();if(N.status==="member"){R(""),y(),j(l("إنت عضو في الفصل ده بالفعل.")),h(N.room.id);return}R(""),y(),ECX_dlSet(null),ECX_jfDone(),Se(gf(a)),ECX_tick(),j(l("طلب الانضمام اتبعت. مستني موافقة المعلم."))}return s.jsxs(s.Fragment,{children:[!ECX_joinFirst&&s.jsxs("section",{className:"panel searchPanel",children:[s.jsxs("div",{className:"searchRow",children:[s.jsx(Lc,{size:16}),s.jsx("input",{value:_,onChange:N=>{var ECX289v=N.target.value;window.ECX289_DEB(function(){q(ECX289v)})},placeholder:l("ابحث عن فصل أو مدرس أو طالب أو درس")})]}),ke&&s.jsxs("div",{className:"searchResults",children:[Oe.length===0&&Fe.length===0&&$.length===0&&s.jsx("p",{className:"emptyBox",children:l("مفيش حاجة اسمها «{q}» في فصولك. جرّب اسم تاني، أو ابحث بكود الفصل.",{q:_.trim()})}),s.jsx("b",{className:"searchGroup",children:l("الفصول")}),Oe.length===0&&s.jsx("p",{className:"muted",children:l("مفيش فصول بالاسم ده.")}),Oe.map(N=>s.jsxs("button",{className:"searchRowItem",onClick:()=>h(N.id),children:[s.jsx("span",{className:"searchIcon",children:s.jsx(Jr,{size:16})}),s.jsxs("div",{children:[s.jsx("b",{children:N.title}),s.jsx("small",{children:N.teacherName||l("بدون معلم")})]})]},"c"+N.id)),s.jsx("b",{className:"searchGroup",children:l("الأشخاص")}),Fe.length===0&&s.jsx("p",{className:"muted",children:l("مفيش حد بالاسم ده.")}),Fe.map(N=>s.jsxs("button",{className:"searchRowItem",onClick:()=>h(N.room.id),children:[s.jsx(rt,{name:N.name,userId:N.userId,size:32}),s.jsxs("div",{children:[s.jsx("b",{children:N.name}),s.jsxs("small",{children:[l(Tn[N.role])," · ",N.room.title]})]})]},N.key)),s.jsx("b",{className:"searchGroup",children:l("الدروس")}),$.length===0&&s.jsx("p",{className:"muted",children:l("مفيش دروس بالاسم ده.")}),$.map(N=>s.jsxs("button",{className:"searchRowItem",onClick:()=>h(N.room.id,null,"lessons"),children:[s.jsx("span",{className:"searchIcon",children:s.jsx(ar,{size:16})}),s.jsxs("div",{children:[s.jsx("b",{children:N.title}),s.jsx("small",{children:N.room.title})]})]},N.key))]})]}),!ECX_joinFirst&&s.jsxs("section",{className:"panel joinCodePanel",children:[s.jsx("label",{children:l("عندك كود فصل؟")}),s.jsxs("div",{className:"joinRow",children:[s.jsx("input",{value:he,onChange:N=>R(N.target.value.toUpperCase()),placeholder:"EDU-ABCDE"}),s.jsx("button",{className:"primary",onClick:A,children:l("انضمام إلى هذا الفصل")})]})]}),ECX_joinFirst&&s.jsxs("section",{className:"panel joinFirstPanel",children:[s.jsx("h3",{style:{marginTop:0},children:l("انضم لفصلك بكود")}),s.jsx("p",{className:"muted",children:l("اكتب كود الفصل اللي المعلم ادّاه لك، وهنبعتله طلب انضمام.")}),s.jsxs("div",{className:"joinRow",children:[s.jsx("input",{value:he,onChange:N=>R(N.target.value.toUpperCase()),placeholder:"EDU-ABCDE",autoFocus:!0}),s.jsx("button",{className:"primary",onClick:()=>A(he),children:l("انضم إلى هذا الفصل")})]}),s.jsx("button",{type:"button",className:"linkBtn",onClick:ECX_jfDone,children:l("بعدين")})]}),ee&&s.jsxs("section",{className:"panel",children:[s.jsx("label",{children:l("اسم الفصل الجديد")}),s.jsx("input",{value:W,onChange:N=>Q(N.target.value),placeholder:l("مثال: ميكاترونكس — المستوى الأول")}),s.jsxs("button",{className:"primary full",onClick:xe,children:[s.jsx(Fl,{size:18})," ",l("إنشاء فصل جديد")]})]}),s.jsx("section",{className:"homeHead",children:s.jsxs("div",{children:[s.jsx("h1",{children:l("فصولك")}),s.jsxs("p",{className:"muted",children:[l("{n} فصل",{n:C.length})," · ",a.name," (",l(Tn[c]),")"]}),s.jsx("p",{className:"muted","data-ecx-sync":"1",style:{fontSize:12,marginTop:2},children:ECX_syncState().t})]})}),s.jsxs("div",{className:"greetRow",children:[s.jsx(rt,{name:a.name,userId:a.id,size:46}),s.jsx("h2",{className:"greeting",children:l("أهلاً يا {name}",{name:a.name})})]}),s.jsxs("div",{className:"classGrid",children:[C.length===0&&s.jsxs("p",{className:"emptyBox",children:[l("لسه مفيش فصول.")," ",l(ee?"اعمل فصلك الأول من فوق.":"اطلب من المعلم كود الفصل وانضم بيه.")]}),C.map(N=>s.jsxs("div",{className:"classCard",children:[s.jsx("div",{className:"classCardIcon",children:s.jsx(Jr,{size:22})}),s.jsxs("button",{className:"classCardMain",onClick:()=>h(N.id),children:[s.jsx("b",{children:N.title}),s.jsxs("small",{className:"teacherLine",children:[s.jsx(Jt,{size:13})," ",N.teacherName||l("بدون معلم")]}),s.jsxs("small",{className:"scheduleLine",children:[s.jsx(ri,{size:13})," ",ui(N)]}),s.jsxs("span",{className:"classMeta",children:[s.jsx(Jt,{size:13})," ",l("{n} طالب",{n:(N.members||[]).length})]})]}),di(N)&&s.jsxs("span",{className:"liveTag",children:[s.jsx("span",{className:"liveDot"})," ",l("مباشر الآن")]}),di(N)?s.jsxs("button",{className:"primary joinNow",onClick:()=>p(N.id),children:[s.jsx(Kt,{size:15})," ",l("انضمام إلى الفصل")]}):Be[N.id]&&s.jsx("button",{className:"primary joinNow",onClick:()=>h(N.id,Be[N.id]),children:l("انضمام")})]},N.id))]}),O.length>0&&s.jsxs("section",{className:"panel todayBox",children:[s.jsxs("h3",{style:{marginTop:0},children:[s.jsx(ri,{size:18})," ",l("عندك حصة النهاردة")]}),O.map(N=>s.jsxs("button",{className:"todayRow",onClick:()=>h(N.id),children:[s.jsxs("div",{children:[s.jsx("b",{children:N.title}),s.jsxs("small",{children:[N.schedule&&N.schedule.time?l("الساعة {time}",{time:ecxTime12Label(N.schedule.time)}):l("الوقت مش محدد"),N.schedule&&N.schedule.date?" · "+Ul(N.schedule.date):""]})]}),s.jsx(xt,{size:16})]},"t"+N.id))]}),,ECX_dl&&s.jsxs("section",{className:"panel",children:[s.jsx("h3",{style:{marginTop:0},children:l("دعوة للانضمام")}),s.jsx("p",{className:"muted",children:l("هتنضم لفصل «{title}» — المعلم: {teacher}",{title:ECX_dl.title||l("فصل"),teacher:ECX_dl.teacherName||l("غير معروف")})}),s.jsxs("button",{className:"primary full",onClick:()=>A(ECX_dl.code||""),children:[s.jsx(Fl,{size:18})," ",l("انضم للفصل ده")]})]}),,ae.length>0&&s.jsxs("section",{className:"panel",children:[s.jsx("h3",{style:{marginTop:0},children:l("طلبات انضمام مستنية")}),s.jsx("p",{className:"muted",children:l("الفصول دي لسه مستنية موافقة المعلم. مش هتقدر تدخلها قبل ما يوافق.")}),ae.map(N=>s.jsxs("div",{className:"roomItem",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:N.title,size:34}),s.jsxs("div",{children:[s.jsx("b",{children:N.title}),s.jsxs("small",{children:[l("المعلم"),": ",N.teacherName||l("بدون معلم")," · ",l("رقم الفصل"),": ",N.code]})]})]}),s.jsx("span",{className:"roleChip pendingChip",children:l("مستني الموافقة")})]},"p"+N.id))]}),ee&&Te&&s.jsxs("section",{className:"panel",children:[s.jsxs("h3",{style:{marginTop:0},children:[s.jsx(dn,{size:18})," ",l("مساعد الفصل")," — ",Te.title]}),s.jsx("p",{className:"muted",children:l("ملخص سريع لفصلك الأساسي: عدد الطلاب، حضور النهاردة، ومتوسط نتايج الاختبارات.")}),s.jsx("pre",{className:"summaryBox",children:ie()}),s.jsxs("div",{className:"rowBtns",children:[s.jsxs("button",{className:"primary small",onClick:pe,children:[s.jsx(dn,{size:15})," ",l("اسأل المساعد")]}),s.jsxs("button",{className:"secondary small",onClick:ce,children:[s.jsx(vc,{size:15})," ",l("نسخ الملخص")]})]}),s.jsxs("p",{className:"hintBox",children:[s.jsx(En,{size:14})," ",l("الملخص بيتنسخ، وتقدر تبعته لمساعدك على واتساب.")]})]}),c==="student"&&s.jsx(Ecx292MyWork,{user:a,go:h}),c==="student"&&s.jsxs("section",{className:"panel",children:[s.jsxs("h3",{style:{marginTop:0},children:[s.jsx(Jp,{size:18})," ",l("درجاتي ونتايج الاختبارات")]}),Pe.length===0&&s.jsx("p",{className:"muted",children:l("لسه مفيش نتايج. لما تحل اختبار في أي فصل، الدرجة هتظهر هنا.")}),Pe.map(N=>s.jsxs("button",{className:"gradeRow",onClick:()=>h(N.room.id,null,"quizzes"),children:[s.jsxs("div",{children:[s.jsx("b",{children:N.quiz}),s.jsxs("small",{children:[N.room.title,N.at?" · "+Py(N.at):""]})]}),s.jsxs("span",{className:N.total&&N.score/N.total>=.5?"gradeChip":"gradeChip low",children:[N.score,"/",N.total]})]},N.key))]})]})}function Oy({user:a,role:c,version:u,onOpenClass:h,onChanged:p,setNotice:y}){const[j,C]=w.useState(()=>Zn(a)),[P,_]=w.useState(""),[q,W]=w.useState(""),[Q,he]=w.useState("");w.useEffect(()=>{C(Zn(a))},[a,u]);const R=c==="teacher"||c==="trainer"||c==="admin",ee=Q.trim().toLowerCase(),ae=ee?j.filter(B=>String(B.title||"").toLowerCase().includes(ee)):j;function Se(B){B&&B.preventDefault&&B.preventDefault();const O=q.trim();if(!O){y(l("اكتب اسم الفصل الأول."));return}const ie=Ac({title:O,teacherId:a.id,teacherName:a.name});W(""),p(),y(l("تم إنشاء الفصل «{title}».",{title:ie.title}))}function Be(B,O){Bf(B.id,a.id,wm()),_(""),p(),y(O?l("خرجت من فصل «{title}». الفصل زي ما هو لطلابه، وتقدر ترجع بكود الفصل.",{title:B.title}):l("خرجت من فصل «{title}». الفصل نفسه زي ما هو.",{title:B.title}))}function ve(B){Ym(B.id),Km(B.id),Im(B.id),_(""),p(),y(l("تم حذف الفصل «{title}» نهائيًا.",{title:B.title}));
   /* v19.8.116: and in the cloud, otherwise the next pull brings it straight back */
   try{ecxDeleteClassCloud(B.id).catch(function(){try{y(l("اتشال من جهازك، لكن السحابة ما قبلتش تمسحه. جرّب تاني بعد شوية."))}catch(_){}})}catch(_){}}return s.jsxs("section",{className:"panel profilePage classesPage",children:[s.jsxs("h2",{style:{marginTop:0},children:[s.jsx(Jr,{size:20})," ",l("الفصول")]}),s.jsx("p",{className:"muted",children:l(R?"كل الفصول اللي بتديرها أو بتشارك فيها على الجهاز ده.":"الفصول اللي إنت عضو فيها.")}),R&&s.jsxs("form",{onSubmit:Se,className:"newClassForm",children:[s.jsx("input",{value:q,onChange:B=>W(B.target.value),placeholder:l("مثال: ميكاترونكس — المستوى الأول")}),s.jsxs("button",{className:"primary",children:[s.jsx(Fl,{size:16})," ",l("إنشاء فصل جديد")]})]}),j.length>2&&s.jsxs("div",{className:"classSearch",children:[s.jsx(Lc,{size:16}),s.jsx("input",{value:Q,onChange:B=>he(B.target.value),placeholder:l("ابحث باسم الفصل")})]}),ae.length===0&&s.jsx("p",{className:"emptyBox",children:l(R?"لسه مفيش فصول. اعمل فصلك الأول من فوق.":"لسه مفيش فصول. اطلب من المعلم كود الفصل وانضم بيه.")}),ae.map(B=>{const O=B.teacherId===a.id,ie=O||(B.members||[]).includes(a.id);return s.jsxs("div",{className:"classCardWrap",children:[s.jsxs("div",{className:"classCard",children:[s.jsx("div",{className:"classCardIcon",children:s.jsx(Jr,{size:22})}),s.jsxs("button",{className:"classCardMain",onClick:()=>h(B.id),children:[s.jsx("b",{children:B.title}),s.jsxs("small",{className:"teacherLine",children:[s.jsx(Jt,{size:13})," ",B.teacherName||l("بدون معلم")]}),s.jsxs("small",{className:"scheduleLine",children:[s.jsx(ri,{size:13})," ",ui(B)]}),s.jsxs("span",{className:"classMeta",children:[s.jsx(Jt,{size:13})," ",l("{n} طالب",{n:(B.members||[]).length})]})]}),di(B)&&s.jsxs("span",{className:"liveTag",children:[s.jsx("span",{className:"liveDot"})," ",l("مباشر الآن")]})]}),s.jsx("div",{className:"classActions",children:O?s.jsxs(s.Fragment,{children:[s.jsx("span",{className:"roleChip main",children:l("إنت صاحب الفصل")}),s.jsxs("div",{className:"classActionBtns",children:[s.jsxs("button",{className:"secondary small",onClick:()=>_("leave:"+B.id),children:[s.jsx(ei,{size:14})," ",l("خروج من الفصل")]}),s.jsxs("button",{className:"danger small",onClick:()=>_("delete:"+B.id),children:[s.jsx(or,{size:14})," ",l("حذف الفصل")]})]})]}):ie?s.jsxs(s.Fragment,{children:[s.jsx("span",{className:"roleChip",children:l("عضو في الفصل")}),s.jsxs("button",{className:"secondary small",onClick:()=>_("leave:"+B.id),children:[s.jsx(ei,{size:14})," ",l("خروج من الفصل")]})]}):s.jsx("span",{className:"roleChip",children:l(c==="admin"?"متابعة كأدمن":"مش عضو")})}),O&&s.jsx("p",{className:"actionHint",children:l("«خروج من الفصل» = الفصل بيفضل موجود لطلابه وتقدر ترجع بالكود. «حذف الفصل» = الفصل بيتمسح خلاص بكل اللي جواه.")}),P==="delete:"+B.id&&s.jsxs("div",{className:"dangerBox",children:[s.jsx("p",{children:s.jsx("b",{children:l("حذف الفصل نهائي")})}),s.jsx("p",{className:"muted",children:l("هيتحذف «{title}» مع دروسه واختباراته وواجباته وحضوره وشاتّه ومواده. مفيش رجوع في الخطوة دي.",{title:B.title})}),s.jsxs("div",{className:"formButtons",children:[s.jsxs("button",{className:"danger",onClick:()=>ve(B),children:[s.jsx(or,{size:15})," ",l("احذف الفصل نهائي")]}),s.jsx("button",{className:"secondary",onClick:()=>_(""),children:l("إلغاء")})]})]}),P==="leave:"+B.id&&s.jsxs("div",{className:"dangerBox",children:[s.jsx("p",{children:s.jsx("b",{children:l("خروج من الفصل")})}),s.jsx("p",{className:"muted",children:O?l("هيختفي «{title}» من قايمتك إنت بس. الفصل وطلابه وكل بياناته هيفضلوا زي ما هم، وتقدر ترجع تنضم تاني بكود الفصل. لو عايز الفصل يتمسح خالص، استخدم «حذف الفصل».",{title:B.title}):l("هيختفي «{title}» من قايمتك، وهتتشال عضويتك. الفصل وبياناته بتفضل زي ما هي، وتقدر ترجع تنضم تاني بالكود.",{title:B.title})}),s.jsxs("div",{className:"formButtons",children:[s.jsxs("button",{className:O?"secondary":"danger",onClick:()=>Be(B,O),children:[s.jsx(ei,{size:15})," ",l("اخرج من الفصل")]}),s.jsx("button",{className:"secondary",onClick:()=>_(""),children:l("إلغاء")})]})]})]},B.id)})]})}function Fy({user:a,role:c,onBack:u,onOpenClass:h,refresh:p,setNotice:y}){const[j,C]=w.useState(()=>Nc(a&&a.id)),[P,_]=w.useState(()=>vf(a));const[ecxSel,ecxSelS]=w.useState([]),[ecxAsk,ecxAskS]=w.useState(!1),ecxSelHas=function(id){return ecxSel.indexOf(id)>-1},ecxSelTog=function(id){ecxSelS(ecxSel.indexOf(id)>-1?ecxSel.filter(function(z){return z!==id}):ecxSel.concat([id]))},ecxSelAll=function(){ecxSelS(ecxSel.length>0&&ecxSel.length===j.length?[]:j.map(function(z){return z.id}))},ecxAskDo=function(){const n=ecxSel.length;if(!n)return;ecxNotifDel(ecxSel),ecxSelS([]),ecxAskS(!1),q(),y(l("تم حذف {n} إشعار.",{n:n}))};function q(){C(Nc(a&&a.id)),_(vf(a)),p()}w.useEffect(()=>{let ECXalive=!0;ECX_pullRequests(a).then(ECXr=>{ECXalive&&ECXr&&q()}).catch(()=>{});return()=>{ECXalive=!1}},[]);function W(R){Vf(R.room.id,R.request.userId),Cn({classId:R.room.id,className:R.room.title,kind:"approved",toId:R.request.userId,tkey:"تمت الموافقة على انضمامك إلى «{title}»",vars:{title:R.room.title}}),q(),y(l("وافقت على {name}.",{name:R.request.name}))}function Q(R){Wf(R.room.id,R.request.userId),Cn({classId:R.room.id,className:R.room.title,kind:"rejected",toId:R.request.userId,tkey:"المعلم رفض طلب الانضمام إلى «{title}»",vars:{title:R.room.title}}),q(),y(l("رفضت طلب {name}.",{name:R.request.name}))}function he(R){if(!R.classId){y(l("الإشعار ده مش مرتبط بفصل."));return}h(R.classId,R.id)}return s.jsxs("section",{className:"panel",children:[s.jsxs("div",{className:"panelHead",children:[s.jsx("button",{className:"subBack",onClick:u,"aria-label":l("رجوع"),children:s.jsx("svg",{viewBox:"0 0 24 24",width:18,height:18,fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:s.jsx("path",{d:"M9 5l7 7-7 7"})})}),s.jsxs("div",{children:[s.jsxs("h2",{style:{margin:0},children:[s.jsx(yc,{size:20}),l("الإشعارات")]}),s.jsx("p",{className:"muted",style:{margin:"4px 0 0"},children:l("الإشعارات بتظهر هنا جوه التطبيق. مفيش تنبيه بيوصل والتطبيق مقفول.")})]}),null]}),P.length>0&&s.jsxs("div",{className:"reqBox",children:[s.jsxs("h3",{children:[s.jsx(Xn,{size:17})," ",l("طلبات انضمام مستنية ({n})",{n:P.length})]}),s.jsx("p",{className:"muted",children:l("وافق أو ارفض، وصاحب الطلب مش بيدخل الفصل غير بعد موافقتك.")}),P.map(R=>s.jsxs("div",{className:"roomItem",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:R.request.name,userId:R.request.userId,size:36}),s.jsxs("div",{children:[s.jsx("b",{children:R.request.name}),s.jsx("small",{children:l("عايز ينضم لـ «{title}»",{title:R.room.title})})]})]}),s.jsxs("div",{className:"rowBtns",children:[s.jsxs("button",{className:"primary small",onClick:()=>W(R),children:[s.jsx(Kr,{size:14})," ",l("موافقة")]}),s.jsxs("button",{className:"danger small",onClick:()=>Q(R),children:[s.jsx(ai,{size:14})," ",l("رفض")]})]})]},R.room.id+R.request.userId))]}),s.jsxs("div",{className:"rowBtns ecxNotifBar",style:{margin:"12px 0"},children:[s.jsx("button",{className:"secondary small",onClick:()=>{Bm(),q(),y(l("تم تعليم كل الإشعارات كمقروءة."))},children:l("تعليم الكل كمقروء")}),s.jsx("button",{className:"secondary small",onClick:ecxSelAll,children:ecxSel.length>0&&ecxSel.length===j.length?l("إلغاء التحديد"):l("تحديد الكل")}),s.jsxs("button",{className:"danger small",disabled:ecxSel.length===0,onClick:()=>ecxAskS(!0),children:[s.jsx(or,{size:14})," ",ecxSel.length?l("حذف المحدد ({n})",{n:ecxSel.length}):l("حذف المحدد")]}),ecxAsk?s.jsxs("div",{className:"ecxAsk",children:[s.jsxs("span",{className:"ecxAskT",children:[s.jsx(or,{size:16})," ",l("تحذف {n} إشعار؟ مش هينفع ترجعهم تاني.",{n:ecxSel.length})]}),s.jsx("button",{className:"danger small",onClick:ecxAskDo,children:l("أيوه، احذف")}),s.jsx("button",{className:"secondary small",onClick:()=>ecxAskS(!1),children:l("إلغاء")})]}):null]}),j.length===0&&s.jsx("p",{className:"emptyBox",children:l("مفيش إشعارات لسه.")}),j.map(R=>s.jsxs("div",{className:(R.read?"notifRow read":"notifRow")+(ecxSelHas(R.id)?" ecxSel":""),children:[s.jsx("label",{className:"ecxSelBox",children:s.jsx("input",{type:"checkbox",checked:ecxSelHas(R.id),onChange:function(){ecxSelTog(R.id)}})},R.id+"sel"),s.jsx("div",{className:"notifIcon",children:R.kind==="lesson"?s.jsx(ar,{size:16}):R.kind==="assignment"?s.jsx(gc,{size:16}):R.kind==="material"?s.jsx(Ol,{size:16}):R.kind==="request"||R.kind==="approved"?s.jsx(Xn,{size:16}):R.kind==="rejected"?s.jsx(ai,{size:16}):R.kind==="live"?s.jsx(Kt,{size:16}):R.kind==="announce"?s.jsx(xc,{size:16}):s.jsx(Jt,{size:16})}),s.jsxs("div",{className:"notifBody",children:[s.jsx("b",{children:R.tkey?l(R.tkey,R.vars):R.text}),s.jsxs("small",{children:[R.className?R.className+" · ":"",Rc(R.at)]})]}),R.classId&&R.kind!=="sched"&&s.jsx("button",{className:"primary small",onClick:()=>he(R),children:l("انضمام")})]},R.id))]})}/* Keep the class invitation a string from construction to the share target. */
 function ecxClassInviteText(cls){
@@ -11102,7 +11129,7 @@ function ecxQuizSyncStatus(){
  return s.jsxs(s.Fragment,{children:[s.jsx("p",{className:"muted",role:"status",children:statusText}),s.jsx("p",{className:"muted",children:ecxQStatus("التصحيح بيتم على السيرفر: إجاباتك بتترفع للوركر، والدرجة بتتحسب هناك وبتتكتب في قاعدة البيانات.","Grading runs on the server: your answers go to the worker, which computes the score and writes it to the database.")}),pending>0&&s.jsx("p",{className:"muted",role:"status",children:ecxQStatus("فيه بيانات لسه ما اتبعتتش.","Some data hasn't been sent yet.")}),
  orphan.map(([id,op])=>s.jsx("p",{className:"quizMine",children:ecxQStatus("إجابات لاختبار مش ظاهر دلوقتي، لسه ما اتبعتتش: ","Answers for a quiz that isn't listed, not sent yet: ")+(op.result.pending?ecxQStatus("قيد الإرسال","pending"):op.result.score+"/"+op.result.total)},id)),
  (pending>0||status==="loadError"||status==="auth")&&s.jsx("button",{type:"button",className:"secondary small",onClick:quizSync.retry,children:ecxQStatus("إعادة المزامنة","Retry sync")})]});
-}function In(){const d=Dm(ve||a.code,c);if(!d.ok){j(d.error);return}B(""),y(),j(d.already?l("إنت عضو في الفصل ده بالفعل."):l("انضممت للفصل."))}function ol(){return s.jsxs(s.Fragment,{children:[C==="sheet"&&s.jsx("div",{id:"ecxSheetHost",className:"ecxSheetHost","data-cid":a.id}),C==="live"&&s.jsxs("section",{className:"panel",children:[s.jsx("p",{className:ot?"liveLine":"muted",children:ot?s.jsxs(s.Fragment,{children:[s.jsx("span",{className:"liveDot"})," ",l("مباشر الآن · بدأه {name}",{name:a.live.byName||l("المعلم")})]}):l("البث لسه ما بدأش.")}),me?s.jsx("div",{className:"formButtons",children:ot?s.jsxs(s.Fragment,{children:[s.jsxs("button",{className:"primary",onClick:()=>p("live"),children:[s.jsx(Kt,{size:17})," ",l("انضم الآن")]}),ecxIsOwner(a)&&s.jsxs("button",{className:"danger",onClick:()=>{try{window.ECX_oriented&&window.ECX_oriented(!1)}catch(e){}return De()},children:[s.jsx(rr,{size:16})," ",l("إنهاء البث")]})]}):s.jsxs("button",{className:"primary",onClick:()=>{try{window.ECX_oriented&&window.ECX_oriented(!0)}catch(e){}return bs()},children:[s.jsx(Kt,{size:17})," ",l("بدء")]})}):ot?s.jsx(EcxAutoJoin,{cid:a.id,go:()=>p("live")}):s.jsxs("button",{className:"primary",onClick:()=>p("live"),children:[s.jsx(Kt,{size:17})," ",l("انضم الآن")]}),window.ECX_LK_NO_SERVER&&window.ECX_LK_NO_SERVER()&&s.jsxs("p",{className:"hintBox",children:[s.jsx(En,{size:14})," ",l("البث شغال على الجهاز ده بس لحد ما يبقى فيه سيرفر فيديو. اللي على جهاز تاني مش هيشوفه.")]}),me&&!ot&&(a.lessons||[]).length>0&&s.jsxs("div",{className:"attDayRow",children:[s.jsx("label",{children:l("البث بيتسجل في درس")}),s.jsxs("select",{value:ls,onChange:d=>mr(d.target.value),children:[s.jsx("option",{value:"",children:l("بث مباشر — {d}",{d:new Date().toLocaleDateString("ar-EG")})}),(a.lessons||[]).map(d=>s.jsx("option",{value:d.id,children:d.title},d.id))]})]})]}),C==="teachers"&&s.jsxs("section",{className:"panel",id:"classSec-teachers",children:[s.jsx("h3",{style:{marginTop:0},children:l("المعلمون")}),s.jsxs("div",{className:"roomItem",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:a.teacherName,userId:a.teacherId,size:38}),s.jsxs("div",{children:[s.jsx("b",{children:a.teacherName||l("غير معروف")}),s.jsx("small",{children:l("معلم الفصل")})]})]}),s.jsx("span",{className:"roleChip main",children:l("معلم")})]}),Rn.map(d=>s.jsxs("div",{className:"roomItem",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:d.name,size:38}),s.jsxs("div",{children:[s.jsx("b",{children:d.name}),s.jsxs("small",{children:[d.kind==="trainer"?l("مدرب"):l("مساعد")," · ",l("أضافه {name}",{name:d.byName||l("المعلم")})]})]})]}),s.jsxs("div",{className:"rowBtns",children:[s.jsx("span",{className:d.kind==="trainer"?"roleChip trainer":"roleChip assistant",children:d.kind==="trainer"?l("مدرب"):l("مساعد")}),me&&s.jsx("button",{className:"danger small",onClick:()=>Cr(d.id),children:l("حذف")})]})]},d.id)),$l.map(d=>s.jsxs("div",{className:"roomItem",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:d.name,userId:d.id,size:38}),s.jsxs("div",{children:[s.jsx("b",{children:d.name}),s.jsx("small",{children:l("عضو في الفصل بحساب مدرب")})]})]}),s.jsx("span",{className:"roleChip trainer",children:l("مدرب")})]},d.id)),Rn.length===0&&$l.length===0&&s.jsx("p",{className:"muted",children:l("مفيش مدربين أو مساعدين في الفصل ده.")}),me&&s.jsxs(s.Fragment,{children:[s.jsx("h3",{children:l("إضافة مدرب أو مساعد")}),s.jsxs("form",{onSubmit:us,className:"asForm",children:[s.jsx("input",{value:xe,onChange:d=>A(d.target.value),placeholder:l("اسم المدرب أو المساعد")}),s.jsxs("select",{value:N,onChange:d=>I(d.target.value),children:[s.jsx("option",{value:"assistant",children:l("مساعد")}),s.jsx("option",{value:"trainer",children:l("مدرب")})]}),s.jsx("button",{className:"primary",children:l("إضافة")})]}),s.jsx("p",{className:"hintBox",children:l("ده حساب على الجهاز ده بس — مفيش دعوة لايف لموبايل تاني. عشان يفتح الفصل بنفسه لازم يتعمل له حساب على نفس الجهاز.")})]})]}),C==="attendance"&&s.jsxs("section",{className:"panel",children:[me&&s.jsx("button",{type:"button",className:"secondary small",onClick:()=>ecxRoomAttendanceOpen(a.id),children:l("سجل حضور الحصص")}),s.jsx(EcxAttTable,{cls:a,students:Ve}),s.jsx("div",{className:"ecxAttPull",ref:d=>{try{if(d&&window.ECX_ATT_PULL)window.ECX_ATT_PULL(a.id)}catch(_e){}}}),s.jsxs("div",{className:"attCounts",children:[s.jsx("span",{className:"attChip ok",children:l("{n} حاضر",{n:Math.max(0,tn-ecxLateN)})}),s.jsx("span",{className:"attChip late",children:l("{n} متأخر",{n:ecxLateN})}),s.jsx("span",{className:"attChip no",children:l("{n} غايب",{n:Ve.length-tn})}),s.jsx("span",{className:"attChip all",children:l("من {total} طالب",{total:Ve.length})})]}),s.jsxs("div",{className:"attDayRow",children:[s.jsx("label",{children:l("اليوم")}),s.jsx("input",{type:"date",value:Ee,max:zn(),onChange:d=>{We(d.target.value||zn()),Le(!1)}}),Ee!==zn()&&s.jsx("span",{className:"roleChip pendingChip",children:l("بتعدّل يوم فات")})]}),me&&Ve.length>0&&s.jsxs("div",{className:"attBulk",children:[s.jsx("button",{className:"primary small",onClick:()=>Un("present"),children:l("الكل حاضر")}),s.jsx("button",{className:"secondary small",onClick:()=>Un("absent"),children:l("الكل غايب")}),s.jsx("button",{className:"secondary small",onClick:Nr,children:l("تثبيت حضور اليوم")})]}),Ve.length===0&&s.jsx("p",{className:"muted",children:l("لسه مفيش طلاب في الفصل.")}),s.jsx("h3",{className:"attGroupTitle",children:l("الحاضرون ({n})",{n:tn})}),jr.length===0&&s.jsx("p",{className:"muted",children:l("مفيش حد حاضر في اليوم ده لسه.")}),jr.map(d=>s.jsxs("div",{className:"roomItem attRow",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:d.name,userId:d.id,size:38}),s.jsxs("div",{children:[s.jsx("b",{children:d.name}),s.jsx("small",{className:ecxAttLate(xr,d.id,ecxAttStartTs)>0?"attState late":"attState ok",children:ecxAttLate(xr,d.id,ecxAttStartTs)>0?l("متأخر ({n} د)",{n:ecxAttLate(xr,d.id,ecxAttStartTs)}):l("حاضر")}),ecxAttMetaLine(xr,d.id,ecxAttStartTs)?s.jsx("small",{className:"attMeta",children:ecxAttMetaLine(xr,d.id,ecxAttStartTs)}):null]})]}),me&&s.jsx("div",{className:"attBtns",children:s.jsx("button",{className:"secondary small",onClick:()=>os(d.id,"absent"),children:l("غايب")})})]},"p"+d.id)),s.jsx("h3",{className:"attGroupTitle",children:l("الغايبون ({n})",{n:Ve.length-tn})}),Ve.length-tn===0&&s.jsx("p",{className:"muted",children:l("كل الطلاب حاضرين في اليوم ده.")}),$e.map(d=>s.jsxs("div",{className:"roomItem attRow",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:d.name,userId:d.id,size:38}),s.jsxs("div",{children:[s.jsx("b",{children:d.name}),s.jsx("small",{className:"attState no",children:l("غايب")})]})]}),me&&s.jsx("div",{className:"attBtns",children:s.jsx("button",{className:"primary small",onClick:()=>os(d.id,"present"),children:l("حاضر")})})]},"a"+d.id)),!me&&s.jsx("p",{className:"hintBox",children:l("الحضور بيسجله المعلم.")}),dt&&me&&s.jsxs("div",{className:"dangerBox",children:[s.jsx("p",{children:s.jsx("b",{children:l("تمسح سجل {day}؟",{day:Ee})})}),s.jsxs("div",{className:"formButtons",children:[s.jsx("button",{className:"danger",onClick:Jl,children:l("امسح السجل")}),s.jsx("button",{className:"secondary",onClick:()=>Le(!1),children:l("إلغاء")})]})]})]}),C==="absence"&&s.jsxs("section",{className:"panel",children:[s.jsxs("div",{className:"attCounts",children:[s.jsx("span",{className:"attChip no",children:l("{n} غايب",{n:Ve.length-tn})}),s.jsx("span",{className:"attChip ok",children:l("{n} حاضر",{n:tn})}),s.jsx("span",{className:"attChip all",children:l("من {total} طالب",{total:Ve.length})})]}),s.jsxs("div",{className:"attDayRow",children:[s.jsx("label",{children:l("اليوم")}),s.jsx("input",{type:"date",value:Ee,max:zn(),onChange:d=>{We(d.target.value||zn()),Le(!1)}}),Ee!==zn()&&s.jsx("span",{className:"roleChip pendingChip",children:l("بتعدّل يوم فات")})]}),me&&Ve.length>0&&s.jsxs("div",{className:"attBulk",children:[s.jsx("button",{className:"primary small",onClick:()=>Un("present"),children:l("الكل حاضر")}),s.jsx("button",{className:"secondary small",onClick:()=>Un("absent"),children:l("الكل غايب")}),s.jsx("button",{className:"secondary small",onClick:Nr,children:l("تثبيت حضور اليوم")})]}),Ve.length===0&&s.jsx("p",{className:"muted",children:l("لسه مفيش طلاب في الفصل.")}),s.jsx("h3",{className:"attGroupTitle",children:l("الغايبون ({n})",{n:$e.length})}),Ve.length>0&&$e.length===0&&s.jsx("p",{className:"hintBox",children:l("كل الطلاب حاضرين في اليوم ده.")}),$e.map(d=>s.jsxs("div",{className:"roomItem attRow",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:d.name,userId:d.id,size:38}),s.jsxs("div",{children:[s.jsx("b",{children:d.name}),s.jsx("small",{className:"attState no",children:l("غايب")})]})]}),me&&s.jsx("div",{className:"attBtns",children:s.jsx("button",{className:"primary small",onClick:()=>os(d.id,"present"),children:l("حاضر")})})]},d.id)),s.jsx("h3",{className:"attGroupTitle",children:l("الحاضرون ({n})",{n:tn})}),jr.length===0&&s.jsx("p",{className:"muted",children:l("مفيش حد حاضر في اليوم ده لسه.")}),jr.map(d=>s.jsxs("div",{className:"roomItem attRow",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:d.name,userId:d.id,size:38}),s.jsxs("div",{children:[s.jsx("b",{children:d.name}),s.jsx("small",{className:"attState ok",children:l("حاضر")})]})]}),me&&s.jsx("div",{className:"attBtns",children:s.jsx("button",{className:"secondary small",onClick:()=>os(d.id,"absent"),children:l("غايب")})})]},"vp"+d.id)),Ve.length>0&&s.jsx("p",{className:"hintBox",children:l("أي طالب مش متعلّم عليه «حاضر» بيتحسب غايب لوحده.")}),!me&&s.jsx("p",{className:"hintBox",children:l("الحضور بيسجله المعلم.")})]}),C==="lessons"&&s.jsxs("section",{className:"panel",children:[s.jsx("h3",{style:{marginTop:0},children:l("الدروس")}),(a.lessons||[]).length===0&&s.jsx("p",{className:"muted",children:l("لسه مفيش دروس في الفصل ده.")}),(a.lessons||[]).map(d=>s.jsxs("div",{className:"roomItem",children:[s.jsxs("div",{children:[s.jsx("b",{children:d.title||l("درس")}),d.byName?s.jsx("small",{children:l("أضافه {name}",{name:d.byName})}):null]}),s.jsx("button",{className:"secondary small",type:"button",onClick:()=>Pn(d.id),children:l("افتح الدرس")})]},d.id))]}),C==="lesson"&&at&&s.jsxs("section",{className:"panel",children:[Ts?s.jsxs("div",{className:"settingBody",children:[s.jsx("label",{children:l("اسم الدرس")}),s.jsx("input",{value:Xt,onChange:d=>Pt(d.target.value)}),s.jsx("label",{children:l("محتوى الدرس")}),s.jsx("textarea",{rows:5,value:Vt,onChange:d=>pn(d.target.value)}),s.jsx("label",{children:l("رابط خارجي (اختياري)")}),s.jsx("input",{value:On,onChange:d=>mn(d.target.value),dir:"ltr",placeholder:"https://…"}),s.jsxs("div",{className:"formButtons",children:[s.jsx("button",{className:"primary",onClick:Os,children:l("حفظ التعديل")}),s.jsx("button",{className:"secondary",onClick:()=>Gt(!1),children:l("إلغاء")})]})]}):s.jsxs(s.Fragment,{children:[s.jsxs("p",{className:"muted",children:[at.byName?l("أضافه {name}",{name:at.byName}):"",at.at?" · "+Rc(at.at):""]}),at.content?s.jsx("p",{className:"lessonBody",children:at.content}):s.jsx("p",{className:"muted",children:l("مفيش محتوى مكتوب للدرس ده لسه.")}),at.link&&s.jsx("p",{children:s.jsx("a",{href:at.link,target:"_blank",rel:"noopener noreferrer",children:l("افتح الرابط")})})]}),s.jsxs("h3",{children:[s.jsx(ir,{size:17})," ",l("تسجيلات الدرس")]}),s.jsxs("p",{className:"hintBox",children:[s.jsx(En,{size:14})," ",l("التسجيل بيمسك كاميرا ومايك الجهاز ده بس. اللي بيحصل عند الطلاب مش بيتسجل.")]}),me&&s.jsx("div",{className:"formButtons",children:Wt?s.jsxs(s.Fragment,{children:[s.jsx("button",{className:"secondary",onClick:ll,children:l(He?"استئناف":"إيقاف مؤقت")}),s.jsxs("button",{className:"danger",onClick:qn,children:[s.jsx(rr,{size:16})," ",l("إيقاف التسجيل ({t})",{t:ni(Zt)})]})]}):s.jsxs("button",{className:"primary",onClick:Ti,children:[s.jsx(Kt,{size:16})," ",l("ابدأ تسجيل الدرس")]})}),Y&&s.jsx("p",{className:"errorText",children:Y}),pr.length===0&&s.jsx("p",{className:"muted",children:l("مفيش تسجيلات للدرس ده لسه.")}),pr.map(d=>s.jsxs("div",{className:"roomItem recRow",children:[s.jsxs("div",{children:[s.jsx("b",{children:d.title}),s.jsxs("small",{children:[ni(d.duration)," · ",ey(d.size)," · ",new Date(d.createdAt).toLocaleDateString("ar-EG")]})]}),s.jsxs("div",{className:"attBtns",children:[s.jsxs("button",{className:"secondary small",onClick:()=>Ri(d),children:[s.jsx(ir,{size:14})," ",l("تشغيل")]}),me&&s.jsx("button",{className:"secondary small",onClick:()=>Sr(d),children:s.jsx(ti,{size:14})}),me&&s.jsx("button",{className:"danger small",onClick:()=>Xl(d),children:s.jsx(or,{size:14})})]})]},d.id)),en&&s.jsxs("div",{className:"playerBox",children:[s.jsxs("div",{className:"subHead",style:{marginBottom:8},children:[s.jsx("button",{className:"subBack",onClick:Gl,"aria-label":l("إغلاق"),children:s.jsx("svg",{viewBox:"0 0 24 24",width:18,height:18,fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:s.jsx("path",{d:"M9 5l7 7-7 7"})})}),s.jsx("b",{className:"subTitle",style:{fontSize:16},children:l("التسجيل")})]}),s.jsx("video",{src:en.url,controls:!0,autoPlay:!0,playsInline:!0})]})]}),C==="recordings"&&(window.ECX_CLASS_ID=a.id,null),C==="recordings"&&s.jsxs("section",{className:"panel",children:[s.jsx("div",{id:"ecxClassRecs"}),s.jsxs("p",{className:"hintBox",children:[s.jsx(En,{size:14})," ",l("كل تسجيلات الفصل ده هنا. اضغط على أي تسجيل عشان يتفتح بالشاشة الكاملة.")]}),(a.lessons||[]).length===0?s.jsx("p",{className:"muted",children:l("لسه مفيش تسجيل. التسجيل بيبدأ من جوه البث المباشر أو من الزرار اللي تحت.")}):s.jsxs("div",{className:"attDayRow",children:[s.jsx("label",{children:l("التسجيل في درس")}),s.jsx("select",{value:lt||(a.lessons||[])[0].id,onChange:d=>gn(d.target.value),children:(a.lessons||[]).map(d=>s.jsx("option",{value:d.id,children:d.title},d.id))})]}),s.jsx("div",{className:"formButtons",children:Wt?s.jsxs(s.Fragment,{children:[s.jsx("button",{className:"secondary",onClick:ll,children:l(He?"استئناف":"إيقاف مؤقت")}),s.jsxs("button",{className:"danger",onClick:qn,children:[s.jsx(rr,{size:16})," ",l("إيقاف التسجيل ({t})",{t:ni(Zt)})]})]}):s.jsxs("button",{className:"primary",onClick:()=>sn(lt||((a.lessons||[])[0]||{}).id||""),disabled:(a.lessons||[]).length===0,children:[s.jsx(Kt,{size:16})," ",l("ابدأ التسجيل")]})}),Y&&s.jsx("p",{className:"errorText",children:Y}),s.jsx("p",{className:"hintBox",children:l("التسجيل بيمسك كاميرا ومايك الجهاز ده بس، وبيتحفظ في المتصفح على الجهاز. اللي بيحصل عند الطلاب مش بيتسجل.")}),s.jsx("button",{className:"secondary small",onClick:()=>P("lessons"),children:l("تسجيلات الدروس")})]}),C==="board"&&s.jsxs("section",{className:"panel",children:[s.jsx("div",{className:"formButtons",children:s.jsxs("button",{className:"primary",onClick:()=>p("board"),children:[s.jsx(jc,{size:16})," ",l("افتح السبورة وارسم")]})}),s.jsxs("p",{className:"hintBox",children:[s.jsx(En,{size:14})," ",l("الصفحة دي فيها صور السبورة بس — مش كتابة. كل صورة بتتحفظ لما تدوس «حفظ السبورة» جوه السبورة، وبتتشال من هنا.")]}),Ls.length===0&&s.jsx("p",{className:"muted",children:l("مفيش صور سبورة في الفصل ده لسه.")}),s.jsx("div",{className:"shotGrid",children:Ls.map(d=>s.jsxs("button",{className:"shotCard",onClick:()=>gr(d),children:[s.jsx("img",{src:d.url,alt:d.title}),s.jsx("small",{children:new Date(d.at).toLocaleDateString("ar-EG")})]},d.id))}),Fn&&s.jsxs("div",{className:"lightbox",onClick:()=>gr(null),children:[s.jsx("img",{src:Fn.url,alt:Fn.title}),s.jsxs("div",{className:"lightboxTop",children:[s.jsx("button",{className:"subBack",onClick:d=>{d.stopPropagation(),gr(null)},"aria-label":l("إغلاق"),children:s.jsx("svg",{viewBox:"0 0 24 24",width:18,height:18,fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:s.jsx("path",{d:"M9 5l7 7-7 7"})})}),s.jsx("small",{className:"subTitle",style:{fontSize:14,color:"#fff"},children:new Date(Fn.at).toLocaleDateString("ar-EG")})]}),s.jsxs("div",{className:"lightboxBar",children:[me&&s.jsxs("button",{className:"danger small",onClick:d=>{d.stopPropagation(),vn(Fn.id)},children:[s.jsx(or,{size:14})," ",l("حذف الصورة")]})]})]})]}),C==="report"&&s.jsx(EcxReport,{cls:a,user:c,isTeacher:me}),C==="assignments"&&s.jsxs("section",{className:"panel",id:"classSec-assignments",children:[s.jsx("h3",{style:{marginTop:0},children:l("الواجبات")}),(a.assignments||[]).length===0&&s.jsx("p",{className:"muted",children:l("لسه مفيش واجبات.")}),(a.assignments||[]).map(d=>s.jsx(EcxAssignRow,{item:d,cid:a.id,cls:a,user:c,isTeacher:me},d.id)),me&&s.jsxs("form",{onSubmit:qs,className:"joinRow",style:{marginTop:12},children:[s.jsx("input",{value:Fe,onChange:d=>$(d.target.value),placeholder:l("عنوان الواجب")}),s.jsx("button",{className:"primary",children:l("إضافة واجب")})]}),s.jsx("div",{className:"ecxSubsHost",ref:d=>{try{if(d&&window.ECX_SUBS_MOUNT)window.ECX_SUBS_MOUNT(d,a.id,c,me)}catch(_e){}}})]}),C==="quizzes"&&s.jsxs("section",{className:"panel",id:"classSec-quizzes",children:[s.jsx("h3",{style:{marginTop:0},children:l("الامتحانات والاختبارات")}),ecxQuizSyncStatus(),s.jsx("div",{className:"ecxQuizCountsHost",ref:d=>{try{if(d&&window.ECX_QUIZ_COUNTS)window.ECX_QUIZ_COUNTS(d,a.id)}catch(_e){}}}),quizSync.status==="ready"&&quizSync.quizzes.length===0&&s.jsx("p",{className:"emptyBox",children:l("مفيش اختبارات لسه.")}),quizSync.quizzes.map(d=>{const F=d.results,K=quizSync.owner?null:F[0],attempt=ecxQuizAttemptKey(d),rowStatus=ecxQuizRowStatus(d);return s.jsxs("div",{className:"quizCard",children:[s.jsxs("div",{className:"quizHead",children:[s.jsx("b",{children:d.title}),s.jsx("small",{children:l("{n} سؤال",{n:d.questions.length})})]}),rowStatus&&s.jsx("p",{className:"muted",role:"status",children:rowStatus}),quizSync.owner&&!d.published&&!d.op&&s.jsx("button",{type:"button",className:"secondary small",onClick:()=>ecxQuizQueue(d,d.id),children:ecxQStatus("نشر الاختبار المحفوظ","Publish saved quiz")}),quizSync.owner&&s.jsx("div",{className:"quizManageQuestions",children:(d.questions||[]).map((Z,Ue)=>s.jsxs("div",{className:"quizManageItem",children:[s.jsxs("div",{className:"quizManageHead",children:[s.jsxs("b",{children:[l("السؤال {n}",{n:Ue+1})," · ",Z.text]}),s.jsxs("div",{className:"rowBtns",children:[s.jsx("button",{type:"button",className:"secondary small",onClick:()=>ecxStartQuestionEdit(d,Ue),children:l("تعديل")}),s.jsx("button",{type:"button",className:"danger small",onClick:()=>ecxDeleteQuestion(d.id,Ue),children:l("حذف")})]})]}),s.jsxs("div",{className:"quizManageOptions",children:(Z.options||[]).map((Nt,bt)=>s.jsx("span",{className:bt===Z.correct?"quizManageOption correct":"quizManageOption",children:(bt===Z.correct?"✓ ":"")+Nt},bt))}),ecxQuizEdit&&ecxQuizEdit.quizId===d.id&&ecxQuizEdit.index===Ue&&s.jsxs("div",{className:"quizDraft quizManageEditor",children:[s.jsx("label",{children:l("نص السؤال")}),s.jsx("input",{value:ecxQuizEdit.text,onChange:evt=>ecxQuizEditSet(edit=>({...edit,text:evt.target.value})),placeholder:l("نص السؤال")}),ecxQuizEdit.options.map((opt,oi)=>s.jsxs("div",{className:"quizOptRow",children:[s.jsx("input",{value:opt,onChange:evt=>ecxQuizEditSet(edit=>({...edit,options:edit.options.map((value,index)=>index===oi?evt.target.value:value)})),placeholder:l("الاختيار {n}",{n:oi+1})}),s.jsx("button",{type:"button",className:ecxQuizEdit.correct===oi?"quizCheck active":"quizCheck",onClick:()=>ecxQuizEditSet(edit=>({...edit,correct:oi})),title:l("الإجابة الصح"),children:s.jsx(Kr,{size:14})})]},oi)),s.jsx("small",{className:"muted",children:l("دوس ✓ جنب الاختيار الصح.")}),s.jsxs("div",{className:"rowBtns",children:[s.jsx("button",{type:"button",className:"primary small",onClick:ecxSaveQuestion,children:l("حفظ")}),s.jsx("button",{type:"button",className:"secondary small",onClick:()=>ecxQuizEditSet(null),children:l("إلغاء")})]})]})]},Z.id||Ue))}),!quizSync.owner&&!K&&!d.resultOp&&(quizSync.status!=="loading"||!d.published)&&d.questions.length>0&&ue!==attempt&&s.jsx("button",{className:"primary small",onClick:()=>{je(attempt),we(Z=>({...Z,[attempt]:Z[attempt]||{}}))},children:l("ابدأ الاختبار")}),!quizSync.owner&&!K&&!d.resultOp&&ue===attempt&&s.jsxs("form",{onSubmit:Z=>ea(Z,d),className:"quizForm",children:[d.questions.map((Z,Ue)=>s.jsxs("div",{className:"quizQ",children:[s.jsxs("b",{children:[Ue+1,". ",Z.text]}),Z.options.map((Nt,bt)=>s.jsxs("label",{className:"quizOpt",children:[s.jsx("input",{type:"radio",name:d.id+"-"+Z.id,checked:(Ce[attempt]||{})[Ue]===bt,onChange:()=>il(attempt,Ue,bt)}),s.jsx("span",{children:Nt})]},bt))]},Z.id)),s.jsx("button",{className:"primary",children:l("تسليم الاختبار")})]}),K&&ue!==attempt&&s.jsxs(s.Fragment,{children:[s.jsx("p",{className:"quizMine",children:K.pending?ecxQStatus("إجاباتك وصلت، وبنصحح على السيرفر…","Answers received; grading on the server…"):l("نتيجتك: {score} من {total}",{score:K.score,total:K.total})}),!K.pending&&(!K.quizRev||K.quizRev===ecxQRev(d))&&s.jsxs("div",{className:"ecxQuizReview",children:[s.jsx("b",{children:l("مراجعة إجاباتك")}),d.questions.map((Z,Ue)=>{var pick=(K.answers||{})[Ue];var corr=K.review&&K.review[Ue]!==undefined&&K.review[Ue]!==null?Number(K.review[Ue]):Z.correct;var ok=pick===corr;return s.jsxs("div",{className:"ecxRevRow"+(ok?" ok":" bad"),children:[s.jsxs("b",{children:[(Ue+1)+". ",Z.text]}),s.jsxs("small",{children:[l("إجابتك: "),pick===undefined||pick===null?l("مفيش إجابة"):(Z.options[pick]||"")]}),s.jsxs("small",{children:[l("الصح: "),Z.options[corr]||""]}),s.jsx("span",{className:"ecxRevMark",children:ok?"✓":"✕"})]},Z.id);})]})]}),quizSync.owner&&F.length>0&&s.jsxs("div",{className:"quizResults",children:[s.jsx("b",{children:l("النتائج")}),F.map(Z=>s.jsxs("div",{className:"quizResultRow",children:[s.jsx(rt,{name:Z.name,userId:Z.userId,size:26}),s.jsx("span",{children:Z.name}),s.jsxs("b",{children:[Z.score,"/",Z.total]})]},Z.id))]}),quizSync.owner&&s.jsx("button",{className:"danger small",onClick:()=>ecxQuizQueue(null,d.id),children:l("حذف الاختبار")})]},d.id)}),quizSync.owner&&s.jsxs(s.Fragment,{children:[s.jsx("h3",{children:l("اختبار جديد")}),s.jsxs("div",{className:"quizFileImport",children:[s.jsx("input",{id:"ecxQuizImportFile",type:"file",accept:".txt,.pdf,text/plain,application/pdf",style:{display:"none"},onChange:ecxImportQuizFile}),s.jsx("button",{type:"button",className:"secondary small",onClick:()=>{const input=document.getElementById("ecxQuizImportFile");input&&input.click()},children:l("ارفع ملف")}),s.jsx("small",{className:"muted",children:l("TXT أو PDF نصي: كل سؤال وأربع اختيارات أ، ب، ج، د ثم الإجابة الصحيحة بحرفها. الـPDF المصوّر لا يعمل.")})]}),s.jsxs("div",{className:"form",children:[s.jsx("label",{children:l("عنوان الاختبار")}),s.jsx("input",{value:v,onChange:d=>E(d.target.value),placeholder:l("مثال: اختبار الوحدة الأولى")}),G.map((d,F)=>s.jsxs("div",{className:"quizDraft",children:[s.jsx("label",{children:l("السؤال {n}",{n:F+1})}),s.jsx("input",{value:d.text,onChange:K=>Zl(F,{text:K.target.value}),placeholder:l("نص السؤال")}),d.options.map((K,Z)=>s.jsxs("div",{className:"quizOptRow",children:[s.jsx("input",{value:K,onChange:Ue=>Li(F,Z,Ue.target.value),placeholder:l("الاختيار {n}",{n:Z+1})}),s.jsx("button",{type:"button",className:d.correct===Z?"quizCheck active":"quizCheck",onClick:()=>Zl(F,{correct:Z}),title:l("الإجابة الصح"),children:s.jsx(Kr,{size:14})})]},Z)),s.jsx("small",{className:"muted",children:l("دوس ✓ جنب الاختيار الصح.")})]},F)),s.jsxs("div",{className:"rowBtns",children:[s.jsxs("button",{type:"button",className:"secondary small",onClick:al,children:[s.jsx(Fl,{size:14})," ",l("إضافة سؤال")]}),s.jsx("button",{type:"button",className:"primary",onClick:zr,children:l("حفظ الاختبار")})]})]})]})]}),C==="chat"&&s.jsxs("section",{className:"panel",id:"chatPanel",children:[s.jsxs("h3",{style:{marginTop:0},children:[s.jsx(dn,{size:18})," ",l("الدردشة")]}),s.jsxs("p",{className:"hintBox",children:[s.jsx(En,{size:14})," ",l("رسايل الفصل بتوصل لكل الأعضاء على أي جهاز، وبتفضل موجودة لما تدخل من جهاز تاني.")]}),ji&&s.jsxs("div",{className:"announceBox",children:[s.jsxs("h4",{children:[s.jsx(xc,{size:16})," ",l("إعلان للفصل كله")]}),s.jsx("p",{className:"muted",children:l("بينزل في شات الفصل، وبيوصل إشعار لكل طالب فيه.")}),s.jsx("textarea",{value:qe,onChange:d=>Te(d.target.value),placeholder:l("اكتب الإعلان اللي هيوصل لكل طلاب الفصل…"),rows:3}),s.jsxs("div",{className:"rowBtns",children:[s.jsxs("button",{className:"primary",onClick:Us,disabled:!qe.trim(),children:[s.jsx(wc,{size:15})," ",l("إرسال الإعلان")]}),s.jsxs("button",{type:"button",className:"secondary",onClick:zi,disabled:!qe.trim(),children:[s.jsx(dn,{size:15})," ",l("ابعت على واتساب")]})]})]}),s.jsxs("div",{className:"chatBox",children:[Ds.length===0&&s.jsx("p",{className:"muted",children:l("مفيش رسائل لسه.")}),Ds.map(d=>s.jsxs("div",{className:(d.userId===c.id?"chatMsg mine":"chatMsg")+(d.kind==="announce"?" announceMsg":"")+(d.toId?" dmMsg":""),children:[s.jsxs("div",{className:"chatMsgHead",children:[s.jsx(rt,{name:d.name,userId:d.userId,size:26}),s.jsx("b",{children:d.name}),s.jsx("small",{children:Rc(d.at)})]}),s.jsx("p",{children:d.text}),d.kind==="announce"&&s.jsxs("span",{className:"announceTag",children:[s.jsx(xc,{size:12})," ",l("إعلان للفصل")]}),d.toId&&s.jsx("span",{className:"dmTag",children:d.userId===c.id?l("رسالة خاصة لـ {name}",{name:d.toName}):l("رسالة خاصة لك")})]},d.id))]}),s.jsxs("form",{onSubmit:Pi,className:"chatForm",children:[s.jsxs("select",{className:"toPick",value:Pe,onChange:d=>ke(d.target.value),"aria-label":l("المستلم"),children:[s.jsx("option",{value:"",children:l("الفصل كله")}),sl.map(d=>s.jsxs("option",{value:d.id,children:[d.name," · ",l(Tn[d.role])]},d.id))]}),s.jsxs("div",{className:"joinRow",children:[s.jsx("input",{value:pe,onChange:d=>ce(d.target.value),placeholder:l(Pe?"اكتب رسالة خاصة…":"اكتب رسالة للفصل…")}),s.jsxs("button",{className:"primary",children:[s.jsx(wc,{size:15}),l("إرسال")]})]}),s.jsx("p",{className:"muted",children:l(Pe?"الرسالة دي بتشوفها إنت واللي بعتتله بس (على الجهاز ده).":"الرسالة دي بتظهر لكل اللي في الفصل، على أي جهاز.")})]})]})]})}const be=[];C==="attendance"||C==="absence"?me?(be.push({label:l("تعديل يوم فات"),onClick:()=>{const d=document.querySelector(".attDayRow input");d&&d.focus(),j(l("اختار اليوم من خانة «اليوم»، وبعدين عدّل حاضر أو غايب لأي طالب. الاختيار بيتحفظ على طول."))}}),be.push({label:l("الكل حاضر"),onClick:()=>Un("present")}),be.push({label:l("الكل غايب"),onClick:()=>Un("absent")}),be.push({label:l("تثبيت حضور اليوم"),onClick:Nr}),be.push({label:l("تصدير الحضور (CSV)"),onClick:Ms}),be.push({label:l("حذف سجل اليوم"),danger:!0,onClick:()=>Le(!0)})):be.push({label:l("اليوم اللي فات"),onClick:()=>{const d=document.querySelector(".attDayRow input");d&&d.focus(),j(l("تقدر تشوف حضور أي يوم من خانة «اليوم»."))}}):C==="lessons"?0:C==="lesson"?(Is&&at&&(be.push({label:l("تعديل الدرس"),onClick:()=>Gt(!0)}),be.push({label:l("حذف الدرس"),danger:!0,onClick:Fs})),be.push({label:l("تسجيلات الدرس"),onClick:()=>{const d=document.querySelector(".playerBox");d&&d.scrollIntoView(),j(l("التسجيلات تحت، تحت محتوى الدرس."))}})):C==="recordings"?(Wt?be.push({label:l("إيقاف التسجيل"),danger:!0,onClick:qn}):be.push({label:l("ابدأ التسجيل"),onClick:()=>sn(lt||((a.lessons||[])[0]||{}).id||"")}),be.push({label:l("كل التسجيلات"),onClick:()=>P("lessons")})):C==="quizzes"?be.push({label:l("اختبار جديد"),onClick:()=>{const d=document.querySelector("#classSec-quizzes .joinRow input");d&&d.focus(),j(l("فورم الاختبار الجديد تحت في نفس الصفحة."))}}):C==="assignments"?me&&be.push({label:l("إضافة واجب"),onClick:()=>{const d=document.querySelector("#classSec-assignments .joinRow input");d&&d.focus(),j(l("اكتب عنوان الواجب تحت واضغط «إضافة واجب»."))}}):C==="chat"?be.push({label:l("إعلان للفصل"),onClick:()=>{const d=document.querySelector(".chatForm input");d&&d.focus(),j(l("اختار «الفصل كله» واكتب الإعلان تحت."))}}):C==="board"?(be.push({label:l("افتح السبورة وارسم"),onClick:()=>p("board")}),Fn&&me?be.push({label:l("حذف الصورة المفتوحة"),danger:!0,onClick:()=>vn(Fn.id)}):me&&be.push({label:l("حذف صورة"),danger:!0,onClick:()=>j(l("افتح الصورة اللي عايز تمسحها من الشبكة وبعدين امسحها."))})):C==="live"?(me&&!ot&&be.push({label:l("بدء"),onClick:bs}),me&&ot&&be.push({label:l("إنهاء البث"),danger:!0,onClick:De}),ot&&be.push({label:l("انضم للبث"),onClick:()=>p("live")})):C==="teachers"&&me&&be.push({label:l("إضافة مدرب أو مساعد"),onClick:()=>{const d=document.querySelector(".asForm input");d&&d.focus(),j(l("الفورم تحت في الصفحة."))}});const ta={sheet:l("داتا شيت"),live:l("البث المباشر"),teachers:l("المعلمون"),attendance:l("الحضور"),absence:l("الغياب"),lessons:l("الدروس"),lesson:at?at.title:l("درس"),assignments:l("الواجبات"),quizzes:l("اختبارات"),recordings:l("التسجيلات"),board:l("السبورة"),chat:l("الدردشة")};const ecxLiveCtl=me?s.jsx("div",{className:"formButtons",children:ot?s.jsxs(s.Fragment,{children:[s.jsxs("button",{className:"primary",onClick:()=>p("live"),children:[s.jsx(Kt,{size:17})," ",l("انضم الآن")]}),ecxIsOwner(a)&&s.jsxs("button",{className:"danger",onClick:()=>{try{window.ECX_oriented&&window.ECX_oriented(!1)}catch(e){}return De()},children:[s.jsx(rr,{size:16})," ",l("إنهاء البث")]})]}):s.jsxs("button",{className:"primary",onClick:()=>{try{window.ECX_oriented&&window.ECX_oriented(!0)}catch(e){}return bs()},children:[s.jsx(Kt,{size:17})," ",l("بدء")]})}):ot?s.jsx(EcxAutoJoin,{cid:a.id,go:()=>p("live")}):s.jsxs("button",{className:"primary",onClick:()=>p("live"),children:[s.jsx(Kt,{size:17})," ",l("انضم الآن")]});return C?s.jsxs("div",{className:"subPage",children:[s.jsxs("header",{className:"subHead",children:[s.jsx("button",{className:"subBack",onClick:()=>{ye(!1);try{var _nf=window.ECX_NAV_FROM,_ns=window.ECX_NAV_FROM_SEC;if(_nf&&_ns&&_ns===C&&window.ECX_GO_PAGE){window.ECX_NAV_FROM=null;window.ECX_NAV_FROM_SEC="";window.ECX_GO_PAGE(_nf);return}}catch(_e){}C==="lesson"?(P("lessons"),q("")):P("")},children:s.jsx(Xp,{size:18})}),s.jsx("b",{className:"subTitle",children:ta[C]||""}),s.jsx("button",{className:"subDots",onClick:()=>ye(d=>!d),"aria-label":l("خيارات الصفحة"),children:s.jsx(Zp,{size:18})}),V&&s.jsx("div",{className:"menuPop",children:be.map(d=>s.jsx("button",{className:d.danger?"menuItem danger":"menuItem",onClick:()=>{ye(!1),d.onClick()},children:d.label},d.label))})]}),null,s.jsx("div",{className:"subBody",children:ol()})]}):s.jsxs("section",{className:"classPage",children:[s.jsxs("div",{className:"classTop",children:[s.jsxs("div",{className:"rowBtns",children:[me&&s.jsxs("button",{className:"secondary small",onClick:()=>hn(d=>!d),children:[s.jsx(ac,{size:14})," ",l("مشاركة الفصل")]}),s.jsx("span",{className:"codeChip",children:a.code})]})]}),me&&Mt&&s.jsxs("section",{className:"panel sharePanel",children:[s.jsxs("h3",{style:{marginTop:0},children:[s.jsx(ac,{size:18})," ",l("مشاركة الفصل")]}),s.jsx("p",{className:"muted",children:l("دي دعوة الفصل: الاسم، رقم الفصل، كود الانضمام، واللينك.")}),s.jsx("textarea",{className:"inviteBox",readOnly:!0,value:kt,rows:5}),s.jsxs("div",{className:"shareBtns",children:[s.jsxs("button",{className:"primary small",onClick:ki,children:[s.jsx(ac,{size:15})," ",l("مشاركة")]}),s.jsxs("button",{className:"secondary small",onClick:Si,children:[s.jsx(dn,{size:15})," ",l("ابعت على واتساب")]}),s.jsxs("button",{className:"secondary small",onClick:Ni,children:[s.jsx(vc,{size:15})," ",l("نسخ")]})]}),et&&s.jsx("p",{className:"shareNote",children:et}),s.jsx("p",{className:"privacyNote",children:l("المشاركة بتفتح تطبيقات جهازك. الطالب بيدخل كود الفصل في التطبيق، والفصل بيظهر له بعد ما توافق على طلبه.")})]}),me&&kr.length>0&&s.jsxs("section",{className:"panel",children:[s.jsxs("h3",{style:{marginTop:0},children:[s.jsx(Xn,{size:18})," ",l("طلبات الانضمام ({n})",{n:kr.length})]}),s.jsx("p",{className:"muted",children:l("محدش بيدخل الفصل غير لما توافق.")}),kr.map(d=>s.jsxs("div",{className:"roomItem",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:d.name,userId:d.userId,size:36}),s.jsxs("div",{children:[s.jsx("b",{children:d.name}),s.jsxs("small",{children:[l(Tn[d.role])," · ",d.email]})]})]}),s.jsxs("div",{className:"rowBtns",children:[s.jsxs("button",{className:"primary small",onClick:()=>As(d),children:[s.jsx(Kr,{size:14})," ",l("موافقة")]}),s.jsxs("button",{className:"danger small",onClick:()=>Ei(d),children:[s.jsx(ai,{size:14})," ",l("رفض")]})]})]},d.userId))]}),s.jsxs("div",{className:"classHero",children:[s.jsxs("div",{className:"classTitleRow",children:[s.jsx("button",{className:"subBack",onClick:()=>{try{var _nf2=window.ECX_NAV_FROM;if(_nf2&&window.ECX_GO_PAGE){window.ECX_NAV_FROM=null;window.ECX_NAV_FROM_SEC="";window.ECX_GO_PAGE(_nf2);return}}catch(_e){}h()},"aria-label":l("فصولك"),children:s.jsx("svg",{viewBox:"0 0 24 24",width:18,height:18,fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:s.jsx("path",{d:"M9 5l7 7-7 7"})})}),s.jsx("h1",{children:a.title}),me&&s.jsx("button",{className:"heroEdit",onClick:()=>ze(d=>!d),"aria-label":l("تعديل اسم الفصل"),children:s.jsx(ti,{size:14})})]}),Re&&s.jsxs("form",{onSubmit:Yl,className:"heroForm",children:[s.jsx("input",{value:Rt,onChange:d=>_t(d.target.value),placeholder:l("اسم الفصل")}),s.jsxs("div",{className:"formButtons",children:[s.jsxs("button",{className:"primary small",children:[s.jsx(Kr,{size:15})," ",l("حفظ")]}),s.jsx("button",{type:"button",className:"secondary small",onClick:()=>ze(!1),children:l("إلغاء")})]})]}),At&&c.id!==a.teacherId&&s.jsxs("p",{className:"teacherName heroMe",children:[s.jsx(rt,{name:c.name,userId:c.id,size:26})," ",l(Ql),": ",c.name]}),s.jsxs("p",{className:"teacherName",children:[s.jsx(rt,{name:a.teacherName,userId:a.teacherId,size:26})," ",l("المعلم"),": ",a.teacherName||l("غير معروف")]}),Rn.length>0&&s.jsxs("p",{className:"teacherName staffLine",children:[s.jsx(Jt,{size:15})," ",l("المدربون والمساعدون"),":",Rn.map(d=>s.jsxs("span",{className:"staffChip",children:[s.jsx(rt,{name:d.name,size:22})," ",d.name," (",d.kind==="trainer"?l("مدرب"):l("مساعد"),")"]},d.id))]}),ot&&s.jsxs("p",{className:"liveLine",children:[s.jsx("span",{className:"liveDot"})," ",l("مباشر الآن · بدأه {name}",{name:a.live.byName||l("المعلم")})]}),s.jsxs("p",{className:"scheduleLine big",children:[s.jsx(ri,{size:15})," ",ui(a),a.schedule&&a.schedule.kind?s.jsx("span",{className:"ecxKindChip "+a.schedule.kind,children:a.schedule.kind==="exam"?"امتحان":a.schedule.kind==="quiz"?"اختبار":a.schedule.kind==="kwez"?"كويز":"درس"}):null,me&&s.jsx("button",{className:"heroEdit",onClick:()=>{const d=document.getElementById("schedulePanel");d&&d.scrollIntoView({behavior:"smooth",block:"center"})},"aria-label":l("تعديل الجدول الزمني"),children:s.jsx(ti,{size:13})})]})]}),!At&&s.jsx("div",{className:"liveBar",children:is&&is.status==="pending"?s.jsxs("button",{className:"secondary",disabled:!0,children:[s.jsx(Xn,{size:16})," ",l("طلبك مستني موافقة المعلم")]}):s.jsxs("button",{className:"primary",onClick:rl,children:[s.jsx(Xn,{size:16})," ",is&&is.status==="rejected"?l("ابعت طلب الانضمام تاني"):l("طلب الانضمام")]})}),!At&&s.jsx("p",{className:"hintBox",children:l("مش عضو في الفصل ده لسه. طلب الانضمام بيوصل للمعلم، وهو اللي بيوافق. الفصل بيظهر لك في الرئيسية بعد الموافقة.")}),At&&s.jsx("div",{className:"liveBar",id:"liveBar",children:me?ot?s.jsxs(s.Fragment,{children:[s.jsxs("button",{className:"primary",onClick:()=>p("live"),children:[s.jsx(Kt,{size:17})," ",l("انضم الآن")]}),ecxIsOwner(a)&&s.jsxs("button",{className:"danger",onClick:()=>{try{window.ECX_oriented&&window.ECX_oriented(!1)}catch(e){}return De()},children:[s.jsx(rr,{size:16})," ",l("إنهاء البث")]})]}):s.jsxs("button",{className:"primary",onClick:()=>{try{window.ECX_oriented&&window.ECX_oriented(!0)}catch(e){}return bs()},children:[s.jsx(Kt,{size:17})," ",l("بدء")]}):ot?s.jsx(EcxAutoJoin,{cid:a.id,go:()=>p("live")}):s.jsxs("button",{className:"primary",onClick:()=>p("live"),children:[s.jsx(Kt,{size:17})," ",l("انضم الآن")]})}),At&&s.jsx("div",{className:"tiles",children:nn.map(d=>(d.teacherOnly&&!ecxIsOwner(a))?null:s.jsxs("button",{className:(C===d.key||(d.key==="live"&&C==="sheet"))?"tile active":"tile",onClick:()=>{if(d.key==="materials"){p(d.key);return}if(d.key==="live"){P(C==="sheet"?"":"sheet");return}P(C===d.key?"":d.key)},children:[d.icon,s.jsx("small",{children:d.label})]},d.key))}),At&&s.jsxs("section",{className:"panel",children:[s.jsx("h3",{style:{marginTop:0},children:l("دليل الطالب")}),s.jsx("div",{className:"guideGrid",children:wi.map(d=>s.jsxs("button",{className:C===d.key?"guideCard active":"guideCard",onClick:()=>{if(d.key==="materials"){p("materials");return}P(C===d.key?"":d.key)},children:[d.icon,s.jsx("span",{children:d.label})]},d.key))})]}),me&&s.jsxs("section",{className:"panel",children:[s.jsxs("h3",{style:{marginTop:0},children:[s.jsx(lr,{size:18})," ",l("تصدير للاكسل (CSV)")]}),s.jsx("p",{className:"muted",children:l("ملف يفتح في إكسل: الحضور بتواريخه، والدرجات باختباراتها. الأسماء والتواريخ والدرجات جوه الملف.")}),s.jsxs("div",{className:"rowBtns",children:[s.jsxs("button",{className:"secondary small",onClick:Ms,children:[s.jsx(lr,{size:15})," ",l("تصدير الحضور")]}),s.jsxs("button",{className:"secondary small",onClick:Ci,children:[s.jsx(lr,{size:15})," ",l("تصدير الدرجات")]})]})]}),(me||u==="trainer")&&s.jsxs("section",{className:"panel",children:[s.jsxs("h3",{style:{marginTop:0},children:[s.jsx(dn,{size:18})," ",l("مساعد الفصل")]}),s.jsx("p",{className:"muted",children:l("ملخص سريع للفصل: عدد الطلاب، حضور النهاردة، ومتوسط نتايج الاختبارات.")}),s.jsx("pre",{className:"summaryBox",children:as()}),s.jsxs("div",{className:"rowBtns",children:[s.jsxs("button",{className:"primary small",onClick:wr,children:[s.jsx(dn,{size:15})," ",l("اسأل المساعد")]}),s.jsxs("button",{className:"secondary small",onClick:_s,children:[s.jsx(vc,{size:15})," ",l("نسخ الملخص")]})]}),s.jsxs("p",{className:"hintBox",children:[s.jsx(En,{size:14})," ",l("الملخص بيتنسخ، وتقدر تبعته لمساعدك على واتساب.")]})]}),s.jsxs("section",{className:"panel",id:"schedulePanel",children:[s.jsx("h3",{style:{marginTop:0},children:l("الجدول الزمني")}),ecxSchedEditor?s.jsxs("p",{className:"muted",children:[ui(a)," · "+l("تقدر تغيّر الجدول في أي وقت.")]}):null,ecxSchedEditor?s.jsxs("div",{className:"scheduleRow",children:[s.jsx("label",{className:"schedLabel",children:l("التاريخ")}),s.jsx(EcxDateField,{value:Se,onChange:function(v){Be(v);if(v){R(bc(v));ecxRdS([])}}}),s.jsx("label",{className:"schedLabel",children:l("الوقت")}),s.jsx(EcxTimeField,{value:ee,onChange:ae}),s.jsxs("div",{className:"ecxFieldBlock",children:[s.jsx("label",{className:"schedLabel",children:l("نوع الحصة")}),s.jsx("div",{className:"ecxKindRow",children:[["lesson",l("درس")],["exam",l("امتحان")],["quiz",l("اختبار")],["kwez",l("كويز")]].map(function(k){return s.jsx("button",{type:"button",className:"ecxKindBtn"+(ecxKd===k[0]?" on":""),onClick:function(){ecxKdS(ecxKd===k[0]?"":k[0])},children:k[1]},k[0])})})]}),s.jsxs("div",{className:"ecxFieldBlock",children:[s.jsx("label",{className:"schedLabel",children:l("التكرار")}),s.jsx("div",{className:"ecxDayRow",children:["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"].map(function(nm,i){return s.jsx("button",{type:"button",className:"ecxDayBtn"+((ecxRd||[]).indexOf(i)>-1?" on":""),onClick:function(){var cur=(ecxRd||[]).slice();var p2=cur.indexOf(i);if(p2>-1)cur.splice(p2,1);else cur.push(i);cur.sort(function(x,z){return x-z});ecxRdS(cur);if(cur.length)Be('')},children:nm},nm)})})]}),s.jsx("button",{className:"primary",onClick:Kl,disabled:!!ECX_SCHED_MEM.saving,children:ECX_SCHED_MEM.saving?"بيحفظ الجدول…":l("حفظ الجدول")}),ECX_SCHED_MEM.error&&s.jsx("p",{className:"errorText",role:"alert",children:ECX_SCHED_MEM.error}),(Se||(ecxRd&&ecxRd.length))&&s.jsxs("p",{className:"muted",children:[l("هيتعرض كده:")," ",s.jsxs("b",{children:[ecxSchedDaysLabel({repeatDays:ecxRd})||Ul(Se),ee?" · "+ecxTime12Label(ee):"",ecxKd?" · "+(ecxKd==="exam"?"امتحان":ecxKd==="quiz"?"اختبار":ecxKd==="kwez"?"كويز":"درس"):""]})]})]}):s.jsxs("div",{className:"ecxSchedCard"+(ecxSchedIsToday(a.schedule&&a.schedule.date)?" today":""),children:[s.jsxs("div",{className:"ecxSchedTop",children:[s.jsx(ri,{size:15}),s.jsx("b",{children:l("الجدول الزمني")}),a.schedule&&a.schedule.kind?s.jsx("span",{className:"ecxKindChip "+a.schedule.kind,children:a.schedule.kind==="exam"?"امتحان":a.schedule.kind==="quiz"?"اختبار":a.schedule.kind==="kwez"?"كويز":"درس"}):null,ecxSchedIsToday(a.schedule&&a.schedule.date)&&s.jsx("span",{className:"ecxSchedChip",children:"النهاردة"})]}),s.jsxs("div",{className:"ecxSchedBig",children:[s.jsx("span",{children:ecxSchedNext(a.schedule)&&ecxSchedNext(a.schedule).date?Ul(ecxSchedNext(a.schedule).date):l("لم يتم تعيين الجدول الزمني")}),a.schedule&&a.schedule.time?s.jsx("b",{children:a.schedule.time}):null]}),s.jsx("small",{children:ecxSchedWhen(a.schedule)}),s.jsx("p",{className:"hintBox",style:{margin:"10px 0 0"},children:l("الجدول بيحدده المعلم.")})]})]}),At&&s.jsxs("section",{className:"panel",children:[s.jsxs("div",{className:"panelHead",children:[s.jsxs("div",{children:[s.jsx("h3",{style:{margin:0},children:l("الطلاب ({n})",{n:Ve.length})}),s.jsx("p",{className:"muted",style:{margin:"4px 0 0"},children:l("من الحسابات المسجلة على الجهاز ده.")})]}),s.jsx(Jt,{})]}),Ve.length===0&&s.jsx("p",{className:"muted",children:l("لسه محدش انضم.")}),Ve.map(d=>s.jsxs("div",{className:"roomItem",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:d.name,userId:d.id,size:38}),s.jsxs("div",{children:[s.jsx("b",{children:d.name}),s.jsx("small",{children:l(Tn[d.role])})]})]}),me&&s.jsx("button",{className:"secondary small",onClick:()=>{Bf(a.id,d.id),y(),j(l("تم إخراج الطالب من الفصل."))},children:l("إزالة")})]},d.id))]}),(!At||me)&&s.jsxs("section",{className:"panel",children:[s.jsx("h3",{style:{marginTop:0},children:l("انضمام إلى هذا الفصل")}),s.jsxs("p",{className:"muted",children:[l("ابعت الكود ده لأي طالب عشان ينضم:"),s.jsx("b",{children:a.code})]}),s.jsxs("div",{className:"joinRow",children:[s.jsx("input",{value:ve,onChange:d=>B(d.target.value.toUpperCase()),placeholder:l("اكتب كود الفصل")}),s.jsx("button",{className:"primary",onClick:In,children:l("انضمام إلى هذا الفصل")})]}),!At&&s.jsx("p",{className:"hintBox",children:l("إنت مش عضو في الفصل ده لسه — دوس «انضمام إلى هذا الفصل».")})]})]})}Wp.createRoot(document.getElementById("root")).render(s.jsx(My,{}));function qy({user:a,role:c,accounts:u,onSwitch:h,onNewAccount:p,onLogout:y,onDeleteAccount:j,setNotice:C,switchLang:P,onUserUpdate:_}){const[q,W]=w.useState(""),
+}function In(){const d=Dm(ve||a.code,c);if(!d.ok){j(d.error);return}B(""),y(),j(d.already?l("إنت عضو في الفصل ده بالفعل."):l("انضممت للفصل."))}function ol(){return s.jsxs(s.Fragment,{children:[C==="sheet"&&s.jsx("div",{id:"ecxSheetHost",className:"ecxSheetHost","data-cid":a.id}),C==="live"&&s.jsxs("section",{className:"panel",children:[s.jsx("p",{className:ot?"liveLine":"muted",children:ot?s.jsxs(s.Fragment,{children:[s.jsx("span",{className:"liveDot"})," ",l("مباشر الآن · بدأه {name}",{name:a.live.byName||l("المعلم")})]}):l("البث لسه ما بدأش.")}),me?s.jsx("div",{className:"formButtons",children:ot?s.jsxs(s.Fragment,{children:[s.jsxs("button",{className:"primary",onClick:()=>p("live"),children:[s.jsx(Kt,{size:17})," ",l("انضم الآن")]}),ecxIsOwner(a)&&s.jsxs("button",{className:"danger",onClick:()=>{try{window.ECX_oriented&&window.ECX_oriented(!1)}catch(e){}return De()},children:[s.jsx(rr,{size:16})," ",l("إنهاء البث")]})]}):s.jsxs("button",{className:"primary",onClick:()=>{try{window.ECX_oriented&&window.ECX_oriented(!0)}catch(e){}return bs()},children:[s.jsx(Kt,{size:17})," ",l("بدء")]})}):ot?s.jsx(EcxAutoJoin,{cid:a.id,go:()=>p("live")}):s.jsxs("button",{className:"primary",onClick:()=>p("live"),children:[s.jsx(Kt,{size:17})," ",l("انضم الآن")]}),window.ECX_LK_NO_SERVER&&window.ECX_LK_NO_SERVER()&&s.jsxs("p",{className:"hintBox",children:[s.jsx(En,{size:14})," ",l("البث شغال على الجهاز ده بس لحد ما يبقى فيه سيرفر فيديو. اللي على جهاز تاني مش هيشوفه.")]}),me&&!ot&&(a.lessons||[]).length>0&&s.jsxs("div",{className:"attDayRow",children:[s.jsx("label",{children:l("البث بيتسجل في درس")}),s.jsxs("select",{value:ls,onChange:d=>mr(d.target.value),children:[s.jsx("option",{value:"",children:l("بث مباشر — {d}",{d:new Date().toLocaleDateString("ar-EG")})}),(a.lessons||[]).map(d=>s.jsx("option",{value:d.id,children:d.title},d.id))]})]})]}),C==="teachers"&&s.jsxs("section",{className:"panel",id:"classSec-teachers",children:[s.jsx("h3",{style:{marginTop:0},children:l("المعلمون")}),s.jsxs("div",{className:"roomItem",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:a.teacherName,userId:a.teacherId,size:38}),s.jsxs("div",{children:[s.jsx("b",{children:a.teacherName||l("غير معروف")}),s.jsx("small",{children:l("معلم الفصل")})]})]}),s.jsx("span",{className:"roleChip main",children:l("معلم")})]}),Rn.map(d=>s.jsxs("div",{className:"roomItem",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:d.name,size:38}),s.jsxs("div",{children:[s.jsx("b",{children:d.name}),s.jsxs("small",{children:[d.kind==="trainer"?l("مدرب"):l("مساعد")," · ",l("أضافه {name}",{name:d.byName||l("المعلم")})]})]})]}),s.jsxs("div",{className:"rowBtns",children:[s.jsx("span",{className:d.kind==="trainer"?"roleChip trainer":"roleChip assistant",children:d.kind==="trainer"?l("مدرب"):l("مساعد")}),me&&s.jsx("button",{className:"danger small",onClick:()=>Cr(d.id),children:l("حذف")})]})]},d.id)),$l.map(d=>s.jsxs("div",{className:"roomItem",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:d.name,userId:d.id,size:38}),s.jsxs("div",{children:[s.jsx("b",{children:d.name}),s.jsx("small",{children:l("عضو في الفصل بحساب مدرب")})]})]}),s.jsx("span",{className:"roleChip trainer",children:l("مدرب")})]},d.id)),Rn.length===0&&$l.length===0&&s.jsx("p",{className:"muted",children:l("مفيش مدربين أو مساعدين في الفصل ده.")}),me&&s.jsxs(s.Fragment,{children:[s.jsx("h3",{children:l("إضافة مدرب أو مساعد")}),s.jsxs("form",{onSubmit:us,className:"asForm",children:[s.jsx("input",{value:xe,onChange:d=>A(d.target.value),placeholder:l("اسم المدرب أو المساعد")}),s.jsxs("select",{value:N,onChange:d=>I(d.target.value),children:[s.jsx("option",{value:"assistant",children:l("مساعد")}),s.jsx("option",{value:"trainer",children:l("مدرب")})]}),s.jsx("button",{className:"primary",children:l("إضافة")})]}),s.jsx("p",{className:"hintBox",children:l("ده حساب على الجهاز ده بس — مفيش دعوة لايف لموبايل تاني. عشان يفتح الفصل بنفسه لازم يتعمل له حساب على نفس الجهاز.")})]})]}),C==="attendance"&&s.jsxs("section",{className:"panel",children:[me&&s.jsx("button",{type:"button",className:"secondary small",onClick:()=>ecxRoomAttendanceOpen(a.id),children:l("سجل حضور الحصص")}),s.jsx(EcxAttTable,{cls:a,students:Ve}),s.jsx("div",{className:"ecxAttPull",ref:d=>{try{if(d&&window.ECX_ATT_PULL)window.ECX_ATT_PULL(a.id)}catch(_e){}}}),s.jsxs("div",{className:"attCounts",children:[s.jsx("span",{className:"attChip ok",children:l("{n} حاضر",{n:Math.max(0,tn-ecxLateN)})}),s.jsx("span",{className:"attChip late",children:l("{n} متأخر",{n:ecxLateN})}),s.jsx("span",{className:"attChip no",children:l("{n} غايب",{n:Ve.length-tn})}),s.jsx("span",{className:"attChip all",children:l("من {total} طالب",{total:Ve.length})})]}),s.jsxs("div",{className:"attDayRow",children:[s.jsx("label",{children:l("اليوم")}),s.jsx("input",{type:"date",value:Ee,max:zn(),onChange:d=>{We(d.target.value||zn()),Le(!1)}}),Ee!==zn()&&s.jsx("span",{className:"roleChip pendingChip",children:l("بتعدّل يوم فات")})]}),me&&Ve.length>0&&s.jsxs("div",{className:"attBulk",children:[s.jsx("button",{className:"primary small",onClick:()=>Un("present"),children:l("الكل حاضر")}),s.jsx("button",{className:"secondary small",onClick:()=>Un("absent"),children:l("الكل غايب")}),s.jsx("button",{className:"secondary small",onClick:Nr,children:l("تثبيت حضور اليوم")})]}),Ve.length===0&&s.jsx("p",{className:"muted",children:l("لسه مفيش طلاب في الفصل.")}),s.jsx("h3",{className:"attGroupTitle",children:l("الحاضرون ({n})",{n:tn})}),jr.length===0&&s.jsx("p",{className:"muted",children:l("مفيش حد حاضر في اليوم ده لسه.")}),jr.map(d=>s.jsxs("div",{className:"roomItem attRow",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:d.name,userId:d.id,size:38}),s.jsxs("div",{children:[s.jsx("b",{children:d.name}),s.jsx("small",{className:ecxAttLate(xr,d.id,ecxAttStartTs)>0?"attState late":"attState ok",children:ecxAttLate(xr,d.id,ecxAttStartTs)>0?l("متأخر ({n} د)",{n:ecxAttLate(xr,d.id,ecxAttStartTs)}):l("حاضر")}),ecxAttMetaLine(xr,d.id,ecxAttStartTs)?s.jsx("small",{className:"attMeta",children:ecxAttMetaLine(xr,d.id,ecxAttStartTs)}):null]})]}),me&&s.jsx("div",{className:"attBtns",children:s.jsx("button",{className:"secondary small",onClick:()=>os(d.id,"absent"),children:l("غايب")})})]},"p"+d.id)),s.jsx("h3",{className:"attGroupTitle",children:l("الغايبون ({n})",{n:Ve.length-tn})}),Ve.length-tn===0&&s.jsx("p",{className:"muted",children:l("كل الطلاب حاضرين في اليوم ده.")}),$e.map(d=>s.jsxs("div",{className:"roomItem attRow",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:d.name,userId:d.id,size:38}),s.jsxs("div",{children:[s.jsx("b",{children:d.name}),s.jsx("small",{className:"attState no",children:l("غايب")})]})]}),me&&s.jsx("div",{className:"attBtns",children:s.jsx("button",{className:"primary small",onClick:()=>os(d.id,"present"),children:l("حاضر")})})]},"a"+d.id)),!me&&s.jsx("p",{className:"hintBox",children:l("الحضور بيسجله المعلم.")}),dt&&me&&s.jsxs("div",{className:"dangerBox",children:[s.jsx("p",{children:s.jsx("b",{children:l("تمسح سجل {day}؟",{day:Ee})})}),s.jsxs("div",{className:"formButtons",children:[s.jsx("button",{className:"danger",onClick:Jl,children:l("امسح السجل")}),s.jsx("button",{className:"secondary",onClick:()=>Le(!1),children:l("إلغاء")})]})]})]}),C==="absence"&&s.jsxs("section",{className:"panel",children:[s.jsxs("div",{className:"attCounts",children:[s.jsx("span",{className:"attChip no",children:l("{n} غايب",{n:Ve.length-tn})}),s.jsx("span",{className:"attChip ok",children:l("{n} حاضر",{n:tn})}),s.jsx("span",{className:"attChip all",children:l("من {total} طالب",{total:Ve.length})})]}),s.jsxs("div",{className:"attDayRow",children:[s.jsx("label",{children:l("اليوم")}),s.jsx("input",{type:"date",value:Ee,max:zn(),onChange:d=>{We(d.target.value||zn()),Le(!1)}}),Ee!==zn()&&s.jsx("span",{className:"roleChip pendingChip",children:l("بتعدّل يوم فات")})]}),me&&Ve.length>0&&s.jsxs("div",{className:"attBulk",children:[s.jsx("button",{className:"primary small",onClick:()=>Un("present"),children:l("الكل حاضر")}),s.jsx("button",{className:"secondary small",onClick:()=>Un("absent"),children:l("الكل غايب")}),s.jsx("button",{className:"secondary small",onClick:Nr,children:l("تثبيت حضور اليوم")})]}),Ve.length===0&&s.jsx("p",{className:"muted",children:l("لسه مفيش طلاب في الفصل.")}),s.jsx("h3",{className:"attGroupTitle",children:l("الغايبون ({n})",{n:$e.length})}),Ve.length>0&&$e.length===0&&s.jsx("p",{className:"hintBox",children:l("كل الطلاب حاضرين في اليوم ده.")}),$e.map(d=>s.jsxs("div",{className:"roomItem attRow",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:d.name,userId:d.id,size:38}),s.jsxs("div",{children:[s.jsx("b",{children:d.name}),s.jsx("small",{className:"attState no",children:l("غايب")})]})]}),me&&s.jsx("div",{className:"attBtns",children:s.jsx("button",{className:"primary small",onClick:()=>os(d.id,"present"),children:l("حاضر")})})]},d.id)),s.jsx("h3",{className:"attGroupTitle",children:l("الحاضرون ({n})",{n:tn})}),jr.length===0&&s.jsx("p",{className:"muted",children:l("مفيش حد حاضر في اليوم ده لسه.")}),jr.map(d=>s.jsxs("div",{className:"roomItem attRow",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:d.name,userId:d.id,size:38}),s.jsxs("div",{children:[s.jsx("b",{children:d.name}),s.jsx("small",{className:"attState ok",children:l("حاضر")})]})]}),me&&s.jsx("div",{className:"attBtns",children:s.jsx("button",{className:"secondary small",onClick:()=>os(d.id,"absent"),children:l("غايب")})})]},"vp"+d.id)),Ve.length>0&&s.jsx("p",{className:"hintBox",children:l("أي طالب مش متعلّم عليه «حاضر» بيتحسب غايب لوحده.")}),!me&&s.jsx("p",{className:"hintBox",children:l("الحضور بيسجله المعلم.")})]}),C==="lessons"&&s.jsxs("section",{className:"panel",children:[s.jsx("h3",{style:{marginTop:0},children:l("الدروس")}),(a.lessons||[]).length===0&&s.jsx("p",{className:"muted",children:l("لسه مفيش دروس في الفصل ده.")}),(a.lessons||[]).map(d=>s.jsxs("div",{className:"roomItem",children:[s.jsxs("div",{children:[s.jsx("b",{children:d.title||l("درس")}),d.byName?s.jsx("small",{children:l("أضافه {name}",{name:d.byName})}):null]}),s.jsx("button",{className:"secondary small",type:"button",onClick:()=>Pn(d.id),children:l("افتح الدرس")})]},d.id))]}),C==="lesson"&&at&&s.jsxs("section",{className:"panel",children:[Ts?s.jsxs("div",{className:"settingBody",children:[s.jsx("label",{children:l("اسم الدرس")}),s.jsx("input",{value:Xt,onChange:d=>Pt(d.target.value)}),s.jsx("label",{children:l("محتوى الدرس")}),s.jsx("textarea",{rows:5,value:Vt,onChange:d=>pn(d.target.value)}),s.jsx("label",{children:l("رابط خارجي (اختياري)")}),s.jsx("input",{value:On,onChange:d=>mn(d.target.value),dir:"ltr",placeholder:"https://…"}),s.jsxs("div",{className:"formButtons",children:[s.jsx("button",{className:"primary",onClick:Os,children:l("حفظ التعديل")}),s.jsx("button",{className:"secondary",onClick:()=>Gt(!1),children:l("إلغاء")})]})]}):s.jsxs(s.Fragment,{children:[s.jsxs("p",{className:"muted",children:[at.byName?l("أضافه {name}",{name:at.byName}):"",at.at?" · "+Rc(at.at):""]}),at.content?s.jsx("p",{className:"lessonBody",children:at.content}):s.jsx("p",{className:"muted",children:l("مفيش محتوى مكتوب للدرس ده لسه.")}),at.link&&s.jsx("p",{children:s.jsx("a",{href:at.link,target:"_blank",rel:"noopener noreferrer",children:l("افتح الرابط")})})]}),s.jsxs("h3",{children:[s.jsx(ir,{size:17})," ",l("تسجيلات الدرس")]}),s.jsxs("p",{className:"hintBox",children:[s.jsx(En,{size:14})," ",l("التسجيل بيمسك كاميرا ومايك الجهاز ده بس. اللي بيحصل عند الطلاب مش بيتسجل.")]}),me&&s.jsx("div",{className:"formButtons",children:Wt?s.jsxs(s.Fragment,{children:[s.jsx("button",{className:"secondary",onClick:ll,children:l(He?"استئناف":"إيقاف مؤقت")}),s.jsxs("button",{className:"danger",onClick:qn,children:[s.jsx(rr,{size:16})," ",l("إيقاف التسجيل ({t})",{t:ni(Zt)})]})]}):s.jsxs("button",{className:"primary",onClick:Ti,children:[s.jsx(Kt,{size:16})," ",l("ابدأ تسجيل الدرس")]})}),Y&&s.jsx("p",{className:"errorText",children:Y}),pr.length===0&&s.jsx("p",{className:"muted",children:l("مفيش تسجيلات للدرس ده لسه.")}),pr.map(d=>s.jsxs("div",{className:"roomItem recRow",children:[s.jsxs("div",{children:[s.jsx("b",{children:d.title}),s.jsxs("small",{children:[ni(d.duration)," · ",ey(d.size)," · ",new Date(d.createdAt).toLocaleDateString("ar-EG")]})]}),s.jsxs("div",{className:"attBtns",children:[s.jsxs("button",{className:"secondary small",onClick:()=>Ri(d),children:[s.jsx(ir,{size:14})," ",l("تشغيل")]}),me&&s.jsx("button",{className:"secondary small",onClick:()=>Sr(d),children:s.jsx(ti,{size:14})}),me&&s.jsx("button",{className:"danger small",onClick:()=>Xl(d),children:s.jsx(or,{size:14})})]})]},d.id)),en&&s.jsxs("div",{className:"playerBox",children:[s.jsxs("div",{className:"subHead",style:{marginBottom:8},children:[s.jsx("button",{className:"subBack",onClick:Gl,"aria-label":l("إغلاق"),children:s.jsx("svg",{viewBox:"0 0 24 24",width:18,height:18,fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:s.jsx("path",{d:"M9 5l7 7-7 7"})})}),s.jsx("b",{className:"subTitle",style:{fontSize:16},children:l("التسجيل")})]}),s.jsx("video",{src:en.url,controls:!0,autoPlay:!0,playsInline:!0})]})]}),C==="recordings"&&(window.ECX_CLASS_ID=a.id,null),C==="recordings"&&s.jsxs("section",{className:"panel",children:[s.jsx("div",{id:"ecxClassRecs"}),s.jsxs("p",{className:"hintBox",children:[s.jsx(En,{size:14})," ",l("كل تسجيلات الفصل ده هنا. اضغط على أي تسجيل عشان يتفتح بالشاشة الكاملة.")]}),(a.lessons||[]).length===0?s.jsx("p",{className:"muted",children:l("لسه مفيش تسجيل. التسجيل بيبدأ من جوه البث المباشر أو من الزرار اللي تحت.")}):s.jsxs("div",{className:"attDayRow",children:[s.jsx("label",{children:l("التسجيل في درس")}),s.jsx("select",{value:lt||(a.lessons||[])[0].id,onChange:d=>gn(d.target.value),children:(a.lessons||[]).map(d=>s.jsx("option",{value:d.id,children:d.title},d.id))})]}),s.jsx("div",{className:"formButtons",children:Wt?s.jsxs(s.Fragment,{children:[s.jsx("button",{className:"secondary",onClick:ll,children:l(He?"استئناف":"إيقاف مؤقت")}),s.jsxs("button",{className:"danger",onClick:qn,children:[s.jsx(rr,{size:16})," ",l("إيقاف التسجيل ({t})",{t:ni(Zt)})]})]}):s.jsxs("button",{className:"primary",onClick:()=>sn(lt||((a.lessons||[])[0]||{}).id||""),disabled:(a.lessons||[]).length===0,children:[s.jsx(Kt,{size:16})," ",l("ابدأ التسجيل")]})}),Y&&s.jsx("p",{className:"errorText",children:Y}),s.jsx("p",{className:"hintBox",children:l("التسجيل بيمسك كاميرا ومايك الجهاز ده بس، وبيتحفظ في المتصفح على الجهاز. اللي بيحصل عند الطلاب مش بيتسجل.")}),s.jsx("button",{className:"secondary small",onClick:()=>P("lessons"),children:l("تسجيلات الدروس")})]}),C==="board"&&s.jsxs("section",{className:"panel",children:[s.jsx("div",{className:"formButtons",children:s.jsxs("button",{className:"primary",onClick:()=>p("board"),children:[s.jsx(jc,{size:16})," ",l("افتح السبورة وارسم")]})}),s.jsxs("p",{className:"hintBox",children:[s.jsx(En,{size:14})," ",l("الصفحة دي فيها صور السبورة بس — مش كتابة. كل صورة بتتحفظ لما تدوس «حفظ السبورة» جوه السبورة، وبتتشال من هنا.")]}),Ls.length===0&&s.jsx("p",{className:"muted",children:l("مفيش صور سبورة في الفصل ده لسه.")}),s.jsx("div",{className:"shotGrid",children:Ls.map(d=>s.jsxs("button",{className:"shotCard",onClick:()=>gr(d),children:[s.jsx("img",{src:d.url,alt:d.title}),s.jsx("small",{children:new Date(d.at).toLocaleDateString("ar-EG")})]},d.id))}),Fn&&s.jsxs("div",{className:"lightbox",onClick:()=>gr(null),children:[s.jsx("img",{src:Fn.url,alt:Fn.title}),s.jsxs("div",{className:"lightboxTop",children:[s.jsx("button",{className:"subBack",onClick:d=>{d.stopPropagation(),gr(null)},"aria-label":l("إغلاق"),children:s.jsx("svg",{viewBox:"0 0 24 24",width:18,height:18,fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:s.jsx("path",{d:"M9 5l7 7-7 7"})})}),s.jsx("small",{className:"subTitle",style:{fontSize:14,color:"#fff"},children:new Date(Fn.at).toLocaleDateString("ar-EG")})]}),s.jsxs("div",{className:"lightboxBar",children:[me&&s.jsxs("button",{className:"danger small",onClick:d=>{d.stopPropagation(),vn(Fn.id)},children:[s.jsx(or,{size:14})," ",l("حذف الصورة")]})]})]})]}),C==="report"&&s.jsx(EcxReport,{cls:a,user:c,isTeacher:me}),C==="assignments"&&s.jsxs("section",{className:"panel",id:"classSec-assignments",children:[s.jsx("h3",{style:{marginTop:0},children:l("الواجبات")}),s.jsx(Ecx292Pager,{k:"as:"+a.id,n:(a.assignments||[]).length}),(a.assignments||[]).length===0&&s.jsx("p",{className:"muted",children:l("لسه مفيش واجبات.")}),(a.assignments||[]).map(d=>s.jsx(EcxAssignRow,{item:d,cid:a.id,cls:a,user:c,isTeacher:me},d.id)),me&&s.jsxs("form",{onSubmit:qs,className:"joinRow",style:{marginTop:12},children:[s.jsx("input",{value:Fe,onChange:d=>$(d.target.value),placeholder:l("عنوان الواجب")}),s.jsx("button",{className:"primary",children:l("إضافة واجب")})]}),s.jsx("div",{className:"ecxSubsHost",ref:d=>{try{if(d&&window.ECX_SUBS_MOUNT)window.ECX_SUBS_MOUNT(d,a.id,c,me)}catch(_e){}}})]}),C==="quizzes"&&s.jsxs("section",{className:"panel",id:"classSec-quizzes",children:[s.jsx("h3",{style:{marginTop:0},children:l("الامتحانات والاختبارات")}),ecxQuizSyncStatus(),s.jsx("div",{className:"ecxQuizCountsHost",ref:d=>{try{if(d&&window.ECX_QUIZ_COUNTS)window.ECX_QUIZ_COUNTS(d,a.id)}catch(_e){}}}),quizSync.status==="ready"&&quizSync.quizzes.length===0&&s.jsx("p",{className:"emptyBox",children:l("مفيش اختبارات لسه.")}),s.jsx(Ecx292Pager,{k:"qz:"+a.id,n:quizSync.quizzes.length}),quizSync.quizzes.map(d=>{const F=d.results,K=quizSync.owner?null:F[0],attempt=ecxQuizAttemptKey(d),rowStatus=ecxQuizRowStatus(d);return s.jsxs("div",{className:"quizCard ecx292row",children:[s.jsxs("div",{className:"quizHead",children:[s.jsx("b",{children:d.title}),s.jsx("small",{children:l("{n} سؤال",{n:d.questions.length})})]}),quizSync.owner&&s.jsx(Ecx292QuizWindow,{q:d}),rowStatus&&s.jsx("p",{className:"muted",role:"status",children:rowStatus}),quizSync.owner&&!d.published&&!d.op&&s.jsx("button",{type:"button",className:"secondary small",onClick:()=>ecxQuizQueue(d,d.id),children:ecxQStatus("نشر الاختبار المحفوظ","Publish saved quiz")}),quizSync.owner&&(d.questions||[]).some(function(q){return q&&q.correct!==undefined&&q.correct!==null})&&s.jsx("button",{type:"button",className:"primary small",onClick:()=>{try{ecxQuizQueue(d,d.id)}catch(_e){}},children:ecxQStatus("أمّن الاختبار (شيل الإجابات من نسخة الطالب)","Secure this quiz (remove answers from the student copy)")}),quizSync.owner&&s.jsx("div",{className:"quizManageQuestions",children:(d.questions||[]).map((Z,Ue)=>s.jsxs("div",{className:"quizManageItem",children:[s.jsxs("div",{className:"quizManageHead",children:[s.jsxs("b",{children:[l("السؤال {n}",{n:Ue+1})," · ",Z.text]}),s.jsxs("div",{className:"rowBtns",children:[s.jsx("button",{type:"button",className:"secondary small",onClick:()=>ecxStartQuestionEdit(d,Ue),children:l("تعديل")}),s.jsx("button",{type:"button",className:"danger small",onClick:()=>ecxDeleteQuestion(d.id,Ue),children:l("حذف")})]})]}),s.jsxs("div",{className:"quizManageOptions",children:(Z.options||[]).map((Nt,bt)=>s.jsx("span",{className:bt===Z.correct?"quizManageOption correct":"quizManageOption",children:(bt===Z.correct?"✓ ":"")+Nt},bt))}),ecxQuizEdit&&ecxQuizEdit.quizId===d.id&&ecxQuizEdit.index===Ue&&s.jsxs("div",{className:"quizDraft quizManageEditor",children:[s.jsx("label",{children:l("نص السؤال")}),s.jsx("input",{value:ecxQuizEdit.text,onChange:evt=>ecxQuizEditSet(edit=>({...edit,text:evt.target.value})),placeholder:l("نص السؤال")}),ecxQuizEdit.options.map((opt,oi)=>s.jsxs("div",{className:"quizOptRow",children:[s.jsx("input",{value:opt,onChange:evt=>ecxQuizEditSet(edit=>({...edit,options:edit.options.map((value,index)=>index===oi?evt.target.value:value)})),placeholder:l("الاختيار {n}",{n:oi+1})}),s.jsx("button",{type:"button",className:ecxQuizEdit.correct===oi?"quizCheck active":"quizCheck",onClick:()=>ecxQuizEditSet(edit=>({...edit,correct:oi})),title:l("الإجابة الصح"),children:s.jsx(Kr,{size:14})})]},oi)),s.jsx("small",{className:"muted",children:l("دوس ✓ جنب الاختيار الصح.")}),s.jsxs("div",{className:"rowBtns",children:[s.jsx("button",{type:"button",className:"primary small",onClick:ecxSaveQuestion,children:l("حفظ")}),s.jsx("button",{type:"button",className:"secondary small",onClick:()=>ecxQuizEditSet(null),children:l("إلغاء")})]})]})]},Z.id||Ue))}),s.jsx(Ecx292QuizGate,{q:d,owner:quizSync.owner,taken:!!K||!!d.resultOp,status:quizSync.status,started:ue===attempt,onStart:()=>{je(attempt),we(Z=>({...Z,[attempt]:Z[attempt]||{}}))}}),!quizSync.owner&&!K&&!d.resultOp&&ue===attempt&&s.jsxs("form",{onSubmit:Z=>ea(Z,d),className:"quizForm",children:[d.questions.map((Z,Ue)=>s.jsxs("div",{className:"quizQ",children:[s.jsxs("b",{children:[Ue+1,". ",Z.text]}),Z.options.map((Nt,bt)=>s.jsxs("label",{className:"quizOpt",children:[s.jsx("input",{type:"radio",name:d.id+"-"+Z.id,checked:(Ce[attempt]||{})[Ue]===bt,onChange:()=>il(attempt,Ue,bt)}),s.jsx("span",{children:Nt})]},bt))]},Z.id)),s.jsx("button",{className:"primary",children:l("تسليم الاختبار")})]}),K&&ue!==attempt&&s.jsxs(s.Fragment,{children:[s.jsx("p",{className:"quizMine",children:K.pending?ecxQStatus("إجاباتك وصلت، وبنصحح على السيرفر…","Answers received; grading on the server…"):l("نتيجتك: {score} من {total}",{score:K.score,total:K.total})}),!K.pending&&(!K.quizRev||K.quizRev===ecxQRev(d))&&s.jsxs("div",{className:"ecxQuizReview",children:[s.jsx("b",{children:l("مراجعة إجاباتك")}),d.questions.map((Z,Ue)=>{var pick=(K.answers||{})[Ue];var corr=K.review&&K.review[Ue]!==undefined&&K.review[Ue]!==null?Number(K.review[Ue]):Z.correct;var ok=pick===corr;return s.jsxs("div",{className:"ecxRevRow"+(ok?" ok":" bad"),children:[s.jsxs("b",{children:[(Ue+1)+". ",Z.text]}),s.jsxs("small",{children:[l("إجابتك: "),pick===undefined||pick===null?l("مفيش إجابة"):(Z.options[pick]||"")]}),s.jsxs("small",{children:[l("الصح: "),Z.options[corr]||""]}),s.jsx("span",{className:"ecxRevMark",children:ok?"✓":"✕"})]},Z.id);})]})]}),quizSync.owner&&F.length>0&&s.jsxs("div",{className:"quizResults",children:[s.jsx("b",{children:l("النتائج")}),F.map(Z=>s.jsxs("div",{className:"quizResultRow",children:[s.jsx(rt,{name:Z.name,userId:Z.userId,size:26}),s.jsx("span",{children:Z.name}),s.jsxs("b",{children:[Z.score,"/",Z.total]})]},Z.id))]}),quizSync.owner&&s.jsx("button",{className:"danger small",onClick:()=>ecxQuizQueue(null,d.id),children:l("حذف الاختبار")})]},d.id)}),quizSync.owner&&s.jsxs(s.Fragment,{children:[s.jsx("h3",{children:l("اختبار جديد")}),s.jsxs("div",{className:"quizFileImport",children:[s.jsx("input",{id:"ecxQuizImportFile",type:"file",accept:".txt,.pdf,text/plain,application/pdf",style:{display:"none"},onChange:ecxImportQuizFile}),s.jsx("button",{type:"button",className:"secondary small",onClick:()=>{const input=document.getElementById("ecxQuizImportFile");input&&input.click()},children:l("ارفع ملف")}),s.jsx("small",{className:"muted",children:l("TXT أو PDF نصي: كل سؤال وأربع اختيارات أ، ب، ج، د ثم الإجابة الصحيحة بحرفها. الـPDF المصوّر لا يعمل.")})]}),s.jsxs("div",{className:"form",children:[s.jsx("label",{children:l("عنوان الاختبار")}),s.jsx("input",{value:v,onChange:d=>E(d.target.value),placeholder:l("مثال: اختبار الوحدة الأولى")}),G.map((d,F)=>s.jsxs("div",{className:"quizDraft",children:[s.jsx("label",{children:l("السؤال {n}",{n:F+1})}),s.jsx("input",{value:d.text,onChange:K=>Zl(F,{text:K.target.value}),placeholder:l("نص السؤال")}),d.options.map((K,Z)=>s.jsxs("div",{className:"quizOptRow",children:[s.jsx("input",{value:K,onChange:Ue=>Li(F,Z,Ue.target.value),placeholder:l("الاختيار {n}",{n:Z+1})}),s.jsx("button",{type:"button",className:d.correct===Z?"quizCheck active":"quizCheck",onClick:()=>Zl(F,{correct:Z}),title:l("الإجابة الصح"),children:s.jsx(Kr,{size:14})})]},Z)),s.jsx("small",{className:"muted",children:l("دوس ✓ جنب الاختيار الصح.")})]},F)),s.jsxs("div",{className:"rowBtns",children:[s.jsxs("button",{type:"button",className:"secondary small",onClick:al,children:[s.jsx(Fl,{size:14})," ",l("إضافة سؤال")]}),s.jsx("button",{type:"button",className:"primary",onClick:zr,children:l("حفظ الاختبار")})]})]})]})]}),C==="chat"&&s.jsxs("section",{className:"panel",id:"chatPanel",children:[s.jsxs("h3",{style:{marginTop:0},children:[s.jsx(dn,{size:18})," ",l("الدردشة")]}),s.jsxs("p",{className:"hintBox",children:[s.jsx(En,{size:14})," ",l("رسايل الفصل بتوصل لكل الأعضاء على أي جهاز، وبتفضل موجودة لما تدخل من جهاز تاني.")]}),ji&&s.jsxs("div",{className:"announceBox",children:[s.jsxs("h4",{children:[s.jsx(xc,{size:16})," ",l("إعلان للفصل كله")]}),s.jsx("p",{className:"muted",children:l("بينزل في شات الفصل، وبيوصل إشعار لكل طالب فيه.")}),s.jsx("textarea",{value:qe,onChange:d=>Te(d.target.value),placeholder:l("اكتب الإعلان اللي هيوصل لكل طلاب الفصل…"),rows:3}),s.jsxs("div",{className:"rowBtns",children:[s.jsxs("button",{className:"primary",onClick:Us,disabled:!qe.trim(),children:[s.jsx(wc,{size:15})," ",l("إرسال الإعلان")]}),s.jsxs("button",{type:"button",className:"secondary",onClick:zi,disabled:!qe.trim(),children:[s.jsx(dn,{size:15})," ",l("ابعت على واتساب")]})]})]}),s.jsxs("div",{className:"chatBox",children:[Ds.length===0&&s.jsx("p",{className:"muted",children:l("مفيش رسائل لسه.")}),Ds.map(d=>s.jsxs("div",{className:(d.userId===c.id?"chatMsg mine":"chatMsg")+(d.kind==="announce"?" announceMsg":"")+(d.toId?" dmMsg":""),children:[s.jsxs("div",{className:"chatMsgHead",children:[s.jsx(rt,{name:d.name,userId:d.userId,size:26}),s.jsx("b",{children:d.name}),s.jsx("small",{children:Rc(d.at)})]}),s.jsx("p",{children:d.text}),d.kind==="announce"&&s.jsxs("span",{className:"announceTag",children:[s.jsx(xc,{size:12})," ",l("إعلان للفصل")]}),d.toId&&s.jsx("span",{className:"dmTag",children:d.userId===c.id?l("رسالة خاصة لـ {name}",{name:d.toName}):l("رسالة خاصة لك")})]},d.id))]}),s.jsxs("form",{onSubmit:Pi,className:"chatForm",children:[s.jsxs("select",{className:"toPick",value:Pe,onChange:d=>ke(d.target.value),"aria-label":l("المستلم"),children:[s.jsx("option",{value:"",children:l("الفصل كله")}),sl.map(d=>s.jsxs("option",{value:d.id,children:[d.name," · ",l(Tn[d.role])]},d.id))]}),s.jsxs("div",{className:"joinRow",children:[s.jsx("input",{value:pe,onChange:d=>ce(d.target.value),placeholder:l(Pe?"اكتب رسالة خاصة…":"اكتب رسالة للفصل…")}),s.jsxs("button",{className:"primary",children:[s.jsx(wc,{size:15}),l("إرسال")]})]}),s.jsx("p",{className:"muted",children:l(Pe?"الرسالة دي بتشوفها إنت واللي بعتتله بس (على الجهاز ده).":"الرسالة دي بتظهر لكل اللي في الفصل، على أي جهاز.")})]})]})]})}const be=[];C==="attendance"||C==="absence"?me?(be.push({label:l("تعديل يوم فات"),onClick:()=>{const d=document.querySelector(".attDayRow input");d&&d.focus(),j(l("اختار اليوم من خانة «اليوم»، وبعدين عدّل حاضر أو غايب لأي طالب. الاختيار بيتحفظ على طول."))}}),be.push({label:l("الكل حاضر"),onClick:()=>Un("present")}),be.push({label:l("الكل غايب"),onClick:()=>Un("absent")}),be.push({label:l("تثبيت حضور اليوم"),onClick:Nr}),be.push({label:l("تصدير الحضور (CSV)"),onClick:Ms}),be.push({label:l("حذف سجل اليوم"),danger:!0,onClick:()=>Le(!0)})):be.push({label:l("اليوم اللي فات"),onClick:()=>{const d=document.querySelector(".attDayRow input");d&&d.focus(),j(l("تقدر تشوف حضور أي يوم من خانة «اليوم»."))}}):C==="lessons"?0:C==="lesson"?(Is&&at&&(be.push({label:l("تعديل الدرس"),onClick:()=>Gt(!0)}),be.push({label:l("حذف الدرس"),danger:!0,onClick:Fs})),be.push({label:l("تسجيلات الدرس"),onClick:()=>{const d=document.querySelector(".playerBox");d&&d.scrollIntoView(),j(l("التسجيلات تحت، تحت محتوى الدرس."))}})):C==="recordings"?(Wt?be.push({label:l("إيقاف التسجيل"),danger:!0,onClick:qn}):be.push({label:l("ابدأ التسجيل"),onClick:()=>sn(lt||((a.lessons||[])[0]||{}).id||"")}),be.push({label:l("كل التسجيلات"),onClick:()=>P("lessons")})):C==="quizzes"?be.push({label:l("اختبار جديد"),onClick:()=>{const d=document.querySelector("#classSec-quizzes .joinRow input");d&&d.focus(),j(l("فورم الاختبار الجديد تحت في نفس الصفحة."))}}):C==="assignments"?me&&be.push({label:l("إضافة واجب"),onClick:()=>{const d=document.querySelector("#classSec-assignments .joinRow input");d&&d.focus(),j(l("اكتب عنوان الواجب تحت واضغط «إضافة واجب»."))}}):C==="chat"?be.push({label:l("إعلان للفصل"),onClick:()=>{const d=document.querySelector(".chatForm input");d&&d.focus(),j(l("اختار «الفصل كله» واكتب الإعلان تحت."))}}):C==="board"?(be.push({label:l("افتح السبورة وارسم"),onClick:()=>p("board")}),Fn&&me?be.push({label:l("حذف الصورة المفتوحة"),danger:!0,onClick:()=>vn(Fn.id)}):me&&be.push({label:l("حذف صورة"),danger:!0,onClick:()=>j(l("افتح الصورة اللي عايز تمسحها من الشبكة وبعدين امسحها."))})):C==="live"?(me&&!ot&&be.push({label:l("بدء"),onClick:bs}),me&&ot&&be.push({label:l("إنهاء البث"),danger:!0,onClick:De}),ot&&be.push({label:l("انضم للبث"),onClick:()=>p("live")})):C==="teachers"&&me&&be.push({label:l("إضافة مدرب أو مساعد"),onClick:()=>{const d=document.querySelector(".asForm input");d&&d.focus(),j(l("الفورم تحت في الصفحة."))}});const ta={sheet:l("داتا شيت"),live:l("البث المباشر"),teachers:l("المعلمون"),attendance:l("الحضور"),absence:l("الغياب"),lessons:l("الدروس"),lesson:at?at.title:l("درس"),assignments:l("الواجبات"),quizzes:l("اختبارات"),recordings:l("التسجيلات"),board:l("السبورة"),chat:l("الدردشة")};const ecxLiveCtl=me?s.jsx("div",{className:"formButtons",children:ot?s.jsxs(s.Fragment,{children:[s.jsxs("button",{className:"primary",onClick:()=>p("live"),children:[s.jsx(Kt,{size:17})," ",l("انضم الآن")]}),ecxIsOwner(a)&&s.jsxs("button",{className:"danger",onClick:()=>{try{window.ECX_oriented&&window.ECX_oriented(!1)}catch(e){}return De()},children:[s.jsx(rr,{size:16})," ",l("إنهاء البث")]})]}):s.jsxs("button",{className:"primary",onClick:()=>{try{window.ECX_oriented&&window.ECX_oriented(!0)}catch(e){}return bs()},children:[s.jsx(Kt,{size:17})," ",l("بدء")]})}):ot?s.jsx(EcxAutoJoin,{cid:a.id,go:()=>p("live")}):s.jsxs("button",{className:"primary",onClick:()=>p("live"),children:[s.jsx(Kt,{size:17})," ",l("انضم الآن")]});return C?s.jsxs("div",{className:"subPage",children:[s.jsxs("header",{className:"subHead",children:[s.jsx("button",{className:"subBack",onClick:()=>{ye(!1);try{var _nf=window.ECX_NAV_FROM,_ns=window.ECX_NAV_FROM_SEC;if(_nf&&_ns&&_ns===C&&window.ECX_GO_PAGE){window.ECX_NAV_FROM=null;window.ECX_NAV_FROM_SEC="";window.ECX_GO_PAGE(_nf);return}}catch(_e){}C==="lesson"?(P("lessons"),q("")):P("")},children:s.jsx(Xp,{size:18})}),s.jsx("b",{className:"subTitle",children:ta[C]||""}),s.jsx("button",{className:"subDots",onClick:()=>ye(d=>!d),"aria-label":l("خيارات الصفحة"),children:s.jsx(Zp,{size:18})}),V&&s.jsx("div",{className:"menuPop",children:be.map(d=>s.jsx("button",{className:d.danger?"menuItem danger":"menuItem",onClick:()=>{ye(!1),d.onClick()},children:d.label},d.label))})]}),null,s.jsx("div",{className:"subBody",children:ol()})]}):s.jsxs("section",{className:"classPage",children:[s.jsxs("div",{className:"classTop",children:[s.jsxs("div",{className:"rowBtns",children:[me&&s.jsxs("button",{className:"secondary small",onClick:()=>hn(d=>!d),children:[s.jsx(ac,{size:14})," ",l("مشاركة الفصل")]}),s.jsx("span",{className:"codeChip",children:a.code})]})]}),me&&Mt&&s.jsxs("section",{className:"panel sharePanel",children:[s.jsxs("h3",{style:{marginTop:0},children:[s.jsx(ac,{size:18})," ",l("مشاركة الفصل")]}),s.jsx("p",{className:"muted",children:l("دي دعوة الفصل: الاسم، رقم الفصل، كود الانضمام، واللينك.")}),s.jsx("textarea",{className:"inviteBox",readOnly:!0,value:kt,rows:5}),s.jsxs("div",{className:"shareBtns",children:[s.jsxs("button",{className:"primary small",onClick:ki,children:[s.jsx(ac,{size:15})," ",l("مشاركة")]}),s.jsxs("button",{className:"secondary small",onClick:Si,children:[s.jsx(dn,{size:15})," ",l("ابعت على واتساب")]}),s.jsxs("button",{className:"secondary small",onClick:Ni,children:[s.jsx(vc,{size:15})," ",l("نسخ")]})]}),et&&s.jsx("p",{className:"shareNote",children:et}),s.jsx("p",{className:"privacyNote",children:l("المشاركة بتفتح تطبيقات جهازك. الطالب بيدخل كود الفصل في التطبيق، والفصل بيظهر له بعد ما توافق على طلبه.")})]}),me&&kr.length>0&&s.jsxs("section",{className:"panel",children:[s.jsxs("h3",{style:{marginTop:0},children:[s.jsx(Xn,{size:18})," ",l("طلبات الانضمام ({n})",{n:kr.length})]}),s.jsx("p",{className:"muted",children:l("محدش بيدخل الفصل غير لما توافق.")}),kr.map(d=>s.jsxs("div",{className:"roomItem",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:d.name,userId:d.userId,size:36}),s.jsxs("div",{children:[s.jsx("b",{children:d.name}),s.jsxs("small",{children:[l(Tn[d.role])," · ",d.email]})]})]}),s.jsxs("div",{className:"rowBtns",children:[s.jsxs("button",{className:"primary small",onClick:()=>As(d),children:[s.jsx(Kr,{size:14})," ",l("موافقة")]}),s.jsxs("button",{className:"danger small",onClick:()=>Ei(d),children:[s.jsx(ai,{size:14})," ",l("رفض")]})]})]},d.userId))]}),s.jsxs("div",{className:"classHero",children:[s.jsxs("div",{className:"classTitleRow",children:[s.jsx("button",{className:"subBack",onClick:()=>{try{var _nf2=window.ECX_NAV_FROM;if(_nf2&&window.ECX_GO_PAGE){window.ECX_NAV_FROM=null;window.ECX_NAV_FROM_SEC="";window.ECX_GO_PAGE(_nf2);return}}catch(_e){}h()},"aria-label":l("فصولك"),children:s.jsx("svg",{viewBox:"0 0 24 24",width:18,height:18,fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",children:s.jsx("path",{d:"M9 5l7 7-7 7"})})}),s.jsx("h1",{children:a.title}),me&&s.jsx("button",{className:"heroEdit",onClick:()=>ze(d=>!d),"aria-label":l("تعديل اسم الفصل"),children:s.jsx(ti,{size:14})})]}),Re&&s.jsxs("form",{onSubmit:Yl,className:"heroForm",children:[s.jsx("input",{value:Rt,onChange:d=>_t(d.target.value),placeholder:l("اسم الفصل")}),s.jsxs("div",{className:"formButtons",children:[s.jsxs("button",{className:"primary small",children:[s.jsx(Kr,{size:15})," ",l("حفظ")]}),s.jsx("button",{type:"button",className:"secondary small",onClick:()=>ze(!1),children:l("إلغاء")})]})]}),At&&c.id!==a.teacherId&&s.jsxs("p",{className:"teacherName heroMe",children:[s.jsx(rt,{name:c.name,userId:c.id,size:26})," ",l(Ql),": ",c.name]}),s.jsxs("p",{className:"teacherName",children:[s.jsx(rt,{name:a.teacherName,userId:a.teacherId,size:26})," ",l("المعلم"),": ",a.teacherName||l("غير معروف")]}),Rn.length>0&&s.jsxs("p",{className:"teacherName staffLine",children:[s.jsx(Jt,{size:15})," ",l("المدربون والمساعدون"),":",Rn.map(d=>s.jsxs("span",{className:"staffChip",children:[s.jsx(rt,{name:d.name,size:22})," ",d.name," (",d.kind==="trainer"?l("مدرب"):l("مساعد"),")"]},d.id))]}),ot&&s.jsxs("p",{className:"liveLine",children:[s.jsx("span",{className:"liveDot"})," ",l("مباشر الآن · بدأه {name}",{name:a.live.byName||l("المعلم")})]}),s.jsxs("p",{className:"scheduleLine big",children:[s.jsx(ri,{size:15})," ",ui(a),a.schedule&&a.schedule.kind?s.jsx("span",{className:"ecxKindChip "+a.schedule.kind,children:a.schedule.kind==="exam"?"امتحان":a.schedule.kind==="quiz"?"اختبار":a.schedule.kind==="kwez"?"كويز":"درس"}):null,me&&s.jsx("button",{className:"heroEdit",onClick:()=>{const d=document.getElementById("schedulePanel");d&&d.scrollIntoView({behavior:"smooth",block:"center"})},"aria-label":l("تعديل الجدول الزمني"),children:s.jsx(ti,{size:13})})]})]}),!At&&s.jsx("div",{className:"liveBar",children:is&&is.status==="pending"?s.jsxs("button",{className:"secondary",disabled:!0,children:[s.jsx(Xn,{size:16})," ",l("طلبك مستني موافقة المعلم")]}):s.jsxs("button",{className:"primary",onClick:rl,children:[s.jsx(Xn,{size:16})," ",is&&is.status==="rejected"?l("ابعت طلب الانضمام تاني"):l("طلب الانضمام")]})}),!At&&s.jsx("p",{className:"hintBox",children:l("مش عضو في الفصل ده لسه. طلب الانضمام بيوصل للمعلم، وهو اللي بيوافق. الفصل بيظهر لك في الرئيسية بعد الموافقة.")}),At&&s.jsx("div",{className:"liveBar",id:"liveBar",children:me?ot?s.jsxs(s.Fragment,{children:[s.jsxs("button",{className:"primary",onClick:()=>p("live"),children:[s.jsx(Kt,{size:17})," ",l("انضم الآن")]}),ecxIsOwner(a)&&s.jsxs("button",{className:"danger",onClick:()=>{try{window.ECX_oriented&&window.ECX_oriented(!1)}catch(e){}return De()},children:[s.jsx(rr,{size:16})," ",l("إنهاء البث")]})]}):s.jsxs("button",{className:"primary",onClick:()=>{try{window.ECX_oriented&&window.ECX_oriented(!0)}catch(e){}return bs()},children:[s.jsx(Kt,{size:17})," ",l("بدء")]}):ot?s.jsx(EcxAutoJoin,{cid:a.id,go:()=>p("live")}):s.jsxs("button",{className:"primary",onClick:()=>p("live"),children:[s.jsx(Kt,{size:17})," ",l("انضم الآن")]})}),At&&s.jsx(Ecx292Groups,{active:C}),me&&s.jsx(Ecx292Checklist,{cls:a,onPick:P}),At&&s.jsx("div",{className:"tiles",children:nn.map(d=>(d.teacherOnly&&!ecxIsOwner(a))?null:s.jsxs("button",{className:(C===d.key||(d.key==="live"&&C==="sheet"))?"tile active":"tile",onClick:()=>{if(d.key==="materials"){p(d.key);return}if(d.key==="live"){P(C==="sheet"?"":"sheet");return}P(C===d.key?"":d.key)},children:[d.icon,s.jsx("small",{children:d.label})]},d.key))}),At&&s.jsxs("section",{className:"panel",children:[s.jsx("h3",{style:{marginTop:0},children:l("دليل الطالب")}),s.jsx("div",{className:"guideGrid",children:wi.map(d=>s.jsxs("button",{className:C===d.key?"guideCard active":"guideCard",onClick:()=>{if(d.key==="materials"){p("materials");return}P(C===d.key?"":d.key)},children:[d.icon,s.jsx("span",{children:d.label})]},d.key))})]}),me&&s.jsxs("section",{className:"panel",children:[s.jsxs("h3",{style:{marginTop:0},children:[s.jsx(lr,{size:18})," ",l("تصدير للاكسل (CSV)")]}),s.jsx("p",{className:"muted",children:l("ملف يفتح في إكسل: الحضور بتواريخه، والدرجات باختباراتها. الأسماء والتواريخ والدرجات جوه الملف.")}),s.jsxs("div",{className:"rowBtns",children:[s.jsxs("button",{className:"secondary small",onClick:Ms,children:[s.jsx(lr,{size:15})," ",l("تصدير الحضور")]}),s.jsxs("button",{className:"secondary small",onClick:Ci,children:[s.jsx(lr,{size:15})," ",l("تصدير الدرجات")]})]})]}),(me||u==="trainer")&&s.jsxs("section",{className:"panel",children:[s.jsxs("h3",{style:{marginTop:0},children:[s.jsx(dn,{size:18})," ",l("مساعد الفصل")]}),s.jsx("p",{className:"muted",children:l("ملخص سريع للفصل: عدد الطلاب، حضور النهاردة، ومتوسط نتايج الاختبارات.")}),s.jsx("pre",{className:"summaryBox",children:as()}),s.jsxs("div",{className:"rowBtns",children:[s.jsxs("button",{className:"primary small",onClick:wr,children:[s.jsx(dn,{size:15})," ",l("اسأل المساعد")]}),s.jsxs("button",{className:"secondary small",onClick:_s,children:[s.jsx(vc,{size:15})," ",l("نسخ الملخص")]})]}),s.jsxs("p",{className:"hintBox",children:[s.jsx(En,{size:14})," ",l("الملخص بيتنسخ، وتقدر تبعته لمساعدك على واتساب.")]})]}),s.jsxs("section",{className:"panel",id:"schedulePanel",children:[s.jsx("h3",{style:{marginTop:0},children:l("الجدول الزمني")}),ecxSchedEditor?s.jsxs("p",{className:"muted",children:[ui(a)," · "+l("تقدر تغيّر الجدول في أي وقت.")]}):null,ecxSchedEditor?s.jsxs("div",{className:"scheduleRow",children:[s.jsx("label",{className:"schedLabel",children:l("التاريخ")}),s.jsx(EcxDateField,{value:Se,onChange:function(v){Be(v);if(v){R(bc(v));ecxRdS([])}}}),s.jsx("label",{className:"schedLabel",children:l("الوقت")}),s.jsx(EcxTimeField,{value:ee,onChange:ae}),s.jsxs("div",{className:"ecxFieldBlock",children:[s.jsx("label",{className:"schedLabel",children:l("نوع الحصة")}),s.jsx("div",{className:"ecxKindRow",children:[["lesson",l("درس")],["exam",l("امتحان")],["quiz",l("اختبار")],["kwez",l("كويز")]].map(function(k){return s.jsx("button",{type:"button",className:"ecxKindBtn"+(ecxKd===k[0]?" on":""),onClick:function(){ecxKdS(ecxKd===k[0]?"":k[0])},children:k[1]},k[0])})})]}),s.jsxs("div",{className:"ecxFieldBlock",children:[s.jsx("label",{className:"schedLabel",children:l("التكرار")}),s.jsx("div",{className:"ecxDayRow",children:["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"].map(function(nm,i){return s.jsx("button",{type:"button",className:"ecxDayBtn"+((ecxRd||[]).indexOf(i)>-1?" on":""),onClick:function(){var cur=(ecxRd||[]).slice();var p2=cur.indexOf(i);if(p2>-1)cur.splice(p2,1);else cur.push(i);cur.sort(function(x,z){return x-z});ecxRdS(cur);if(cur.length)Be('')},children:nm},nm)})})]}),s.jsx("button",{className:"primary",onClick:Kl,disabled:!!ECX_SCHED_MEM.saving,children:ECX_SCHED_MEM.saving?"بيحفظ الجدول…":l("حفظ الجدول")}),ECX_SCHED_MEM.error&&s.jsx("p",{className:"errorText",role:"alert",children:ECX_SCHED_MEM.error}),(Se||(ecxRd&&ecxRd.length))&&s.jsxs("p",{className:"muted",children:[l("هيتعرض كده:")," ",s.jsxs("b",{children:[ecxSchedDaysLabel({repeatDays:ecxRd})||Ul(Se),ee?" · "+ecxTime12Label(ee):"",ecxKd?" · "+(ecxKd==="exam"?"امتحان":ecxKd==="quiz"?"اختبار":ecxKd==="kwez"?"كويز":"درس"):""]})]})]}):s.jsxs("div",{className:"ecxSchedCard"+(ecxSchedIsToday(a.schedule&&a.schedule.date)?" today":""),children:[s.jsxs("div",{className:"ecxSchedTop",children:[s.jsx(ri,{size:15}),s.jsx("b",{children:l("الجدول الزمني")}),a.schedule&&a.schedule.kind?s.jsx("span",{className:"ecxKindChip "+a.schedule.kind,children:a.schedule.kind==="exam"?"امتحان":a.schedule.kind==="quiz"?"اختبار":a.schedule.kind==="kwez"?"كويز":"درس"}):null,ecxSchedIsToday(a.schedule&&a.schedule.date)&&s.jsx("span",{className:"ecxSchedChip",children:"النهاردة"})]}),s.jsxs("div",{className:"ecxSchedBig",children:[s.jsx("span",{children:ecxSchedNext(a.schedule)&&ecxSchedNext(a.schedule).date?Ul(ecxSchedNext(a.schedule).date):l("لم يتم تعيين الجدول الزمني")}),a.schedule&&a.schedule.time?s.jsx("b",{children:a.schedule.time}):null]}),s.jsx("small",{children:ecxSchedWhen(a.schedule)}),s.jsx("p",{className:"hintBox",style:{margin:"10px 0 0"},children:l("الجدول بيحدده المعلم.")})]})]}),At&&s.jsxs("section",{className:"panel",children:[s.jsxs("div",{className:"panelHead",children:[s.jsxs("div",{children:[s.jsx("h3",{style:{margin:0},children:l("الطلاب ({n})",{n:Ve.length})}),s.jsx("p",{className:"muted",style:{margin:"4px 0 0"},children:l("من الحسابات المسجلة على الجهاز ده.")})]}),s.jsx(Jt,{})]}),s.jsx(Ecx292Pager,{k:"st:"+a.id,n:Ve.length}),Ve.length===0&&s.jsx("p",{className:"muted",children:l("لسه محدش انضم.")}),Ve.map(d=>s.jsxs("div",{className:"roomItem ecx292row",children:[s.jsxs("div",{className:"personRow",children:[s.jsx(rt,{name:d.name,userId:d.id,size:38}),s.jsxs("div",{children:[s.jsx("b",{children:d.name}),s.jsx("small",{children:l(Tn[d.role])})]})]}),me&&s.jsx("button",{className:"secondary small",onClick:()=>{Bf(a.id,d.id),y(),j(l("تم إخراج الطالب من الفصل."))},children:l("إزالة")})]},d.id))]}),(!At||me)&&s.jsxs("section",{className:"panel",children:[s.jsx("h3",{style:{marginTop:0},children:l("انضمام إلى هذا الفصل")}),s.jsxs("p",{className:"muted",children:[l("ابعت الكود ده لأي طالب عشان ينضم:"),s.jsx("b",{children:a.code})]}),s.jsxs("div",{className:"joinRow",children:[s.jsx("input",{value:ve,onChange:d=>B(d.target.value.toUpperCase()),placeholder:l("اكتب كود الفصل")}),s.jsx("button",{className:"primary",onClick:In,children:l("انضمام إلى هذا الفصل")})]}),!At&&s.jsx("p",{className:"hintBox",children:l("إنت مش عضو في الفصل ده لسه — دوس «انضمام إلى هذا الفصل».")})]})]})}Wp.createRoot(document.getElementById("root")).render(s.jsx(My,{}));function qy({user:a,role:c,accounts:u,onSwitch:h,onNewAccount:p,onLogout:y,onDeleteAccount:j,setNotice:C,switchLang:P,onUserUpdate:_}){const[q,W]=w.useState(""),
   /* v19.8.146: the settings section survives a reload like any other view */
   ECX_setRestored=w.useState(!1),[Q,he]=w.useState(""),[R,ee]=w.useState(""),[ae,Se]=w.useState(""),[Be,ve]=w.useState(""),[B,O]=w.useState(!1),[ie,pe]=w.useState(zc()),[ce,Pe]=w.useState(a.name),[ke,qe]=w.useState(a.email),[Te,Me]=w.useState(a.phone||""),[Oe,Fe]=w.useState(""),[$,xe]=w.useState(""),[A,N]=w.useState(""),[I,v]=w.useState(null),[E,G]=w.useState(""),[le,ue]=w.useState(""),[je,Ce]=w.useState(""),[we,Re]=w.useState("");w.useEffect(()=>{Pe(a.name),qe(a.email),Me(a.phone||"")},[a.id,a.name,a.email,a.phone]);function ze(V){W(ye=>ye===V?"":V)}async function Rt(V){const ye=V.target.files&&V.target.files[0];if(ye){O(!0);try{const wt=await _y(ye,200);await Em(a.id,wt),window.dispatchEvent(new Event("educircle-avatar")),C(l("تم تغيير صورة الحساب."))}catch{C(l("مش قادر أقرأ الصورة دي."))}O(!1)}}async function _t(V){if(V&&V.preventDefault&&V.preventDefault(),ve(""),!Q){ve(l("اكتب كلمة المرور الحالية."));return}if(R!==ae){ve(l("كلمتين المرور الجداد مش زي بعض."));return}let ye={ok:!0};try{const ECXc=await Zr();if(ECXc&&ECXc.ready&&ECXc.auth&&ECXc.auth.currentUser){const A=ECXc.api.auth;try{const ecxEm=String((ECXc.auth.currentUser&&ECXc.auth.currentUser.email)||a.email||"");await A.reauthenticateWithCredential(ECXc.auth.currentUser,A.EmailAuthProvider.credential(ecxEm,String(Q)));await A.updatePassword(ECXc.auth.currentUser,String(R));try{await uy(a.id,Q,R)}catch(_){}ye={ok:!0}}catch(ecxErr){const ecxC=String((ecxErr&&ecxErr.code)||"");if(/wrong-password|invalid-credential|invalid-login/i.test(ecxC)){ve(l("كلمة المرور الحالية غلط."));return}if(/weak-password/i.test(ecxC)){ve(l("كلمة المرور الجديدة لازم ٦ حروف على الأقل."));return}ye=await uy(a.id,Q,R)}}else{ye=await uy(a.id,Q,R)}}catch(_){ye=await uy(a.id,Q,R)}if(!ye.ok){ve(ye.error);return}he(""),ee(""),Se(""),C(l("تم تغيير كلمة المرور."))}async function Mt(V){V&&V.preventDefault&&V.preventDefault(),N("");const ye=await j($);if(ye&&!ye.ok){N(ye.error);return}xe("")}function hn(V){V&&V.preventDefault&&V.preventDefault(),Fe("");const ye=dy(a.id,{name:ce,email:ke,phone:Te});if(!ye.ok){Fe(ye.error);return}_&&_(ye.user),C(l("تم حفظ البيانات.")),W("")}function et(V){V&&V.preventDefault&&V.preventDefault();const ye=fy(a.id,ce);if(!ye.ok){C(ye.error);return}_&&_(ye.user),C(l("تم تغيير الاسم."))}function L(){return{app:"EduCircle",version:si,exportedAt:new Date().toISOString(),lang:bn(),theme:zc(),users:JSON.parse(localStorage.getItem("educircle_users_v1")||"[]"),accounts:JSON.parse(localStorage.getItem("educircle_accounts_v1")||"[]"),session:localStorage.getItem("educircle_session_v1")||"",classrooms:JSON.parse(localStorage.getItem("educircle_classrooms_v1")||"[]"),notifications:JSON.parse(localStorage.getItem("educircle_notifications_v1")||"[]"),chat:JSON.parse(localStorage.getItem("educircle_chat_v1")||"{}")}}function X(){pi("educircle-backup-"+Tc()+".json",JSON.stringify(L(),null,2),"application/json;charset=utf-8"),C(l("تم تنزيل النسخة الاحتياطية."))}async function Ie(){Re("");const V=je.trim();if(V.length<8){Re(l("باسورد النسخة لازم ٨ حروف على الأقل."));return}if(!Hc()){Re(l("المتصفح ده مش بيدعم التشفير. استخدم «نسخة بدون باسورد»."));return}try{const ye=await Ty(L(),V);pi("educircle-backup-"+Tc()+".enc.json",JSON.stringify(ye,null,2),"application/json;charset=utf-8"),Ce(""),C(l("تم تنزيل النسخة المشفّرة. من غير الباسورد مش هتتفتح."))}catch{Re(l("التشفير مشتغلش. جرّب تاني، أو استخدم «نسخة بدون باسورد»."))}}function Ee(V){const ye=V.target.files&&V.target.files[0];if(!ye)return;G(""),ue("");const wt=new FileReader;wt.onload=()=>{try{const ft=JSON.parse(String(wt.result||""));if(ft&&ft.kind==="encrypted-backup"&&ft.payload){v({name:ye.name,encrypted:ft});return}if(!ft||ft.app!=="EduCircle"||!Array.isArray(ft.classrooms))throw new Error("bad");v({name:ye.name,data:ft})}catch{G(l("الملف ده مش نسخة احتياطية صحيحة."))}},wt.readAsText(ye)}async function We(){const V=I;if(!V)return;G("");let ye=V.data;if(V.encrypted){if(!le){G(l("اكتب باسورد النسخة الأول."));return}try{ye=await Ry(V.encrypted,le)}catch(wt){G(wt&&wt.message==="bad-password"?l("الباسورد غلط. الملف مش هيتفتح."):l("مش قادر أفتح الملف المشفّر على المتصفح ده."));return}}if(!ye||!Array.isArray(ye.classrooms)){G(l("الملف ده مش نسخة احتياطية صحيحة."));return}try{localStorage.setItem("educircle_users_v1",JSON.stringify(ye.users||[])),localStorage.setItem("educircle_accounts_v1",JSON.stringify(ye.accounts||[])),ye.session?localStorage.setItem("educircle_session_v1",ye.session):localStorage.removeItem("educircle_session_v1"),localStorage.setItem("educircle_classrooms_v1",JSON.stringify(ye.classrooms||[])),localStorage.setItem("educircle_notifications_v1",JSON.stringify(ye.notifications||[])),localStorage.setItem("educircle_chat_v1",JSON.stringify(ye.chat||{})),v(null),window.location.reload()}catch{G(l("الاسترجاع فشل. جرّب تاني."))}}function dt(V){Ey(V),pe(V),C(l("تم تغيير المظهر."))}/* v19.8.146: restore the open section once, then keep the stored view in step with it */
   w.useEffect(()=>{try{const r=ECX_routeGet();if(r&&r.set)W(String(r.set))}catch(_e){};try{ECX_setRestored[1](!0)}catch(_e){}},[]);
@@ -11263,10 +11290,21 @@ function ecxSubsMount(host, cid, user, isTeacher) {
             }
             doc.prev = hist;
             doc.rev = String(Date.now().toString(36));
-            await ecxSubsSave(cid, aid, meKey, doc, doc.rev);
+            /* v19.8.292: بنعرض «تم التسليم» فورًا، ولو الحفظ فشل بنرجّع الحالة زي ما كانت */
+            var ecx292key = aid + "__" + meKey;
+            var ecx292before = getSub(aid, meKey) || null;
+            subs[ecx292key] = doc;
             editing[aid] = false;
-            statusLine(st, "تم التسليم.");
             render();
+            try {
+              await ecxSubsSave(cid, aid, meKey, doc, doc.rev);
+              statusLine(st, "تم التسليم.");
+            } catch (e2) {
+              if (ecx292before) subs[ecx292key] = ecx292before;
+              else delete subs[ecx292key];
+              statusLine(st, "التسليم ماحصلش: " + ((e2 && e2.message) || e2));
+              render();
+            }
           } catch (e) {
             statusLine(st, "التسليم ماحصلش: " + ((e && e.message) || e));
           }
@@ -12295,7 +12333,7 @@ function ECX_syncState(){
   }catch(e){return{k:"ok",t:""}}
 }
 function ECX_repairCodes(){try{const uid=wm();if(!uid)return 0;if(ECX_codesFixed===uid)return 0;ECX_codesFixed=uid;let n=0;const me=ay();Xr().forEach(r=>{try{let ow=ECX_ownerUid(r);if(!ow){if(!me||!r||String(r.teacherId||"")!==String(me.id||""))return;ow=uid;try{Ze(r.id,{ownerUid:uid})}catch(_){}}if(ow!==uid)return;const codes=[];const c1=ECX_up(r.code),c2=ECX_up(Uf(r));c1&&codes.push(c1);c2&&codes.indexOf(c2)===-1&&codes.push(c2);codes.forEach(c=>ECX_forgetPath("classCodes/"+c));ECX_forgetPath("classes/"+r.id);Ic(fn(r.id)||r);n++}catch{}});if(n)Al();return n}catch{return 0}}
-function ECX_publishCodes(a,ow){if(!a||!a.id||!ow)return;const base={cid:a.id,title:a.title||"",teacherName:a.teacherName||"",ownerUid:ow};const codes=[],c1=ECX_up(a.code),c2=ECX_up(Uf(a));c1&&codes.push(c1);c2&&codes.indexOf(c2)===-1&&codes.push(c2);codes.forEach(c=>{try{Gn("classCodes/"+c,{...base,code:c})}catch{}})}
+function ECX_publishCodes(a,ow){if(!a||!a.id||!ow)return;const base={cid:a.id,title:a.title||"",teacherName:a.teacherName||"",ownerUid:null};const codes=[],c1=ECX_up(a.code),c2=ECX_up(Uf(a));c1&&codes.push(c1);c2&&codes.indexOf(c2)===-1&&codes.push(c2);codes.forEach(c=>{try{Gn("classCodes/"+c,{...base,code:c,at:Date.now()})}catch{}})}
 async function ECX_peek(code){
   const k=await ECX_cloud();if(!k)return null;
   const c=ECX_up(code);if(!c)return null;
@@ -13036,7 +13074,7 @@ function EcxAssignRow(props) {
     parts.push(s.jsx("small", { className: "muted", children: note }));
   }
 
-  return s.jsx("div", { className: "roomItem", children: s.jsx("div", { children: parts }) });
+  return s.jsx("div", { className: "roomItem ecx292row", children: s.jsx("div", { children: parts }) });
 }
 
 /* ---------------- 2) تقرير الطالب + 4) الشهادة ---------------- */
@@ -14462,6 +14500,7 @@ async function ecx290DeleteUser(u, onStep) {
   if (!u || !u.uid) return out;
   if (String(u.email || "").toLowerCase() === ECX290_ADMIN)
     throw new Error("admin-protected");
+  if (window.ECX291_DELETE_USER) return await window.ECX291_DELETE_USER(u, onStep);
   if (u.role === "teacher" || u.role === "admin") {
     var ids = await ecx290ClassesOf(u.uid);
     for (var i = 0; i < ids.length; i++) {
@@ -14585,8 +14624,15 @@ function ecx290Open(user) {
 
     function renderList() {
       var rows = visible();
+      /* v19.8.292: ترقيم صفحات — ٢٠ في الصفحة */
+      var ECX292sz = 20;
+      var ECX292pages = Math.max(1, Math.ceil(rows.length / ECX292sz));
+      var ECX292p = Math.min(Math.max(1, Number(ECX290_STATE.page || 1)), ECX292pages);
+      ECX290_STATE.page = ECX292p;
+      var ECX292from = (ECX292p - 1) * ECX292sz;
+      var pageRows = rows.slice(ECX292from, ECX292from + ECX292sz);
       list.textContent = "";
-      rows.forEach(function (u) {
+      pageRows.forEach(function (u) {
         var row = ecx290El("div", "ecx290row");
         var cb = document.createElement("input");
         cb.type = "checkbox";
@@ -14629,6 +14675,36 @@ function ecx290Open(user) {
         list.appendChild(row);
       });
       if (!rows.length) list.appendChild(ecx290El("p", "muted", "مفيش حسابات بالبحث ده."));
+      if (rows.length > ECX292sz) {
+        var pager = ecx290El("div", "ecx292pager");
+        var prevB = ecx290El("button", "secondary small", "السابق");
+        prevB.type = "button";
+        prevB.disabled = ECX292p <= 1;
+        prevB.onclick = function () {
+          ECX290_STATE.page = Math.max(1, ECX292p - 1);
+          renderList();
+        };
+        var info = ecx290El(
+          "span",
+          "ecx292pginfo",
+          ECX292from + 1 +
+            "–" +
+            Math.min(rows.length, ECX292from + ECX292sz) +
+            " من " +
+            rows.length,
+        );
+        var nextB = ecx290El("button", "secondary small", "التالي");
+        nextB.type = "button";
+        nextB.disabled = ECX292p >= ECX292pages;
+        nextB.onclick = function () {
+          ECX290_STATE.page = Math.min(ECX292pages, ECX292p + 1);
+          renderList();
+        };
+        pager.appendChild(prevB);
+        pager.appendChild(info);
+        pager.appendChild(nextB);
+        list.appendChild(pager);
+      }
     }
 
     function updateDelSel() {
@@ -14676,7 +14752,7 @@ function ecx290Open(user) {
         ecx290El(
           "p",
           "ecx290cnote",
-          "هيتمسح الحساب نهائي، وكل فصول المدرس (لو مدرس) بكل محتواها: الدروس، الواجبات، الاختبارات، الدرجات، الحضور، الشات، الرسايل الخاصة، المواد، التسجيلات والتعليقات. مفيش رجوع.",
+          window.ECX291_NOTE ? window.ECX291_NOTE(chosen) : "هيتمسح الحساب نهائي. مفيش رجوع.",
         ),
       );
       var st = ecx290El("p", "ecx290note", "");
@@ -14691,14 +14767,16 @@ function ecx290Open(user) {
       yes.onclick = async function () {
         yes.disabled = true;
         no.disabled = true;
-        var failed = 0;
+        var failed = 0,
+          partial = 0;
         for (var i = 0; i < chosen.length; i++) {
           var u = chosen[i];
           st.textContent = "بيمسح " + (u.name || u.email) + " (" + (i + 1) + " من " + chosen.length + ")…";
           try {
-            await ecx290DeleteUser(u, function (msg) {
+            var rr = await ecx290DeleteUser(u, function (msg) {
               st.textContent = msg;
             });
+            if (rr && rr.failed) partial++;
             delete ECX290_STATE.sel[u.uid];
             ECX290_STATE.users = ECX290_STATE.users.filter(function (x) {
               return x.uid !== u.uid;
@@ -14708,7 +14786,11 @@ function ecx290Open(user) {
           }
         }
         mask.remove();
-        note.textContent = failed ? "خلص، فيه " + failed + " حساب ما اتمسحش. جرّب تاني." : "اتمسح.";
+        note.textContent = failed
+          ? "خلص، فيه " + failed + " حساب ما اتمسحش. جرّب تاني."
+          : partial
+            ? "خلص، بس فيه " + partial + " حساب لسه في فصول ما اتشالش منها. جرّب تاني."
+            : "اتمسح.";
         renderStats();
         renderList();
         updateDelSel();
@@ -14724,6 +14806,7 @@ function ecx290Open(user) {
 
     search.oninput = function () {
       ECX290_STATE.q = String(search.value || "");
+      ECX290_STATE.page = 1;
       renderList();
     };
 
@@ -14747,6 +14830,713 @@ function ecx290Open(user) {
 try {
   window.ECX290_OPEN = ecx290Open;
   window.ECX290_IS_ADMIN = ecx290IsAdmin;
+} catch (_e) {}
+
+
+/* ==================================================================
+   v19.8.291 — حذف حساب طالب من لوحة الإدارة
+   حساب المدرس زي ما هو: الحساب + كل فصوله بكل محتواها.
+   حساب الطالب: الفصل بيفضل موجود، والطالب بس بيتشال منه —
+     ١) من مستند الفصل: uids / memberUids / members / assistants /
+        memberNames / requests، وبيتضاف في left عشان ما يظهرش في الكشف
+        حتى لو فيه أثر قديم في members.
+     ٢) مستنداته في results (درجاته وحضوره وتسليماته ونتايج اختباراته).
+     ٣) مستند users/{uid}.
+     ٤) الحساب نفسه من Auth عبر وركر الإدارة.
+   ================================================================== */
+
+var ECX291_ADMIN_API = "https://educircle-admin.abdalzyzmstf130.workers.dev";
+
+async function ecx291Cloud() {
+  try {
+    return await ecx286Cloud();
+  } catch (_e) {
+    return null;
+  }
+}
+
+function ecx291IsTeacher(u) {
+  return !!(u && (u.role === "teacher" || u.role === "admin"));
+}
+
+/* كل الفصول اللي الطالب عضو فيها (uids أو memberUids) */
+async function ecx291StudentClasses(uid) {
+  var out = {};
+  var k = await ecx291Cloud();
+  if (!k || !k.m || !uid) return [];
+  var m = k.m;
+  var getter = m.getDocsFromServer || m.getDocs;
+  var fields = ["uids", "memberUids"];
+  var bad = 0;
+  for (var i = 0; i < fields.length; i++) {
+    try {
+      var q = m.query(
+        m.collection(k.db, "classes"),
+        m.where(fields[i], "array-contains", uid),
+      );
+      var snap = await getter(q);
+      snap.forEach(function (d) {
+        if (d && d.id) out[String(d.id)] = 1;
+      });
+    } catch (_e) {
+      bad++;
+    }
+  }
+  /* لو الاتنين فشلوا، ما نكدبش على الأدمن ونقول «اتمسح» — بنوقف ونقول فشل */
+  if (bad === fields.length) throw new Error("classes-unreadable");
+  return Object.keys(out);
+}
+
+function ecx291DropUid(list, uid) {
+  return (Array.isArray(list) ? list : []).filter(function (x) {
+    var v = String((x && x.id) || x || "");
+    return v !== uid;
+  });
+}
+
+/* يشيل الطالب من فصل واحد + يمسح مستنداته في results */
+async function ecx291StripStudent(cid, uid) {
+  var res = { cls: false, results: 0 };
+  var k = await ecx291Cloud();
+  if (!k || !k.m || !cid || !uid) return res;
+  var m = k.m,
+    db = k.db,
+    ref = m.doc(db, "classes/" + cid),
+    data = null;
+  try {
+    var snap = await m.getDoc(ref);
+    if (snap && snap.exists()) data = snap.data() || {};
+  } catch (_e) {}
+  if (!data) return res;
+
+  var names = data.memberNames || {},
+    newNames = {};
+  Object.keys(names).forEach(function (key) {
+    if (String(key) !== uid) newNames[key] = names[key];
+  });
+  var left = Array.isArray(data.left) ? data.left.slice() : [];
+  var seen = false;
+  for (var i = 0; i < left.length; i++) if (String(left[i]) === uid) seen = true;
+  if (!seen) left.push(uid);
+
+  var patch = {
+    uids: ecx291DropUid(data.uids, uid),
+    memberUids: ecx291DropUid(data.memberUids, uid),
+    members: ecx291DropUid(data.members, uid),
+    assistants: ecx291DropUid(data.assistants, uid),
+    memberNames: newNames,
+    left: left,
+    requests: (Array.isArray(data.requests) ? data.requests : []).filter(
+      function (r) {
+        return (
+          !r || (String(r.userId || "") !== uid && String(r.uid || "") !== uid)
+        );
+      },
+    ),
+    updatedAt: Date.now(),
+  };
+  try {
+    await m.updateDoc(ref, patch);
+    res.cls = true;
+  } catch (_e) {}
+
+  /* مستنداته في results: الدرجات، الحضور، التسليمات، نتايج الاختبارات */
+  try {
+    var col = m.collection(db, "classes/" + cid + "/results");
+    var getter = m.getDocsFromServer || m.getDocs;
+    var rs = await getter(m.query(col, m.where("uid", "==", uid)));
+    var jobs = [];
+    rs.forEach(function (d) {
+      if (!d || !d.ref) return;
+      jobs.push(
+        m.deleteDoc(d.ref).then(function () { res.results++; }).catch(function () {}),
+      );
+    });
+    if (jobs.length) await Promise.all(jobs);
+  } catch (_e) {}
+
+  return res;
+}
+
+/* الحذف الكامل لحساب واحد */
+async function ecx291DeleteUser(u, onStep) {
+  var out = { classes: 0, removed: 0, results: 0, failed: 0, ok: false };
+  if (!u || !u.uid) return out;
+  if (String(u.email || "").toLowerCase() === ECX290_ADMIN)
+    throw new Error("admin-protected");
+
+  if (ecx291IsTeacher(u)) {
+    var ids = await ecx290ClassesOf(u.uid);
+    for (var i = 0; i < ids.length; i++) {
+      if (onStep) onStep("بيمسح فصل " + (i + 1) + " من " + ids.length + "…");
+      try {
+        await window.ECX288_DELETE_CLASS(ids[i]);
+        out.classes++;
+      } catch (_e) {}
+    }
+  } else {
+    var sids = await ecx291StudentClasses(u.uid);
+    for (var j = 0; j < sids.length; j++) {
+      if (onStep) onStep("بيشيله من فصل " + (j + 1) + " من " + sids.length + "…");
+      var r = await ecx291StripStudent(sids[j], u.uid);
+      if (r.cls) out.removed++;
+      else out.failed++;
+      out.results += Number(r.results) || 0;
+    }
+  }
+
+  var k = await ecx291Cloud();
+  if (k && k.m) {
+    try {
+      await k.m.deleteDoc(k.m.doc(k.db, "users/" + u.uid));
+    } catch (_e) {}
+  }
+  try {
+    var token = await ecx290Token();
+    if (token) {
+      await fetch(ECX291_ADMIN_API, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: "Bearer " + token,
+        },
+        body: JSON.stringify({ action: "delete", uid: u.uid, email: u.email || "" }),
+      });
+    }
+  } catch (_e) {}
+  out.ok = true;
+  return out;
+}
+
+/* نص التأكيد حسب نوع الحسابات المختارة */
+function ecx291Note(chosen) {
+  var t = 0,
+    s = 0;
+  (chosen || []).forEach(function (u) {
+    if (ecx291IsTeacher(u)) t++;
+    else s++;
+  });
+  var tail = " الحساب نفسه بيتمسح نهائي ومفيش رجوع.";
+  if (t && s)
+    return (
+      "في المختار مدرسين وطلاب: فصول المدرسين هتتمسح بكل محتواها (الدروس، الواجبات، الاختبارات، الدرجات، الحضور، الشات، الرسايل الخاصة، المواد، التسجيلات والتعليقات)، والطلاب هيتشالوا من فصولهم ودرجاتهم وحضورهم يتمسح — الفصول نفسها هتفضل موجودة." +
+      tail
+    );
+  if (t)
+    return (
+      "هيتمسح حساب المدرس وكل فصوله بكل محتواها: الدروس، الواجبات، الاختبارات، الدرجات، الحضور، الشات، الرسايل الخاصة، المواد، التسجيلات والتعليقات." +
+      tail
+    );
+  return (
+    "الطالب هيتشال من كل فصوله (مفيش فصل هيتمسح)، ومستنداته في الدرجات والحضور والتسليمات هتتمسح من كل فصل هو عضو فيه." +
+    tail
+  );
+}
+
+try {
+  window.ECX291_DELETE_USER = ecx291DeleteUser;
+  window.ECX291_NOTE = ecx291Note;
+  window.ECX291 = {
+    deleteUser: ecx291DeleteUser,
+    strip: ecx291StripStudent,
+    classesOf: ecx291StudentClasses,
+    note: ecx291Note,
+    ver: "19.8.291",
+  };
+} catch (_e) {}
+
+
+/* ==================================================================
+   v19.8.292 — تحسينات الشاشات
+   1) ترقيم صفحات للقوايم الطويلة (الطلاب، الواجبات، الاختبارات، المستخدمين).
+   2) «شغلي» للطالب: كل واجباته وحالتها في مكان واحد.
+   3) فتح/غلق الاختبار بوقت (للمعلم) + البوابة على الطالب.
+   4) تابات الفصل في مجموعات.
+   5) تشيك ليست للمعلم أول ما يفتح الفصل.
+   ================================================================== */
+
+var ECX292_PAGE_SIZE = 20;
+var ECX292_PAGES = {};
+
+window.ECX292_PAGE = function (k) {
+  var p = Number(ECX292_PAGES[String(k)] || 1);
+  return p > 0 ? p : 1;
+};
+window.ECX292_LIM = function (k) {
+  return window.ECX292_PAGE(k) * ECX292_PAGE_SIZE;
+};
+window.ECX292_GO = function (k, p) {
+  ECX292_PAGES[String(k)] = Math.max(1, Number(p) || 1);
+};
+
+function ecx292When(ts) {
+  try {
+    return new Date(ts).toLocaleString("ar-EG", {
+      dateStyle: "short",
+      timeStyle: "short",
+    });
+  } catch (_e) {
+    return "";
+  }
+}
+
+function ecx292InputValue(ts) {
+  try {
+    if (!ts) return "";
+    var d = new Date(Number(ts));
+    if (isNaN(d.getTime())) return "";
+    var p = function (n) {
+      return (n < 10 ? "0" : "") + n;
+    };
+    return (
+      d.getFullYear() +
+      "-" +
+      p(d.getMonth() + 1) +
+      "-" +
+      p(d.getDate()) +
+      "T" +
+      p(d.getHours()) +
+      ":" +
+      p(d.getMinutes())
+    );
+  } catch (_e) {
+    return "";
+  }
+}
+
+/* ---------------- 1) ترقيم الصفحات ---------------- */
+function Ecx292Pager(props) {
+  var n = Number(props.n) || 0;
+  var size = Number(props.size) || ECX292_PAGE_SIZE;
+  var key = String(props.k || "");
+  var pages = Math.max(1, Math.ceil(n / size));
+  var st = w.useState(window.ECX292_PAGE(key));
+  var page = Math.min(Math.max(1, st[0]), pages);
+  var setPage = st[1];
+  var ref = w.useRef(null);
+
+  w.useEffect(
+    function () {
+      try {
+        var host = ref.current && ref.current.parentNode;
+        if (!host) return;
+        var items = [];
+        for (var i = 0; i < host.children.length; i++) {
+          var el = host.children[i];
+          if (el && el.classList && el.classList.contains("ecx292row"))
+            items.push(el);
+        }
+        var total = Math.max(1, Math.ceil(items.length / size));
+        var p = Math.min(Math.max(1, page), total);
+        for (var j = 0; j < items.length; j++)
+          items[j].style.display =
+            j >= (p - 1) * size && j < p * size ? "" : "none";
+      } catch (_e) {}
+    },
+    [page, n, size],
+  );
+
+  if (n <= size) return null;
+  var from = (page - 1) * size + 1,
+    to = Math.min(n, page * size);
+  return s.jsxs("div", { className: "ecx292pager", children: [
+    s.jsx("button", {
+      type: "button",
+      className: "secondary small",
+      disabled: page <= 1,
+      onClick: function () {
+        setPage(Math.max(1, page - 1));
+      },
+      children: l("السابق"),
+    }),
+    s.jsx("span", {
+      className: "ecx292pginfo",
+      children: from + "–" + to + " من " + n,
+    }),
+    s.jsx("button", {
+      type: "button",
+      className: "secondary small",
+      disabled: page >= pages,
+      onClick: function () {
+        setPage(Math.min(pages, page + 1));
+      },
+      children: l("التالي"),
+    }),
+  ] });
+}
+
+/* ---------------- 4) مجموعات التابات ---------------- */
+/* ترتيب تابات الفصل (11): report, assignments, attendance, absence, lessons,
+   materials, quizzes, board, recordings, chat, live */
+var ECX292_GROUPS = [
+  { id: "overview", label: "نظرة عامة", idx: [0, 1, 10] },
+  { id: "content", label: "محتوى", idx: [4, 5, 7, 8] },
+  { id: "students", label: "طلاب", idx: [2, 3, 9] },
+  { id: "grading", label: "تقييم", idx: [6] },
+  { id: "all", label: "الكل", idx: null },
+];
+
+var ECX292_TAB_GROUP = {
+  report: "overview",
+  assignments: "overview",
+  live: "overview",
+  sheet: "overview",
+  lessons: "content",
+  materials: "content",
+  board: "content",
+  recordings: "content",
+  attendance: "students",
+  absence: "students",
+  chat: "students",
+  quizzes: "grading",
+};
+
+function ecx292GroupOf(key) {
+  return ECX292_TAB_GROUP[String(key || "")] || "overview";
+}
+
+function Ecx292Groups(props) {
+  var active = String(props.active || "");
+  var st = w.useState(ecx292GroupOf(active));
+  var sel = st[0],
+    setSel = st[1];
+
+  w.useEffect(
+    function () {
+      if (!active) return;
+      var g = ecx292GroupOf(active);
+      if (g !== sel) setSel(g);
+    },
+    [active],
+  );
+
+  w.useEffect(
+    function () {
+      try {
+        var g = null;
+        for (var i = 0; i < ECX292_GROUPS.length; i++)
+          if (ECX292_GROUPS[i].id === sel) g = ECX292_GROUPS[i];
+        var grid = document.querySelector(".tiles");
+        if (!grid || !g) return;
+        var tiles = [];
+        for (var j = 0; j < grid.children.length; j++) {
+          var el = grid.children[j];
+          if (el && el.classList && el.classList.contains("tile"))
+            tiles.push(el);
+        }
+        if (tiles.length !== 11) {
+          for (var q = 0; q < tiles.length; q++) tiles[q].style.display = "";
+          return;
+        }
+        for (var t = 0; t < tiles.length; t++)
+          tiles[t].style.display =
+            !g.idx || g.idx.indexOf(t) >= 0 ? "" : "none";
+      } catch (_e) {}
+    },
+    [sel],
+  );
+
+  return s.jsx("div", { className: "ecx292groups", children: ECX292_GROUPS.map(function (g) {
+    return s.jsx(
+      "button",
+      {
+        type: "button",
+        className: "ecx292group" + (g.id === sel ? " active" : ""),
+        onClick: function () {
+          setSel(g.id);
+        },
+        children: l(g.label),
+      },
+      g.id,
+    );
+  }) });
+}
+
+/* ---------------- 5) تشيك ليست المعلم ---------------- */
+function Ecx292Checklist(props) {
+  var cls = props.cls || {};
+  var key = "ecx292_check:" + String(cls.id || "");
+  var st = w.useState(function () {
+    try {
+      return localStorage.getItem(key) === "1";
+    } catch (_e) {
+      return false;
+    }
+  });
+  var hidden = st[0],
+    setHidden = st[1];
+  if (hidden) return null;
+
+  /* الخطوات دي كلها حقول في مستند الفصل نفسه، فمفيش خطوة بتفضل ناقصة غلط */
+  var steps = [
+    { tab: "lessons", label: "ارفع أول درس", done: (cls.lessons || []).length > 0 },
+    { tab: "", label: "ضيف طالب بكود الفصل", done: (cls.members || []).length > 0 },
+    { tab: "assignments", label: "انشر أول واجب", done: (cls.assignments || []).length > 0 },
+  ];
+  var done = steps.filter(function (x) {
+    return x.done;
+  }).length;
+  if (done === steps.length) return null;
+
+  return s.jsxs("section", { className: "panel ecx292check", children: [
+    s.jsxs("div", { className: "ecx292checkHead", children: [
+      s.jsxs("b", { children: [l("خطوات الفصل"), " · ", done + " من " + steps.length] }),
+      s.jsx("button", {
+        type: "button",
+        className: "secondary small",
+        onClick: function () {
+          try {
+            localStorage.setItem(key, "1");
+          } catch (_e) {}
+          setHidden(true);
+        },
+        children: l("إخفاء"),
+      }),
+    ] }),
+    s.jsx("div", { className: "ecx292checkList", children: steps.map(function (x, i) {
+      return s.jsx(
+        "button",
+        {
+          type: "button",
+          className: "ecx292checkRow" + (x.done ? " done" : ""),
+          onClick: function () {
+            if (!x.done && x.tab && props.onPick) props.onPick(x.tab);
+          },
+          children: [
+            s.jsx("span", { className: "ecx292checkMark", children: x.done ? "✓" : String(i + 1) }),
+            s.jsx("span", { children: l(x.label) }),
+          ],
+        },
+        i,
+      );
+    }) }),
+  ] });
+}
+
+/* ---------------- 3) فتح/غلق الاختبار بوقت ---------------- */
+function Ecx292QuizWindow(props) {
+  var q = props.q || {};
+  var o = w.useState(ecx292InputValue(q.openAt)),
+    open = o[0],
+    setOpen = o[1];
+  var c = w.useState(ecx292InputValue(q.closeAt)),
+    close = c[0],
+    setClose = c[1];
+  var msg = w.useState(""),
+    setMsg = msg[1];
+
+  function save() {
+    var openAt = open ? new Date(open).getTime() : 0;
+    var closeAt = close ? new Date(close).getTime() : 0;
+    if (openAt && closeAt && closeAt <= openAt) {
+      setMsg("وقت الغلق لازم يكون بعد وقت الفتح.");
+      return;
+    }
+    try {
+      var next = Object.assign({}, q, { openAt: openAt || 0, closeAt: closeAt || 0 });
+      window.ECX292_SET_WINDOW(next);
+      setMsg("اتحفظ.");
+    } catch (_e) {
+      setMsg("الحفظ ماحصلش. جرّب تاني.");
+    }
+  }
+
+  return s.jsxs("div", { className: "ecx292quizWin", children: [
+    s.jsxs("label", { children: [
+      s.jsx("small", { children: l("يفتح") }),
+      s.jsx("input", {
+        type: "datetime-local",
+        value: open,
+        onChange: function (e) {
+          setOpen(String(e.target.value || ""));
+        },
+      }),
+    ] }),
+    s.jsxs("label", { children: [
+      s.jsx("small", { children: l("يقفل") }),
+      s.jsx("input", {
+        type: "datetime-local",
+        value: close,
+        onChange: function (e) {
+          setClose(String(e.target.value || ""));
+        },
+      }),
+    ] }),
+    s.jsx("button", {
+      type: "button",
+      className: "secondary small",
+      onClick: save,
+      children: l("حفظ المواعيد"),
+    }),
+    msg[0] ? s.jsx("small", { className: "muted", children: msg[0] }) : null,
+  ] });
+}
+
+function Ecx292QuizGate(props) {
+  var q = props.q || {};
+  if (props.owner || props.taken || props.started) return null;
+  if (!(q.questions || []).length) return null;
+  if (!(props.status !== "loading" || q.published)) return null;
+  var now = Date.now();
+  var openAt = Number(q.openAt || 0),
+    closeAt = Number(q.closeAt || 0);
+  if (openAt && now < openAt)
+    return s.jsx("p", { className: "hintBox", children: l("الاختبار هيفتح") + " " + ecx292When(openAt) });
+  if (closeAt && now > closeAt)
+    return s.jsx("p", {
+      className: "hintBox",
+      children: l("الاختبار اتقفل") + " " + ecx292When(closeAt),
+    });
+  return s.jsxs("div", { className: "ecx292quizGate", children: [
+    closeAt
+      ? s.jsx("small", { className: "muted", children: l("آخر موعد:") + " " + ecx292When(closeAt) })
+      : null,
+    s.jsx("button", { className: "primary small", onClick: props.onStart, children: l("ابدأ الاختبار") }),
+  ] });
+}
+
+/* ---------------- 2) شغلي (الطالب) ---------------- */
+function Ecx292MyWork(props) {
+  var st = w.useState({ loading: true, rows: [], err: "" });
+  var data = st[0],
+    setData = st[1];
+
+  w.useEffect(function () {
+    var alive = true;
+    (async function () {
+      var rows = [];
+      try {
+        var rooms = [];
+        try {
+          rooms = Xr() || [];
+        } catch (_e) {}
+        var me = "";
+        try {
+          me = wm() || "";
+        } catch (_e) {}
+        var marks = {};
+        try {
+          var k = await ecx286Cloud();
+          if (k && k.m && me && k.m.collectionGroup) {
+            var q = k.m.query(
+              k.m.collectionGroup(k.db, "results"),
+              k.m.where("uid", "==", me),
+              k.m.limit(400),
+            );
+            var snap = await (k.m.getDocsFromServer || k.m.getDocs)(q);
+            snap.forEach(function (d) {
+              var v = d.data() || {};
+              if (!v || !v.aid) return;
+              var key = String(v.cid || "") + "|" + String(v.aid);
+              var cur = marks[key] || {};
+              if (v.grade != null && String(v.grade) !== "")
+                cur.grade = String(v.grade);
+              if (v.note) cur.note = String(v.note);
+              if (v.returned) cur.returned = true;
+              if (v.at) cur.at = Number(v.at) || cur.at;
+              marks[key] = cur;
+            });
+          }
+        } catch (_e) {}
+        rooms.forEach(function (r) {
+          (r.assignments || []).forEach(function (a) {
+            var key = String(r.id) + "|" + String(a.id);
+            var m = marks[key] || {};
+            rows.push({
+              cid: String(r.id),
+              className: String(r.title || ""),
+              title: String(a.title || ""),
+              due: Number(a.due || 0),
+              at: Number(m.at || 0),
+              grade: m.grade || "",
+              note: m.note || "",
+              returned: !!m.returned,
+            });
+          });
+        });
+        rows.sort(function (x, y) {
+          return (y.due || y.at || 0) - (x.due || x.at || 0);
+        });
+        if (alive) setData({ loading: false, rows: rows, err: "" });
+      } catch (e) {
+        if (alive) setData({ loading: false, rows: rows, err: "مش قادر أحمّل شغلك دلوقتي." });
+      }
+    })();
+    return function () {
+      alive = false;
+    };
+  }, []);
+
+  var rows = data.rows || [];
+  var late = rows.filter(function (r) {
+    return !r.at && r.due && Date.now() > r.due;
+  }).length;
+  var todo = rows.filter(function (r) {
+    return !r.at;
+  }).length;
+  var graded = rows.filter(function (r) {
+    return !!r.grade;
+  }).length;
+
+  return s.jsxs("section", { className: "panel ecx292mywork", children: [
+    s.jsxs("h3", { style: { marginTop: 0 }, children: [l("شغلي"), " — ", l("كل الواجبات")] }),
+    data.loading
+      ? s.jsx("p", { className: "muted", children: l("بيحمّل…") })
+      : rows.length === 0
+        ? s.jsx("p", { className: "muted", children: l("مفيش واجبات عليك دلوقتي.") })
+        : s.jsxs("div", { className: "ecx292mwStats", children: [
+            s.jsx("span", { className: "ecx292mwChip", children: l("متسلّمش") + ": " + todo }),
+            s.jsx("span", { className: "ecx292mwChip", children: l("فات موعده") + ": " + late }),
+            s.jsx("span", { className: "ecx292mwChip", children: l("متصحح") + ": " + graded }),
+          ] }),
+    data.err ? s.jsx("p", { className: "muted", children: data.err }) : null,
+    rows.slice(0, 40).map(function (r, i) {
+      var state = r.grade
+        ? "الدرجة: " + r.grade
+        : r.at
+          ? "تم التسليم"
+          : r.due && Date.now() > r.due
+            ? "فات موعده"
+            : "لسه";
+      return s.jsxs(
+        "button",
+        {
+          type: "button",
+          className: "ecx292mwRow" + (r.grade ? " graded" : r.at ? "" : " todo"),
+          onClick: function () {
+            if (props.go) props.go(r.cid, null, "assignments");
+          },
+          children: [
+            s.jsxs("div", { children: [
+              s.jsx("b", { children: r.title }),
+              s.jsx("small", { children: r.className }),
+            ] }),
+            s.jsx("span", { children: state }),
+          ],
+        },
+        i,
+      );
+    }),
+  ] });
+}
+
+try {
+  window.ECX292_SET_WINDOW = function (quiz) {
+    try {
+      return ecxQuizQueue(quiz, quiz.id);
+    } catch (_e) {
+      return false;
+    }
+  };
+  window.ECX292 = {
+    ver: "19.8.292",
+    Pager: Ecx292Pager,
+    Groups: Ecx292Groups,
+    Checklist: Ecx292Checklist,
+    QuizWindow: Ecx292QuizWindow,
+    QuizGate: Ecx292QuizGate,
+    MyWork: Ecx292MyWork,
+  };
 } catch (_e) {}
 
 
@@ -17682,7 +18472,7 @@ table.ecxSheet td.ecxA{ color:#c0392b; font-weight:700; }
     appId: "1:595920993484:web:bcf4c4b014d20aad685669"
   };
   var SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
-  var V = "v19.8.290";
+  var V = "v19.8.292";
   var ADMIN_EMAIL = "abdalzyzmstf130@gmail.com";
 
   try {
