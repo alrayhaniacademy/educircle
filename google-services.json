@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "595920993484",
+    "project_id": "educircle-2c0bf",
+    "storage_bucket": "educircle-2c0bf.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:595920993484:android:6160c862207938af685669",
+        "android_client_info": {
+          "package_name": "com.alrayhani.academy.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "595920993484-pojb7rfs9s2hmg20e0qd18ags2h8bbpf.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC5mOQlzY7HLlBG5aYYXJCx--ILcKAptbg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "595920993484-pojb7rfs9s2hmg20e0qd18ags2h8bbpf.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
