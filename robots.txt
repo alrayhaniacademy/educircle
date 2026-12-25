@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /admin.html
 
 Sitemap: https://alrayhaniacademy.github.io/educircle/sitemap.xml
