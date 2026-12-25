@@ -69,6 +69,22 @@ button{font-family:inherit}
 .btn:disabled{opacity:.6;cursor:default}
 .btn.secondary{background:#eef4fa;color:var(--dark)}
 .btn.secondary:hover{background:#e4edf7}
+.pwRow{position:relative}
+.pwRow input{padding-left:46px}
+.eye{
+  position:absolute;left:6px;top:50%;transform:translateY(-50%);
+  width:34px;height:34px;padding:0;border:0;border-radius:10px;background:transparent;
+  color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+.eye:hover{background:#eef4fa;color:var(--dark)}
+.eye:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
+.eye svg{width:18px;height:18px;display:block}
+.forgot{
+  width:100%;margin-top:10px;padding:8px 6px;border:0;background:transparent;
+  color:var(--blue);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;
+}
+.forgot:hover{text-decoration:underline}
+.forgot:disabled{opacity:.6;cursor:default;text-decoration:none}
 .note{margin-top:14px;font-size:12px;color:var(--muted);line-height:1.8}
 .footnote div{margin-top:6px}
 .err{
@@ -247,7 +263,7 @@ const DELETE_API = "https://educircle-admin.abdalzyzmstf130.workers.dev";
    الصق مفتاح الموقع (Site key) هنا. لو لسه PASTE...، الفحص بيتجاهل نفسه واللوحة شغالة عادي.
    دلوقتي هو بيسجّل الطلبات بس — مفيش منع (Enforcement) متشغّل. */
 const APP_CHECK_SITE_KEY = "PASTE_RECAPTCHA_V3_SITE_KEY";
-const PANEL_VERSION = "v19.8.132";
+const PANEL_VERSION = "v19.8.133";
 
 const CFG = {
   apiKey: "AIzaSyB4PipN7GWhlQH4opMvGLcTjdY9nh-BtFc",
@@ -631,10 +647,15 @@ function viewLogin() {
         </div>
         <div class="field">
           <label for="pw">كلمة المرور</label>
-          <input id="pw" type="password" autocomplete="current-password" placeholder="اكتب كلمة المرور" />
+          <div class="pwRow">
+            <input id="pw" type="password" autocomplete="current-password" placeholder="اكتب كلمة المرور" />
+            <button class="eye" id="pwEye" type="button" aria-label="إظهار كلمة المرور" aria-pressed="false" title="إظهار كلمة المرور">${EYE_OPEN}</button>
+          </div>
         </div>
         <button class="btn" id="loginBtn" type="submit">دخول</button>
+        <button class="forgot" id="forgotBtn" type="button">نسيت كلمة المرور؟</button>
       </form>
+      ${S.info ? `<div class="okmsg">${esc(S.info)}</div>` : ""}
       <p class="note">الصفحة دي مالهاش كلمة سر خاصة بيها. بتدخل بحسابك في المنصة، وقواعد فايربيز هي اللي بتسمح للأدمن بس إنه يشوف القايمة.</p>
     </section>
   </div>`;
@@ -852,8 +873,57 @@ function render() {
 }
 
 /* ---------------- bindings ---------------- */
+const EYE_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
 function bindLogin() {
   const form = document.getElementById("loginForm");
+
+  /* العين: بتشوف وتخفي كلمة المرور قبل الدخول */
+  const eye = document.getElementById("pwEye");
+  const pwBox = document.getElementById("pw");
+  if (eye && pwBox) {
+    eye.addEventListener("click", () => {
+      const show = pwBox.type === "password";
+      pwBox.type = show ? "text" : "password";
+      eye.setAttribute("aria-pressed", show ? "true" : "false");
+      eye.setAttribute("aria-label", show ? "إخفاء كلمة المرور" : "إظهار كلمة المرور");
+      eye.setAttribute("title", show ? "إخفاء كلمة المرور" : "إظهار كلمة المرور");
+      eye.innerHTML = show ? EYE_OFF : EYE_OPEN;
+      try { pwBox.focus(); } catch (_e) {}
+    });
+  }
+
+  /* نسيت كلمة المرور: نفس رسالة التطبيق */
+  const forgot = document.getElementById("forgotBtn");
+  if (forgot) {
+    forgot.addEventListener("click", async () => {
+      const em = (document.getElementById("em").value || "").trim().toLowerCase();
+      S.error = "";
+      S.info = "";
+      if (!em) {
+        S.error = "اكتب الإيميل الأول";
+        render();
+        return;
+      }
+      forgot.disabled = true;
+      forgot.textContent = "بيبعت…";
+      try {
+        await sendPasswordResetEmail(auth, em);
+        S.info = "بعتنالك رابط إعادة تعيين كلمة السر على بريدك الإلكتروني.";
+        render();
+      } catch (e) {
+        const c = String((e && e.code) || "");
+        S.error = c.includes("too-many-requests")
+          ? "محاولات كتير — استنى شوية وجرّب تاني."
+          : c.includes("invalid-email")
+            ? "الإيميل مش مظبوط. اكتبه زي name@example.com."
+            : "مش قادر أبعت اللينك دلوقتي: " + (c || "خطأ");
+        render();
+      }
+    });
+  }
+
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const em = document.getElementById("em").value.trim().toLowerCase();
@@ -862,6 +932,7 @@ function bindLogin() {
     const btn = document.getElementById("loginBtn");
     btn.disabled = true; btn.textContent = "بيدخل…";
     S.error = "";
+    S.info = "";
     try {
       await signInWithEmailAndPassword(auth, em, pw);
     } catch (e) {
