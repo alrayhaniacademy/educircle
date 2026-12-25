@@ -263,7 +263,7 @@ const DELETE_API = "https://educircle-admin.abdalzyzmstf130.workers.dev";
    الصق مفتاح الموقع (Site key) هنا. لو لسه PASTE...، الفحص بيتجاهل نفسه واللوحة شغالة عادي.
    دلوقتي هو بيسجّل الطلبات بس — مفيش منع (Enforcement) متشغّل. */
 const APP_CHECK_SITE_KEY = "PASTE_RECAPTCHA_V3_SITE_KEY";
-const PANEL_VERSION = "v19.8.133";
+const PANEL_VERSION = "v19.8.134";
 
 const CFG = {
   apiKey: "AIzaSyB4PipN7GWhlQH4opMvGLcTjdY9nh-BtFc",
@@ -656,7 +656,6 @@ function viewLogin() {
         <button class="forgot" id="forgotBtn" type="button">نسيت كلمة المرور؟</button>
       </form>
       ${S.info ? `<div class="okmsg">${esc(S.info)}</div>` : ""}
-      <p class="note">الصفحة دي مالهاش كلمة سر خاصة بيها. بتدخل بحسابك في المنصة، وقواعد فايربيز هي اللي بتسمح للأدمن بس إنه يشوف القايمة.</p>
     </section>
   </div>`;
 }
