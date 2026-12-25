@@ -1,0 +1,472 @@
+name: build-academy-apk
+
+# تطبيق المنصة (WebView) + إشعارات أندرويد الأصلية (FCM).
+# بيتبني من الصفر في الـworkflow نفسه، ومابيلمسش مشروع مشاركة الشاشة.
+# المخرج: app-debug.apk على Release باسم academy-apk (منفصل عن release اسمه apk).
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'academy-apk/**'
+      - 'google-services.json'
+      - '.github/workflows/build-academy-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Write the project files
+        run: |
+          set -e
+          mkdir -p "academy-apk/app/src/main/java/com/alrayhani/academy/app"
+          mkdir -p "academy-apk/app/src/main/res/values"
+          mkdir -p "academy-apk/app/src/main/res/xml"
+          mkdir -p "academy-apk/app/src/main/res/drawable"
+          mkdir -p "academy-apk/app/src/main/res/mipmap-anydpi-v26"
+
+          cat > "academy-apk/settings.gradle" <<'ECX_FILE_END'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "AlrayhaniAcademy"
+          include ':app'
+          ECX_FILE_END
+
+          cat > "academy-apk/build.gradle" <<'ECX_FILE_END'
+          plugins {
+              id 'com.android.application' version '8.5.2' apply false
+              id 'org.jetbrains.kotlin.android' version '2.0.20' apply false
+              id 'com.google.gms.google-services' version '4.4.2' apply false
+          }
+          ECX_FILE_END
+
+          cat > "academy-apk/gradle.properties" <<'ECX_FILE_END'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          ECX_FILE_END
+
+          cat > "academy-apk/app/build.gradle" <<'ECX_FILE_END'
+          plugins {
+              id 'com.android.application'
+              id 'org.jetbrains.kotlin.android'
+              id 'com.google.gms.google-services'
+          }
+
+          android {
+              namespace 'com.alrayhani.academy.app'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId "com.alrayhani.academy.app"
+                  minSdk 26
+                  targetSdk 34
+                  versionCode 2
+                  versionName "2.0"
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = '17' }
+
+              buildTypes {
+                  debug { }
+                  release { minifyEnabled false }
+              }
+          }
+
+          dependencies {
+              implementation 'androidx.core:core-ktx:1.13.1'
+              implementation 'androidx.webkit:webkit:1.11.0'
+              implementation platform('com.google.firebase:firebase-bom:33.5.1')
+              implementation 'com.google.firebase:firebase-messaging'
+          }
+          ECX_FILE_END
+
+          cat > "academy-apk/app/src/main/AndroidManifest.xml" <<'ECX_FILE_END'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
+              <uses-feature android:name="android.hardware.camera" android:required="false" />
+              <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
+              <queries>
+                  <package android:name="com.alrayhani.screenshare" />
+              </queries>
+
+              <application
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:label="@string/app_name"
+                  android:supportsRtl="true"
+                  android:usesCleartextTraffic="false"
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:launchMode="singleTop"
+                      android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize"
+                      android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+                  <service
+                      android:name=".PushService"
+                      android:exported="false">
+                      <intent-filter>
+                          <action android:name="com.google.firebase.MESSAGING_EVENT" />
+                      </intent-filter>
+                  </service>
+
+                  <meta-data
+                      android:name="com.google.firebase.messaging.default_notification_channel_id"
+                      android:value="educircle" />
+                  <meta-data
+                      android:name="com.google.firebase.messaging.default_notification_icon"
+                      android:resource="@mipmap/ic_launcher" />
+              </application>
+          </manifest>
+          ECX_FILE_END
+
+          cat > "academy-apk/app/src/main/res/values/strings.xml" <<'ECX_FILE_END'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">الريحاني اكاديمي</string>
+          </resources>
+          ECX_FILE_END
+
+          cat > "academy-apk/app/src/main/res/values/colors.xml" <<'ECX_FILE_END'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#0B2A4A</color>
+          </resources>
+          ECX_FILE_END
+
+          cat > "academy-apk/app/src/main/res/drawable/ic_launcher_fg.xml" <<'ECX_FILE_END'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#FFFFFF"
+                  android:pathData="M54,30 L74,40 L74,60 C74,70 65,77 54,80 C43,77 34,70 34,60 L34,40 Z" />
+          </vector>
+          ECX_FILE_END
+
+          cat > "academy-apk/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" <<'ECX_FILE_END'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background" />
+              <foreground android:drawable="@drawable/ic_launcher_fg" />
+          </adaptive-icon>
+          ECX_FILE_END
+
+          cat > "academy-apk/app/src/main/java/com/alrayhani/academy/app/MainActivity.kt" <<'ECX_FILE_END'
+          package com.alrayhani.academy.app
+
+          import android.Manifest
+          import android.annotation.SuppressLint
+          import android.app.Activity
+          import android.content.Intent
+          import android.content.pm.PackageManager
+          import android.graphics.Color
+          import android.net.Uri
+          import android.os.Build
+          import android.os.Bundle
+          import android.view.ViewGroup
+          import android.webkit.JavascriptInterface
+          import android.webkit.PermissionRequest
+          import android.webkit.WebChromeClient
+          import android.webkit.WebSettings
+          import android.webkit.WebView
+          import android.webkit.WebViewClient
+          import android.widget.FrameLayout
+          import com.google.firebase.messaging.FirebaseMessaging
+
+          /**
+           * غلاف WebView للمنصة:
+           *  • بيحمّل نفس رابط الموقع.
+           *  • بيدّي الكاميرا والمايك للحصة المباشرة.
+           *  • بيوصل توكن FCM لصفحة الويب عن طريق الجسر EduCircleNative،
+           *    والصفحة بتبعته للوركر مع توكن حساب المستخدم.
+           *  • الضغط على الإشعار بيفتح المنصة على الشاشة الصح.
+           */
+          class MainActivity : Activity() {
+
+              companion object {
+                  const val SITE = "https://alrayhaniacademy.github.io/educircle/"
+                  const val PREFS = "educircle_native"
+                  const val KEY_TOKEN = "fcm_token"
+                  const val KEY_URL = "open_url"
+              }
+
+              private var web: WebView? = null
+
+              @SuppressLint("SetJavaScriptEnabled")
+              override fun onCreate(saved: Bundle?) {
+                  super.onCreate(saved)
+                  Notify.ensureChannel(this)
+
+                  val root = FrameLayout(this)
+                  val view = WebView(this)
+                  web = view
+                  root.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                  setContentView(root)
+                  view.setBackgroundColor(Color.WHITE)
+
+                  view.settings.apply {
+                      javaScriptEnabled = true
+                      domStorageEnabled = true
+                      databaseEnabled = true
+                      mediaPlaybackRequiresUserGesture = false
+                      allowFileAccess = false
+                      mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                      userAgentString = userAgentString + " EduCircleApp/2.0"
+                  }
+                  view.webViewClient = WebViewClient()
+                  view.webChromeClient = object : WebChromeClient() {
+                      override fun onPermissionRequest(request: PermissionRequest?) {
+                          if (request == null) return
+                          runOnUiThread { request.grant(request.resources) }
+                      }
+                  }
+                  view.addJavascriptInterface(Bridge(), "EduCircleNative")
+
+                  askNotificationPermission()
+                  view.loadUrl(startUrl(intent))
+
+                  FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+                      if (!task.isSuccessful) return@addOnCompleteListener
+                      val token = task.result ?: return@addOnCompleteListener
+                      saveToken(token)
+                      pushTokenToPage(token)
+                  }
+              }
+
+              override fun onNewIntent(intent: Intent?) {
+                  super.onNewIntent(intent)
+                  if (intent != null) setIntent(intent)
+                  web?.loadUrl(startUrl(intent))
+              }
+
+              private fun startUrl(intent: Intent?): String {
+                  val url = intent?.getStringExtra(KEY_URL)
+                  if (url != null && url.startsWith("https://alrayhaniacademy.github.io")) return url
+                  return SITE
+              }
+
+              private fun saveToken(token: String) {
+                  getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_TOKEN, token).apply()
+              }
+
+              private fun pushTokenToPage(token: String) {
+                  val view = web ?: return
+                  val js = "(function(){try{if(window.ECX_FCM_TOKEN)window.ECX_FCM_TOKEN('" + token + "');}catch(e){}})();"
+                  view.post { view.evaluateJavascript(js, null) }
+              }
+
+              private fun askNotificationPermission() {
+                  if (Build.VERSION.SDK_INT < 33) return
+                  if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+                  requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 21)
+              }
+
+              /** الجسر اللي صفحة المنصة بتكلمه. */
+              inner class Bridge {
+                  @JavascriptInterface
+                  fun platform(): String = "android"
+
+                  @JavascriptInterface
+                  fun pushToken(): String =
+                      getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_TOKEN, "") ?: ""
+
+                  @JavascriptInterface
+                  fun requestToken() {
+                      FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+                          if (!task.isSuccessful) return@addOnCompleteListener
+                          val token = task.result ?: return@addOnCompleteListener
+                          saveToken(token)
+                          pushTokenToPage(token)
+                      }
+                  }
+
+                  /** لو الصفحة طلبت فتح رابط بره (مثلاً تطبيق مشاركة الشاشة) */
+                  @JavascriptInterface
+                  fun openExternal(url: String) {
+                      try {
+                          startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                      } catch (_: Exception) {
+                      }
+                  }
+
+                  /** مشاركة الشاشة بتتم في تطبيق EduCircleScreen المنفصل */
+                  @JavascriptInterface
+                  fun openScreenShare() {
+                      try {
+                          val i = packageManager.getLaunchIntentForPackage("com.alrayhani.screenshare")
+                          if (i != null) startActivity(i)
+                          else startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/alrayhaniacademy/educircle/releases/download/apk/app-debug.apk")))
+                      } catch (_: Exception) {
+                      }
+                  }
+              }
+          }
+          ECX_FILE_END
+
+          cat > "academy-apk/app/src/main/java/com/alrayhani/academy/app/PushService.kt" <<'ECX_FILE_END'
+          package com.alrayhani.academy.app
+
+          import android.app.Notification
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
+          import android.app.PendingIntent
+          import android.content.Context
+          import android.content.Intent
+          import android.os.Build
+          import androidx.core.app.NotificationCompat
+          import com.google.firebase.messaging.FirebaseMessagingService
+          import com.google.firebase.messaging.RemoteMessage
+
+          /** قناة الإشعارات: واحدة، أهمية عالية، وبتهز الجهاز. */
+          object Notify {
+              const val CHANNEL = "educircle"
+
+              fun ensureChannel(ctx: Context) {
+                  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+                  val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                  if (nm.getNotificationChannel(CHANNEL) != null) return
+                  val ch = NotificationChannel(CHANNEL, "إشعارات المنصة", NotificationManager.IMPORTANCE_HIGH)
+                  ch.description = "واجبات، اختبارات، درجات، ورسايل الفصل"
+                  ch.enableVibration(true)
+                  nm.createNotificationChannel(ch)
+              }
+          }
+
+          /**
+           * بيستقبل إشعارات FCM من الوركر، بيعرضها، والضغط عليها بيفتح
+           * المنصة على الشاشة اللي الإشعار جاي منها.
+           */
+          class PushService : FirebaseMessagingService() {
+
+              override fun onMessageReceived(msg: RemoteMessage) {
+                  val title = msg.notification?.title ?: "الريحاني اكاديمي"
+                  val body = msg.notification?.body ?: ""
+                  val url = msg.data["url"] ?: MainActivity.SITE
+                  val tag = msg.data["tag"] ?: "ecx"
+                  show(title, body, url, tag)
+              }
+
+              override fun onNewToken(token: String) {
+                  getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE)
+                      .edit()
+                      .putString(MainActivity.KEY_TOKEN, token)
+                      .apply()
+              }
+
+              private fun show(title: String, body: String, url: String, tag: String) {
+                  Notify.ensureChannel(this)
+                  val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+                  val open = Intent(this, MainActivity::class.java)
+                  open.putExtra(MainActivity.KEY_URL, url)
+                  open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                  val pi = PendingIntent.getActivity(
+                      this,
+                      (System.currentTimeMillis() % 100000).toInt(),
+                      open,
+                      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                  )
+
+                  val n: Notification = NotificationCompat.Builder(this, Notify.CHANNEL)
+                      .setSmallIcon(R.mipmap.ic_launcher)
+                      .setContentTitle(title)
+                      .setContentText(body)
+                      .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                      .setAutoCancel(true)
+                      .setPriority(NotificationCompat.PRIORITY_HIGH)
+                      .setContentIntent(pi)
+                      .build()
+                  nm.notify(tag, 1001, n)
+              }
+          }
+          ECX_FILE_END
+
+      - name: google-services.json
+        run: |
+          set -e
+          if [ ! -f google-services.json ]; then
+            echo "::error::google-services.json مش موجود في جذر الريبو."
+            exit 1
+          fi
+          cp google-services.json academy-apk/app/google-services.json
+
+      - name: Check the Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" || true
+          if [ ! -d "$ANDROID_HOME/platforms/android-34" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" || true
+          fi
+
+      - name: Build the APK
+        working-directory: academy-apk
+        run: |
+          gradle :app:assembleDebug --no-daemon --console=plain
+          ls -l app/build/outputs/apk/debug/app-debug.apk
+          md5sum app/build/outputs/apk/debug/app-debug.apk || true
+
+      - name: Keep a copy on the run page too
+        uses: actions/upload-artifact@v4
+        with:
+          name: academy-debug-apk
+          path: academy-apk/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish the APK on the Releases page
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          APK=academy-apk/app/build/outputs/apk/debug/app-debug.apk
+          NAME=Alrayhani-Academy.apk
+          if gh release view academy-apk >/dev/null 2>&1; then
+            gh release upload academy-apk "$APK#$NAME" --clobber
+          else
+            gh release create academy-apk "$APK#$NAME" --title "Alrayhani Academy APK" --notes "تطبيق المنصة — إشعارات أندرويد أصلية (FCM)."
+          fi
+          echo "download: https://github.com/$GITHUB_REPOSITORY/releases/download/academy-apk/$NAME"
