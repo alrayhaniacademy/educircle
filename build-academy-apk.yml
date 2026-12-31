@@ -79,12 +79,15 @@ jobs:
 
           android {
               namespace 'com.alrayhani.academy.app'
-              compileSdk 34
+              compileSdk 35
 
               defaultConfig {
                   applicationId "com.alrayhani.academy.app"
                   minSdk 26
                   targetSdk 34
+                  ndk {
+                      abiFilters 'arm64-v8a', 'armeabi-v7a'
+                  }
                   versionCode 2
                   versionName "2.0"
               }
@@ -676,8 +679,8 @@ jobs:
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
           ls "$ANDROID_HOME/platforms" || true
-          if [ ! -d "$ANDROID_HOME/platforms/android-34" ]; then
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" || true
+          if [ ! -d "$ANDROID_HOME/platforms/android-35" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "platforms;android-34" "build-tools;34.0.0" || true
           fi
 
       - name: Build the APK
