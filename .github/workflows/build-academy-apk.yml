@@ -99,6 +99,10 @@ jobs:
                   debug { }
                   release { minifyEnabled false }
               }
+                  packaging {
+                      jniLibs { useLegacyPackaging = true }
+                      resources.excludes += ['META-INF/LICENSE', 'META-INF/LICENSE.txt', 'META-INF/NOTICE', 'META-INF/NOTICE.txt', 'META-INF/*.kotlin_module']
+                  }
           }
 
           dependencies {
@@ -106,6 +110,88 @@ jobs:
               implementation 'androidx.webkit:webkit:1.11.0'
               implementation platform('com.google.firebase:firebase-bom:33.5.1')
               implementation 'com.google.firebase:firebase-messaging'
+              implementation 'io.livekit:livekit-android:2.31.0'
+              implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
+          }
+          ECX_FILE_END
+
+          cat > "academy-apk/app/src/main/java/com/alrayhani/academy/app/Share.kt" <<'ECX_FILE_END'
+          package com.alrayhani.academy.app
+
+          import android.app.Notification
+          import android.content.Context
+          import android.content.Intent
+          import io.livekit.android.LiveKit
+          import io.livekit.android.room.Room
+          import io.livekit.android.room.track.LocalVideoTrackOptions
+          import io.livekit.android.room.track.VideoCaptureParameter
+          import io.livekit.android.room.track.screencapture.ScreenCaptureParams
+          import kotlinx.coroutines.CoroutineScope
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.launch
+
+          /** مشاركة شاشة الجهاز جوه الحصة: بتدخل نفس غرفة الفصل كمشارك تاني بهوية -screen. */
+          object Share {
+
+              var room: Room? = null
+
+              suspend fun start(
+                  ctx: Context,
+                  url: String,
+                  token: String,
+                  projection: Intent,
+                  notification: Notification
+              ) {
+                  room?.let { r ->
+                      try { r.disconnect() } catch (_: Exception) {}
+                  }
+                  room = null
+
+                  val r = LiveKit.create(ctx.applicationContext)
+                  room = r
+                  r.screenShareTrackCaptureDefaults = LocalVideoTrackOptions(
+                      isScreencast = true,
+                      captureParams = VideoCaptureParameter(0, 0, 30, false)
+                  )
+                  r.connect(url, token)
+                  val ok = r.localParticipant.setScreenShareEnabled(
+                      true,
+                      ScreenCaptureParams(
+                          mediaProjectionPermissionResultData = projection,
+                          notificationId = 77,
+                          notification = notification,
+                          onStop = { stopAsync() }
+                      )
+                  )
+                  if (!ok) throw IllegalStateException("publish failed")
+              }
+
+              suspend fun stop() {
+                  val r = room
+                  room = null
+                  if (r != null) {
+                      try { r.localParticipant.setScreenShareEnabled(false) } catch (_: Exception) {}
+                      try { r.disconnect() } catch (_: Exception) {}
+                  }
+              }
+
+              fun stopAsync() {
+                  CoroutineScope(Dispatchers.IO).launch { stop() }
+              }
+          }
+          ECX_FILE_END
+
+          cat > "academy-apk/app/src/main/java/com/alrayhani/academy/app/StopReceiver.kt" <<'ECX_FILE_END'
+          package com.alrayhani.academy.app
+
+          import android.content.BroadcastReceiver
+          import android.content.Context
+          import android.content.Intent
+
+          class StopReceiver : BroadcastReceiver() {
+              override fun onReceive(context: Context, intent: Intent?) {
+                  Share.stopAsync()
+              }
           }
           ECX_FILE_END
 
@@ -119,13 +205,16 @@ jobs:
               <uses-permission android:name="android.permission.CAMERA" />
               <uses-permission android:name="android.permission.RECORD_AUDIO" />
               <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+              <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+              <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
 
               <uses-feature android:name="android.hardware.camera" android:required="false" />
               <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
-              <queries>
-                  <package android:name="com.alrayhani.screenshare" />
-              </queries>
 
               <application
                   android:allowBackup="true"
@@ -161,6 +250,7 @@ jobs:
                   <meta-data
                       android:name="com.google.firebase.messaging.default_notification_icon"
                       android:resource="@mipmap/ic_launcher" />
+                  <receiver android:name=".StopReceiver" android:exported="false" />
               </application>
           </manifest>
           ECX_FILE_END
@@ -205,12 +295,19 @@ jobs:
           import android.app.Activity
           import android.content.Intent
           import android.content.pm.PackageManager
+          import android.app.NotificationManager
+          import android.media.projection.MediaProjectionManager
+          import androidx.core.app.NotificationCompat
+          import kotlinx.coroutines.CoroutineScope
+          import kotlinx.coroutines.Dispatchers
+          import kotlinx.coroutines.launch
           import android.graphics.Color
           import android.net.Uri
           import android.os.Build
           import android.os.Bundle
           import android.view.ViewGroup
           import android.webkit.JavascriptInterface
+          import android.webkit.ValueCallback
           import android.webkit.PermissionRequest
           import android.webkit.WebChromeClient
           import android.webkit.WebSettings
@@ -234,9 +331,18 @@ jobs:
                   const val PREFS = "educircle_native"
                   const val KEY_TOKEN = "fcm_token"
                   const val KEY_URL = "open_url"
+                  const val REQ_MEDIA = 31
+                  const val REQ_FILE = 32
+                  const val REQ_SHARE = 33
               }
 
               private var web: WebView? = null
+
+              /** طلب الكاميرا/المايك اللي الويب فيو مستنيه لحد ما المستخدم يوافق على صلاحية أندرويد. */
+              private var pendingMedia: PermissionRequest? = null
+              private var fileCallback: ValueCallback<Array<Uri>>? = null
+              private var shareToken: String = ""
+              private var shareUrl: String = ""
 
               @SuppressLint("SetJavaScriptEnabled")
               override fun onCreate(saved: Bundle?) {
@@ -261,9 +367,47 @@ jobs:
                   }
                   view.webViewClient = WebViewClient()
                   view.webChromeClient = object : WebChromeClient() {
+                      // الكاميرا والمايك مش هيشتغلوا لو التطبيق نفسه مش حاصل على صلاحية أندرويد،
+                      // فبنطلبها الأول، وبعد ما المستخدم يوافق بنسلّم الطلب للويب فيو.
                       override fun onPermissionRequest(request: PermissionRequest?) {
                           if (request == null) return
-                          runOnUiThread { request.grant(request.resources) }
+                          val wanted = ArrayList<String>()
+                          if (request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE) &&
+                              checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                              wanted.add(Manifest.permission.CAMERA)
+                          }
+                          if (request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE) &&
+                              checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                              wanted.add(Manifest.permission.RECORD_AUDIO)
+                          }
+                          if (wanted.isEmpty()) {
+                              runOnUiThread { request.grant(request.resources) }
+                              return
+                          }
+                          pendingMedia = request
+                          requestPermissions(wanted.toTypedArray(), REQ_MEDIA)
+                      }
+
+                      // رفع الملفات والصور من الجهاز: من غير ده زر «إضافة ملفات» جوه الويب فيو مش بيفتح حاجة.
+                      override fun onShowFileChooser(view: WebView?, callback: ValueCallback<Array<Uri>>?, params: FileChooserParams?): Boolean {
+                          fileCallback?.onReceiveValue(null)
+                          fileCallback = callback
+                          val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                              addCategory(Intent.CATEGORY_OPENABLE)
+                              type = "*/*"
+                              if (params != null && params.acceptTypes != null && params.acceptTypes.isNotEmpty()) {
+                                  val only = params.acceptTypes.filter { it.isNotBlank() }
+                                  if (only.size == 1) type = only[0]
+                              }
+                              putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params?.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
+                          }
+                          return try {
+                              startActivityForResult(intent, REQ_FILE)
+                              true
+                          } catch (e: Exception) {
+                              fileCallback = null
+                              false
+                          }
                       }
                   }
                   view.addJavascriptInterface(Bridge(), "EduCircleNative")
@@ -283,6 +427,78 @@ jobs:
                   super.onNewIntent(intent)
                   if (intent != null) setIntent(intent)
                   web?.loadUrl(startUrl(intent))
+              }
+
+              /** بعد موافقة المستخدم على الكاميرا/المايك بنكمّل طلب الويب فيو اللي كان مستني. */
+              override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+                  super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+                  if (requestCode != REQ_MEDIA) return
+                  val req = pendingMedia ?: return
+                  pendingMedia = null
+                  val ok = ArrayList<String>()
+                  for (r in req.resources) {
+                      when (r) {
+                          PermissionRequest.RESOURCE_VIDEO_CAPTURE ->
+                              if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) ok.add(r)
+                          PermissionRequest.RESOURCE_AUDIO_CAPTURE ->
+                              if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) ok.add(r)
+                          else -> ok.add(r)
+                      }
+                  }
+                  runOnUiThread { if (ok.isEmpty()) req.deny() else req.grant(ok.toTypedArray()) }
+              }
+
+              /** نتيجة اختيار الملف: بنسلّم المسار للويب فيو اللي طلبه. */
+              override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+                  if (requestCode == REQ_SHARE) {
+                      if (resultCode != RESULT_OK || data == null) {
+                          shareStatus("مشاركة الشاشة اتلغت.", true)
+                          return
+                      }
+                      val notif = NotificationCompat.Builder(this, Notify.CHANNEL)
+                          .setSmallIcon(R.mipmap.ic_launcher)
+                          .setContentTitle("مشاركة الشاشة")
+                          .setContentText("شاشتك بتتبعت للحصة")
+                          .setOngoing(true)
+                          .setPriority(NotificationCompat.PRIORITY_LOW)
+                          .build()
+                      val tok = shareToken
+                      val url = shareUrl
+                      CoroutineScope(Dispatchers.Main).launch {
+                          try {
+                              Share.start(this@MainActivity, url, tok, data, notif)
+                              shareStatus("شاشتك بتتبعت للحصة.", false)
+                          } catch (e: Exception) {
+                              shareStatus("مشاركة الشاشة فشلت: " + (e.message ?: ""), true)
+                          }
+                      }
+                      return
+                  }
+                  if (requestCode != REQ_FILE) {
+                      super.onActivityResult(requestCode, resultCode, data)
+                      return
+                  }
+                  val cb = fileCallback ?: return
+                  fileCallback = null
+                  if (resultCode != RESULT_OK || data == null) {
+                      cb.onReceiveValue(null)
+                      return
+                  }
+                  val uris: ArrayList<Uri> = ArrayList()
+                  val clip = data.clipData
+                  if (clip != null) {
+                      for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri)
+                  } else {
+                      data.data?.let { uris.add(it) }
+                  }
+                  cb.onReceiveValue(if (uris.isEmpty()) null else uris.toTypedArray())
+              }
+
+              /** بنبلّغ الصفحة بنتيجة المشاركة عشان تعرضها للمستخدم. */
+              private fun shareStatus(text: String, error: Boolean) {
+                  val safe = text.replace("\\", "\\\\").replace("'", "\\'")
+                  val js = "(function(){try{if(window.ECX_SHARE_STATUS)window.ECX_SHARE_STATUS('" + safe + "'," + error + ");}catch(e){}})();"
+                  web?.post { web?.evaluateJavascript(js, null) }
               }
 
               private fun startUrl(intent: Intent?): String {
@@ -324,6 +540,26 @@ jobs:
                           saveToken(token)
                           pushTokenToPage(token)
                       }
+                  }
+
+                  /** مشاركة الشاشة: الصفحة بتبعت توكن LiveKit ورابط الغرفة. */
+                  @JavascriptInterface
+                  fun startShare(token: String, url: String) {
+                      shareToken = token
+                      shareUrl = url
+                      runOnUiThread {
+                          try {
+                              val mpm = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+                              startActivityForResult(mpm.createScreenCaptureIntent(), REQ_SHARE)
+                          } catch (e: Exception) {
+                              shareStatus("مش قادر أطلب إذن مشاركة الشاشة.", true)
+                          }
+                      }
+                  }
+
+                  @JavascriptInterface
+                  fun stopShare() {
+                      Share.stopAsync()
                   }
 
                   /** لو الصفحة طلبت فتح رابط بره (مثلاً تطبيق مشاركة الشاشة) */
