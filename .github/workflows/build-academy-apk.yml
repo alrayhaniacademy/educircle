@@ -686,7 +686,16 @@ jobs:
       - name: Build the APK
         working-directory: academy-apk
         run: |
-          gradle :app:assembleDebug --no-daemon --console=plain
+          set +e
+          gradle :app:assembleDebug --no-daemon --console=plain > /tmp/build.log 2>&1
+          RC=$?
+          tail -n 150 /tmp/build.log
+          if [ $RC -ne 0 ]; then
+            echo "::error::GRADLE_FAILED exit=$RC"
+            sed -n '/^FAILURE:/,/^\* Try:/p' /tmp/build.log | head -12 | sed 's/%/%25/g' | sed 's/^/::error::/'
+            sed -n '/^e: /p' /tmp/build.log | head -6 | sed 's/%/%25/g' | sed 's/^/::error::/'
+            exit 1
+          fi
           ls -l app/build/outputs/apk/debug/app-debug.apk
           md5sum app/build/outputs/apk/debug/app-debug.apk || true
 
