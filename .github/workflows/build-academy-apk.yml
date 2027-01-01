@@ -318,6 +318,20 @@ jobs:
           </vector>
           ECX_FILE_END
 
+          cat > "academy-apk/app/src/main/res/drawable/ic_update_arrow.xml" <<'ECX_FILE_END'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="28dp" android:height="28dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#00000000" android:strokeColor="#1676BD"
+                  android:strokeWidth="2.2" android:strokeLineCap="round"
+                  android:pathData="M12,19.5 L12,5.2" />
+              <path android:fillColor="#00000000" android:strokeColor="#1676BD"
+                  android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round"
+                  android:pathData="M5.8,11.2 L12,5 L18.2,11.2" />
+          </vector>
+          ECX_FILE_END
+
           cat > "academy-apk/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" <<'ECX_FILE_END'
           <?xml version="1.0" encoding="utf-8"?>
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -341,6 +355,8 @@ jobs:
           import kotlinx.coroutines.Dispatchers
           import kotlinx.coroutines.launch
           import android.graphics.Color
+          import android.graphics.drawable.GradientDrawable
+          import android.graphics.Typeface
           import android.net.Uri
           import android.os.Build
           import android.os.Bundle
@@ -355,6 +371,8 @@ jobs:
           import android.view.Gravity
           import android.view.View
           import android.widget.Button
+          import android.widget.FrameLayout
+          import android.widget.ImageView
           import android.widget.LinearLayout
           import android.widget.TextView
           import android.widget.Toast
@@ -421,45 +439,91 @@ jobs:
                   super.onCreate(saved)
                   Notify.ensureChannel(this)
 
-                  val root = LinearLayout(this)
-                  root.orientation = LinearLayout.VERTICAL
+                  val root = FrameLayout(this)
 
-                  // شريط «تحديث جديد متاح» — زي أي تطبيق عادي، ومابيظهرش غير لو فيه نسخة أحدث.
-                  val bar = LinearLayout(this)
-                  bar.orientation = LinearLayout.HORIZONTAL
-                  bar.gravity = Gravity.CENTER_VERTICAL
-                  bar.setBackgroundColor(Color.parseColor("#0B2A4A"))
-                  bar.setPadding(dp(12), dp(6), dp(6), dp(6))
-                  bar.visibility = View.GONE
+                  val view = WebView(this)
+                  web = view
+                  root.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+                  // كارت «تحديث جديد» في نص الشاشة — بيظهر بس لما يكون فيه نسخة أحدث من التطبيق.
+                  val overlay = FrameLayout(this)
+                  overlay.visibility = View.GONE
+                  overlay.setBackgroundColor(Color.parseColor("#8C08101E"))
+                  overlay.isClickable = true
+
+                  val card = LinearLayout(this)
+                  card.orientation = LinearLayout.VERTICAL
+                  card.gravity = Gravity.CENTER_HORIZONTAL
+                  val cardBg = GradientDrawable()
+                  cardBg.setColor(Color.WHITE)
+                  cardBg.cornerRadius = dp(22).toFloat()
+                  card.background = cardBg
+                  card.setPadding(dp(20), dp(24), dp(20), dp(14))
+                  overlay.addView(card, FrameLayout.LayoutParams(dp(300), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+
+                  // دايرة زرقاء فاتحة فيها سهم — نفس لغة أيقونات المنصة.
+                  val iconBg = GradientDrawable()
+                  iconBg.setShape(GradientDrawable.OVAL)
+                  iconBg.setColor(Color.parseColor("#EEF7FF"))
+                  val icon = ImageView(this)
+                  icon.background = iconBg
+                  icon.setPadding(dp(18), dp(18), dp(18), dp(18))
+                  icon.scaleType = ImageView.ScaleType.FIT_CENTER
+                  icon.setImageResource(R.drawable.ic_update_arrow)
+                  card.addView(icon, LinearLayout.LayoutParams(dp(64), dp(64)))
+
+                  val title = TextView(this)
+                  title.text = "تحديث جديد"
+                  title.setTextColor(Color.parseColor("#102B50"))
+                  title.textSize = 19f
+                  title.typeface = Typeface.DEFAULT_BOLD
+                  title.gravity = Gravity.CENTER
+                  val titleLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                  titleLp.topMargin = dp(14)
+                  card.addView(title, titleLp)
 
                   val label = TextView(this)
-                  label.text = "تحديث جديد متاح"
-                  label.setTextColor(Color.WHITE)
-                  label.textSize = 15f
-                  bar.addView(label, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                  label.text = "فيه نسخة أحدث من التطبيق جاهزة."
+                  label.setTextColor(Color.parseColor("#718197"))
+                  label.textSize = 13f
+                  label.gravity = Gravity.CENTER
+                  val labelLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                  labelLp.topMargin = dp(7)
+                  card.addView(label, labelLp)
 
                   val action = Button(this)
                   action.text = "تحديث"
                   action.isAllCaps = false
-                  bar.addView(action)
+                  action.setTextColor(Color.WHITE)
+                  action.textSize = 15f
+                  action.typeface = Typeface.DEFAULT_BOLD
+                  val btnBg = GradientDrawable()
+                  btnBg.setColor(Color.parseColor("#102B50"))
+                  btnBg.cornerRadius = dp(23).toFloat()
+                  action.background = btnBg
+                  val btnLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46))
+                  btnLp.topMargin = dp(18)
+                  card.addView(action, btnLp)
 
-                  val close = TextView(this)
-                  close.text = "\u2715"
-                  close.setTextColor(Color.WHITE)
-                  close.textSize = 16f
-                  close.setPadding(dp(14), dp(4), dp(6), dp(4))
-                  bar.addView(close)
+                  val later = TextView(this)
+                  later.text = "لاحقاً"
+                  later.setTextColor(Color.parseColor("#718197"))
+                  later.textSize = 13.5f
+                  later.typeface = Typeface.DEFAULT_BOLD
+                  later.gravity = Gravity.CENTER
+                  later.isClickable = true
+                  later.setPadding(0, dp(8), 0, dp(8))
+                  val laterLp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                  laterLp.topMargin = dp(10)
+                  card.addView(later, laterLp)
 
-                  updateBar = bar
+                  updateBar = overlay
                   updateText = label
                   updateBtn = action
                   action.setOnClickListener { startUpdate() }
-                  close.setOnClickListener { bar.visibility = View.GONE }
+                  later.setOnClickListener { overlay.visibility = View.GONE }
 
-                  val view = WebView(this)
-                  web = view
-                  root.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-                  root.addView(view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+                  root.addView(overlay, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
                   setContentView(root)
                   view.setBackgroundColor(Color.WHITE)
 
