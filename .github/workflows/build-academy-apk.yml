@@ -662,11 +662,11 @@ jobs:
 
               private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
-              /** بيسأل صفحة الريليز عن آخر نسخة (مع كل فتحة للتطبيق، وبحد أقصى مرة كل 10 دقايق، أو لما الصفحة تطلب). */
+              /** بيسأل صفحة الريليز عن آخر نسخة (مع كل فتحة للتطبيق، وبحد أقصى مرة كل دقيقة، أو لما الصفحة تطلب). */
               private fun checkUpdate(force: Boolean) {
                   val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
                   val last = prefs.getLong(KEY_CHECK, 0L)
-                  if (!force && System.currentTimeMillis() - last < 10L * 60L * 1000L) return
+                  if (!force && System.currentTimeMillis() - last < 60L * 1000L) return
                   prefs.edit().putLong(KEY_CHECK, System.currentTimeMillis()).apply()
                   Updater.check(this) { info ->
                       if (info == null) return@check
