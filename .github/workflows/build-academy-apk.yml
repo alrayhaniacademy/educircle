@@ -1,4 +1,3 @@
-# build 108 - back button fix
 name: build-academy-apk
 
 # تطبيق المنصة (WebView) + إشعارات أندرويد الأصلية (FCM).
@@ -158,6 +157,9 @@ jobs:
 
               var room: Room? = null
 
+              /** بتبلّغ الصفحة إن المشاركة بدأت أو وقفت (عشان الزر يقول «إيقاف مشاركة الشاشة»). */
+              var onState: ((Boolean) -> Unit)? = null
+
               suspend fun start(
                   ctx: Context,
                   url: String,
@@ -187,6 +189,7 @@ jobs:
                       )
                   )
                   if (!ok) throw IllegalStateException("publish failed")
+                  onState?.invoke(true)
               }
 
               suspend fun stop() {
@@ -196,6 +199,7 @@ jobs:
                       try { r.localParticipant.setScreenShareEnabled(false) } catch (_: Exception) {}
                       try { r.disconnect() } catch (_: Exception) {}
                   }
+                  onState?.invoke(false)
               }
 
               fun stopAsync() {
@@ -384,6 +388,15 @@ jobs:
                    *   3 = إحنا جوه الحصة، والخروج منها بزرار «مغادرة» بس.
                    */
                   const val ECX_BACK_JS = "(function(){try{var a=document.querySelector('.app[data-ecx-screen]');var s=a?String(a.getAttribute('data-ecx-screen')||''):'';if(s==='classroom')return 3;if(window.ECX_BACK&&window.ECX_BACK.go())return 1;if(s&&s!=='home'&&s!=='auth')return 2;return 0}catch(e){return 0}})()"
+                  /**
+                   * بيوصّل زر «مشاركة الشاشة» في قائمة الحصة بجسر التطبيق:
+                   *  • state  = المشاركة شغالة ولا لأ (عشان الزر يقول «إيقاف مشاركة الشاشة»).
+                   *  • toggle = يبدأ من مسار الصفحة اللي بيجيب توكن الشاشة (ecxShareToggle)،
+                   *             أو يقف بـstopShare لو المشاركة شغالة.
+                   *  • leave  = يقفل المشاركة لما يخرج من الحصة.
+                   * وبيسيب __ecxNative آخر حاجة عشان لو الحَقن وقع مايتفعّلش النص.
+                   */
+                  const val ECX_SHARE_JS = "(function(){try{function b(){try{var e=window.EduCircleNative;if(e&&typeof e.startShare==='function'&&typeof e.stopShare==='function')return e}catch(e){}return null}function r(){try{var c=window.ECX_LIVE_CTX||{};if(c.role!=='teacher'&&c.role!=='admin')return false;return !!(window.ECX_ROOM&&window.ECX_ROOM.isOpen&&window.ECX_ROOM.isOpen())}catch(e){return false}}window.__ecxNativeMenuShare=function(m){var e=b();if(!e)return false;if(m==='state'){if(!r())return false;return{on:!!window.__ecxShareActive,canStop:true}}if(m==='leave'){try{if(window.__ecxShareActive)e.stopShare()}catch(x){}return true}if(m==='toggle'){if(!r())return true;if(window.__ecxShareActive){try{e.stopShare()}catch(x){}return true}try{if(typeof window.ecxShareToggle==='function')window.ecxShareToggle();else return false}catch(x){return false}return true}return false};window.__ecxNative=true}catch(e){}})()"
               }
 
               private var web: WebView? = null
@@ -459,7 +472,13 @@ jobs:
                       mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                       userAgentString = userAgentString + " EduCircleApp/2.0"
                   }
-                  view.webViewClient = WebViewClient()
+                  view.webViewClient = object : WebViewClient() {
+                      // بعد كل تحميل للصفحة بنوصّل زر مشاركة الشاشة بجسر التطبيق.
+                      override fun onPageFinished(v: WebView?, url: String?) {
+                          injectNativeShare(v)
+                          v?.postDelayed({ injectNativeShare(v) }, 1200)
+                      }
+                  }
                   view.webChromeClient = object : WebChromeClient() {
                       // الكاميرا والمايك مش هيشتغلوا لو التطبيق نفسه مش حاصل على صلاحية أندرويد،
                       // فبنطلبها الأول، وبعد ما المستخدم يوافق بنسلّم الطلب للويب فيو.
@@ -505,6 +524,9 @@ jobs:
                       }
                   }
                   view.addJavascriptInterface(Bridge(), "EduCircleNative")
+
+                  // أي بداية أو وقفة لمشاركة الشاشة بتتبلّغ للصفحة، فيتحدّث نص الزر.
+                  Share.onState = { on -> pushShareState(on) }
 
                   askNotificationPermission()
                   view.loadUrl(startUrl(intent))
@@ -653,6 +675,7 @@ jobs:
                   }
                   if (requestCode == REQ_SHARE) {
                       if (resultCode != RESULT_OK || data == null) {
+                          pushShareState(false)
                           shareStatus("مشاركة الشاشة اتلغت.", true)
                           return
                       }
@@ -670,6 +693,7 @@ jobs:
                               Share.start(this@MainActivity, url, tok, data, notif)
                               shareStatus("شاشتك بتتبعت للحصة.", false)
                           } catch (e: Exception) {
+                              pushShareState(false)
                               shareStatus("مشاركة الشاشة فشلت: " + (e.message ?: ""), true)
                           }
                       }
@@ -693,6 +717,22 @@ jobs:
                       data.data?.let { uris.add(it) }
                   }
                   cb.onReceiveValue(if (uris.isEmpty()) null else uris.toTypedArray())
+              }
+
+              /** بيوصّل زر مشاركة الشاشة في الصفحة بجسر التطبيق (بعد كل تحميل). */
+              private fun injectNativeShare(view: WebView?) {
+                  val v = view ?: return
+                  v.post { v.evaluateJavascript(ECX_SHARE_JS, null) }
+              }
+
+              /** بيقول للصفحة إن المشاركة بدأت أو وقفت، فيتحدّث نص الزر. */
+              private fun pushShareState(on: Boolean) {
+                  val v = web ?: return
+                  val flag = if (on) "true" else "false"
+                  val js = "(function(){try{window.__ecxShareActive=" + flag +
+                      ";window.dispatchEvent(new CustomEvent('ecxsharestate',{detail:{active:" + flag +
+                      "}}));}catch(e){}})();"
+                  v.post { v.evaluateJavascript(js, null) }
               }
 
               /** بنبلّغ الصفحة بنتيجة المشاركة عشان تعرضها للمستخدم. */
