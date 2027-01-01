@@ -1055,15 +1055,19 @@ jobs:
           set -e
           APK=academy-apk/app/build/outputs/apk/debug/app-debug.apk
           NAME=Alrayhani-Academy.apk
+          # gh مابيعملش إعادة تسمية للأصل، فبننسخ الملف بالاسم النهائي ونرفع النسخة دي
+          cp "$APK" "$NAME"
           # ملف صغير التطبيق بيقراه عشان يعرف إن فيه نسخة أحدث (رقم النسخة + رابط التحميل)
-          printf '{"versionCode": %s, "versionName": "%s", "apkUrl": "https://github.com/%s/releases/download/academy-apk/%s"}\n' \
-            "$VERSION_CODE" "$VERSION_NAME" "$GITHUB_REPOSITORY" "$NAME" > version.json
+          printf '{"versionCode": %s, "versionName": "%s", "apkUrl": "https://github.com/%s/releases/download/academy-apk/%s"}' "$VERSION_CODE" "$VERSION_NAME" "$GITHUB_REPOSITORY" "$NAME" > version.json
+          echo >> version.json
           cat version.json
           NOTES="تطبيق المنصة — إشعارات أندرويد أصلية (FCM). النسخة $VERSION_NAME."
           if gh release view academy-apk >/dev/null 2>&1; then
-            gh release upload academy-apk "$APK#$NAME" version.json --clobber
+            gh release upload academy-apk "$NAME" version.json --clobber
+            gh release delete-asset academy-apk app-debug.apk -y || true
             gh release edit academy-apk --notes "$NOTES"
           else
-            gh release create academy-apk "$APK#$NAME" version.json --title "Alrayhani Academy APK" --notes "$NOTES"
+            gh release create academy-apk "$NAME" version.json --title "Alrayhani Academy APK" --notes "$NOTES"
           fi
+          gh release view academy-apk --json assets --jq '.assets[].name' || true
           echo "download: https://github.com/$GITHUB_REPOSITORY/releases/download/academy-apk/$NAME"
