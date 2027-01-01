@@ -239,6 +239,9 @@ jobs:
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
               <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+              <!-- القلم العائم: يظهر فوق التطبيقات التانية وقت مشاركة الشاشة -->
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
               <uses-feature android:name="android.hardware.camera" android:required="false" />
               <uses-feature android:name="android.hardware.microphone" android:required="false" />
@@ -279,6 +282,16 @@ jobs:
                       android:name="com.google.firebase.messaging.default_notification_icon"
                       android:resource="@mipmap/ic_launcher" />
                   <receiver android:name=".StopReceiver" android:exported="false" />
+
+                  <!-- خدمة القلم العائم اللي بترسم فوق أي تطبيق -->
+                  <service
+                      android:name=".PenOverlay"
+                      android:exported="false"
+                      android:foregroundServiceType="specialUse">
+                      <property
+                          android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                          android:value="live_class_screen_annotation" />
+                  </service>
 
                   <!-- عشان التطبيق يسلّم ملف الـAPK المنزّل لشاشة التثبيت -->
                   <provider
@@ -346,6 +359,7 @@ jobs:
           import android.Manifest
           import android.annotation.SuppressLint
           import android.app.Activity
+          import android.app.AlertDialog
           import android.content.Intent
           import android.content.pm.PackageManager
           import android.app.NotificationManager
@@ -360,6 +374,7 @@ jobs:
           import android.net.Uri
           import android.os.Build
           import android.os.Bundle
+          import android.provider.Settings
           import android.view.ViewGroup
           import android.webkit.JavascriptInterface
           import android.webkit.ValueCallback
@@ -423,6 +438,8 @@ jobs:
               private var pendingMedia: PermissionRequest? = null
               private var fileCallback: ValueCallback<Array<Uri>>? = null
               private var shareToken: String = ""
+              /** مشاركة الشاشة شغالة دلوقتي (عشان القلم العائم). */
+              private var shareActive: Boolean = false
               private var shareUrl: String = ""
 
               /** شريط التحديث اللي فوق الصفحة (مخفي لحد ما يلاقي نسخة أحدث). */
@@ -540,6 +557,7 @@ jobs:
                       // بعد كل تحميل للصفحة بنوصّل زر مشاركة الشاشة بجسر التطبيق.
                       override fun onPageFinished(v: WebView?, url: String?) {
                           injectNativeShare(v)
+                          if (PenOverlay.running) hidePagePen(true)
                           v?.postDelayed({ injectNativeShare(v) }, 1200)
                       }
                   }
@@ -590,7 +608,16 @@ jobs:
                   view.addJavascriptInterface(Bridge(), "EduCircleNative")
 
                   // أي بداية أو وقفة لمشاركة الشاشة بتتبلّغ للصفحة، فيتحدّث نص الزر.
-                  Share.onState = { on -> pushShareState(on) }
+                  Share.onState = { on ->
+                      shareActive = on
+                      pushShareState(on)
+                      if (on) {
+                          startPenIfAllowed()
+                      } else {
+                          PenOverlay.stop(this)
+                          hidePagePen(false)
+                      }
+                  }
 
                   askNotificationPermission()
                   view.loadUrl(startUrl(intent))
@@ -607,6 +634,10 @@ jobs:
 
               override fun onResume() {
                   super.onResume()
+                  if (shareActive && PenOverlay.canDraw(this)) {
+                      PenOverlay.start(this)
+                      hidePagePen(true)
+                  }
                   if (pendingInstall && Updater.canInstall(this)) {
                       pendingInstall = false
                       startUpdate()
@@ -783,6 +814,54 @@ jobs:
                   cb.onReceiveValue(if (uris.isEmpty()) null else uris.toTypedArray())
               }
 
+              /** بيبدأ القلم العائم لو الصلاحية ممنوحة، وإلا يشرح للمستخدم إزاي يسمح بيها. */
+              private fun startPenIfAllowed() {
+                  if (PenOverlay.canDraw(this)) {
+                      PenOverlay.start(this)
+                      hidePagePen(true)
+                  } else {
+                      askOverlayPermission()
+                  }
+              }
+
+              /**
+               * القلم العائم بيشتغل جوه التطبيق وبره، فبنخفي أدوات الرسم بتاعة الصفحة
+               * وهو شغال (عشان مايبقاش فيه دايرتين). أول ما يتوقف، أدوات الصفحة ترجع زي ما كانت.
+               */
+              private fun hidePagePen(hide: Boolean) {
+                  val js = if (hide)
+                      "(function(){try{if(document.getElementById('ecxPenNative'))return;var s=document.createElement('style');s.id='ecxPenNative';s.textContent='.ecxInk{display:none!important}';document.head.appendChild(s);}catch(e){}})();"
+                  else
+                      "(function(){try{var s=document.getElementById('ecxPenNative');if(s)s.parentNode.removeChild(s);}catch(e){}})();"
+                  web?.post { web?.evaluateJavascript(js, null) }
+              }
+
+              /** كارت صلاحية «الظهور فوق التطبيقات التانية». */
+              private fun askOverlayPermission() {
+                  try {
+                      AlertDialog.Builder(this)
+                          .setTitle("القلم العائم")
+                          .setMessage("عشان القلم يفضل معاك وانت فاتح أي تطبيق تاني وقت المشاركة، لازم تسمح للتطبيق إنه يظهر فوق التطبيقات التانية.")
+                          .setPositiveButton("افتح الإعدادات") { _, _ -> openOverlaySettingsScreen() }
+                          .setNegativeButton("لاحقاً", null)
+                          .show()
+                  } catch (e: Exception) {
+                  }
+              }
+
+              /** بيفتح شاشة «الظهور فوق التطبيقات الأخرى» بتاعة التطبيق نفسه. */
+              private fun openOverlaySettingsScreen() {
+                  try {
+                      startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + packageName)))
+                  } catch (e: Exception) {
+                      try {
+                          startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+                      } catch (e2: Exception) {
+                          Toast.makeText(this, "افتح الإعدادات › التطبيقات › الريحاني اكاديمي › الظهور فوق التطبيقات", Toast.LENGTH_LONG).show()
+                      }
+                  }
+              }
+
               /** بيوصّل زر مشاركة الشاشة في الصفحة بجسر التطبيق (بعد كل تحميل). */
               private fun injectNativeShare(view: WebView?) {
                   val v = view ?: return
@@ -889,6 +968,39 @@ jobs:
                       }
                   }
 
+                  /** هل التطبيق مسموح له يظهر فوق التطبيقات التانية؟ */
+                  @JavascriptInterface
+                  fun overlayAllowed(): Boolean = PenOverlay.canDraw(this@MainActivity)
+
+                  /** بيفتح شاشة الصلاحية من غير ما يبدأ القلم. */
+                  @JavascriptInterface
+                  fun openOverlaySettings() {
+                      runOnUiThread { openOverlaySettingsScreen() }
+                  }
+
+                  /** بيشغّل القلم العائم (بيرجّع false لو الصلاحية مش ممنوحة). */
+                  @JavascriptInterface
+                  fun startOverlay(): Boolean {
+                      val ok = PenOverlay.canDraw(this@MainActivity)
+                      if (ok) {
+                          PenOverlay.start(this@MainActivity)
+                          hidePagePen(true)
+                      }
+                      else runOnUiThread { askOverlayPermission() }
+                      return ok
+                  }
+
+                  /** بيوقف القلم العائم. */
+                  @JavascriptInterface
+                  fun stopOverlay() {
+                      PenOverlay.stop(this@MainActivity)
+                      hidePagePen(false)
+                  }
+
+                  /** القلم العائم شغال دلوقتي؟ */
+                  @JavascriptInterface
+                  fun overlayRunning(): Boolean = PenOverlay.running
+
                   /** مشاركة الشاشة بتتم في تطبيق EduCircleScreen المنفصل */
                   @JavascriptInterface
                   fun openScreenShare() {
@@ -897,6 +1009,748 @@ jobs:
                           if (i != null) startActivity(i)
                           else startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/alrayhaniacademy/educircle/releases/download/apk/app-debug.apk")))
                       } catch (_: Exception) {
+                      }
+                  }
+              }
+          }
+          ECX_FILE_END
+
+          cat > "academy-apk/app/src/main/java/com/alrayhani/academy/app/PenOverlay.kt" <<'ECX_FILE_END'
+          package com.alrayhani.academy.app
+
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
+          import android.app.PendingIntent
+          import android.app.Service
+          import android.content.Context
+          import android.content.Intent
+          import android.content.pm.ServiceInfo
+          import android.graphics.Canvas
+          import android.graphics.Color
+          import android.graphics.Paint
+          import android.graphics.Path
+          import android.graphics.PixelFormat
+          import android.graphics.PorterDuff
+          import android.graphics.PorterDuffXfermode
+          import android.graphics.RectF
+          import android.os.Build
+          import android.os.IBinder
+          import android.provider.Settings
+          import android.view.Gravity
+          import android.view.MotionEvent
+          import android.view.View
+          import android.view.WindowManager
+          import androidx.core.app.NotificationCompat
+          import kotlin.math.abs
+          import kotlin.math.cos
+          import kotlin.math.hypot
+          import kotlin.math.max
+          import kotlin.math.min
+          import kotlin.math.sin
+
+          /**
+           * القلم العائم: طبقة فوق أي تطبيق تاني وقت مشاركة الشاشة.
+           *  • دايرة صغيرة على حرف الشاشة، بتتسحب بالإصبع.
+           *  • ضغطة عليها بتفتح الأدوات حوالينها (نفس تصميم المنصة).
+           *  • القلم/الأستيكة بيرسموا على طبقة شفافة فوق الشاشة، والرسم بيتصوّر
+           *    جوه مشاركة الشاشة لأنه على الشاشة نفسها.
+           *  • الطبقة بتختفي وانت جوه التطبيق (هناك أدوات الصفحة بتشتغل).
+           */
+          class PenOverlay : Service() {
+
+              companion object {
+                  private const val ACTION_STOP = "com.alrayhani.academy.app.PEN_STOP"
+                  private const val NOTIF_ID = 78
+                  private const val CHANNEL = "ecx_pen"
+
+                  @Volatile
+                  var running: Boolean = false
+                      private set
+
+                  private var inst: PenOverlay? = null
+
+                  fun canDraw(c: Context): Boolean = try {
+                      Settings.canDrawOverlays(c)
+                  } catch (e: Exception) {
+                      false
+                  }
+
+                  fun start(c: Context) {
+                      try {
+                          val i = Intent(c, PenOverlay::class.java)
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) c.startForegroundService(i)
+                          else c.startService(i)
+                      } catch (e: Exception) {
+                      }
+                  }
+
+                  fun stop(c: Context) {
+                      try {
+                          c.stopService(Intent(c, PenOverlay::class.java))
+                      } catch (e: Exception) {
+                      }
+                  }
+
+              }
+
+              private var wm: WindowManager? = null
+              private var ink: InkView? = null
+              private var cluster: Cluster? = null
+              private var inkParams: WindowManager.LayoutParams? = null
+              private var clusterParams: WindowManager.LayoutParams? = null
+
+              private val colors = intArrayOf(
+                  0xFFE5484D.toInt(), 0xFFF76707.toInt(), 0xFFF5B301.toInt(), 0xFF2F9E44.toInt(),
+                  0xFF0CA678.toInt(), 0xFF1CA1F1.toInt(), 0xFF1676BD.toInt(), 0xFF7048E8.toInt(),
+                  0xFFE64980.toInt(), 0xFF8D5B3F.toInt(), 0xFF102B50.toInt(), 0xFFFFFFFF.toInt()
+              )
+
+              private var color: Int = colors[0]
+              private var tool: String = "pen"
+              private var penOn: Boolean = false
+
+              private val strokes = ArrayList<Stroke>()
+              private val undone = ArrayList<Stroke>()
+              private var current: Stroke? = null
+
+              private class Stroke(val color: Int, val width: Float, val eraser: Boolean) {
+                  val pts = ArrayList<Float>()
+              }
+
+              override fun onBind(intent: Intent?): IBinder? = null
+
+              override fun onCreate() {
+                  super.onCreate()
+                  inst = this
+                  wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+                  notifyChannel()
+                  startForegroundCompat()
+                  buildWindows()
+                  applyVisibility()
+                  running = true
+              }
+
+              override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+                  if (intent != null && intent.action == ACTION_STOP) {
+                      stopSelf()
+                      return START_NOT_STICKY
+                  }
+                  return START_STICKY
+              }
+
+              override fun onDestroy() {
+                  running = false
+                  inst = null
+                  try {
+                      ink?.let { wm?.removeView(it) }
+                  } catch (e: Exception) {
+                  }
+                  try {
+                      cluster?.let { wm?.removeView(it) }
+                  } catch (e: Exception) {
+                  }
+                  ink = null
+                  cluster = null
+                  super.onDestroy()
+              }
+
+              /* ------------------------- windows ------------------------- */
+
+              private fun buildWindows() {
+                  val w = wm ?: return
+                  if (ink == null) {
+                      val v = InkView(this)
+                      val p = baseParams(
+                          WindowManager.LayoutParams.MATCH_PARENT,
+                          WindowManager.LayoutParams.MATCH_PARENT
+                      )
+                      p.flags = p.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                      try {
+                          w.addView(v, p)
+                          ink = v
+                          inkParams = p
+                      } catch (e: Exception) {
+                      }
+                  }
+                  if (cluster == null) {
+                      val c = Cluster(this)
+                      val p = baseParams(c.closedWidth(), c.closedHeight())
+                      c.place(p)
+                      try {
+                          w.addView(c, p)
+                          cluster = c
+                          clusterParams = p
+                      } catch (e: Exception) {
+                      }
+                  }
+              }
+
+              private fun baseParams(width: Int, height: Int): WindowManager.LayoutParams {
+                  val p = WindowManager.LayoutParams(
+                      width,
+                      height,
+                      WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                          WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                          WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                          WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                      PixelFormat.TRANSLUCENT
+                  )
+                  p.gravity = Gravity.TOP or Gravity.START
+                  return p
+              }
+
+              private fun applyVisibility() {
+                  val inkV = ink ?: return
+                  val cl = cluster ?: return
+                  val ip = inkParams ?: return
+                  val cp = clusterParams ?: return
+                  inkV.visibility = View.VISIBLE
+                  cl.visibility = View.VISIBLE
+                  ip.flags = if (!penOn) ip.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                  else ip.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+                  cp.flags = cp.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+                  try {
+                      wm?.updateViewLayout(inkV, ip)
+                  } catch (e: Exception) {
+                  }
+                  try {
+                      wm?.updateViewLayout(cl, cp)
+                  } catch (e: Exception) {
+                  }
+              }
+
+              /** وضع الكتابة اتغيّر: نفتح/نقفل لمس طبقة الحبر. */
+              private fun syncTouch() {
+                  val inkV = ink ?: return
+                  val ip = inkParams ?: return
+                  val want = penOn
+                  ip.flags = if (want) ip.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+                  else ip.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                  try {
+                      wm?.updateViewLayout(inkV, ip)
+                  } catch (e: Exception) {
+                  }
+                  inkV.invalidate()
+              }
+
+              /* ------------------------- ink ------------------------- */
+
+              private fun begin(x: Float, y: Float) {
+                  val s = Stroke(color, 4f * resources.displayMetrics.density, tool == "eraser")
+                  s.pts.add(x)
+                  s.pts.add(y)
+                  current = s
+                  ink?.invalidate()
+              }
+
+              private fun extend(x: Float, y: Float) {
+                  val s = current ?: return
+                  val n = s.pts.size
+                  if (n >= 2) {
+                      val lx = s.pts[n - 2]
+                      val ly = s.pts[n - 1]
+                      if (abs(x - lx) < 1.2f && abs(y - ly) < 1.2f) return
+                  }
+                  s.pts.add(x)
+                  s.pts.add(y)
+                  ink?.invalidate()
+              }
+
+              private fun end() {
+                  val s = current ?: return
+                  current = null
+                  if (s.pts.size >= 2) {
+                      strokes.add(s)
+                      if (strokes.size > 400) strokes.removeAt(0)
+                      undone.clear()
+                  }
+                  ink?.invalidate()
+              }
+
+              private fun undo() {
+                  if (strokes.isEmpty()) return
+                  undone.add(strokes.removeAt(strokes.size - 1))
+                  ink?.invalidate()
+              }
+
+              private fun redo() {
+                  if (undone.isEmpty()) return
+                  strokes.add(undone.removeAt(undone.size - 1))
+                  ink?.invalidate()
+              }
+
+              /** طبقة الحبر الشفافة فوق الشاشة. */
+              private inner class InkView(c: Context) : View(c) {
+                  private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+                  init {
+                      setLayerType(View.LAYER_TYPE_HARDWARE, null)
+                      setBackgroundColor(Color.TRANSPARENT)
+                  }
+
+                  override fun onDraw(canvas: Canvas) {
+                      super.onDraw(canvas)
+                      for (s in strokes) drawStroke(canvas, s)
+                      current?.let { drawStroke(canvas, it) }
+                  }
+
+                  private fun drawStroke(canvas: Canvas, s: Stroke) {
+                      val n = s.pts.size / 2
+                      if (n < 1) return
+                      paint.reset()
+                      paint.isAntiAlias = true
+                      paint.style = Paint.Style.STROKE
+                      paint.strokeCap = Paint.Cap.ROUND
+                      paint.strokeJoin = Paint.Join.ROUND
+                      if (s.eraser) {
+                          paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+                          paint.strokeWidth = s.width * 6f
+                      } else {
+                          paint.color = s.color
+                          paint.strokeWidth = s.width
+                      }
+                      val path = Path()
+                      val x0 = s.pts[0]
+                      val y0 = s.pts[1]
+                      if (n == 1) {
+                          path.moveTo(x0, y0)
+                          path.lineTo(x0 + 0.6f, y0 + 0.6f)
+                      } else {
+                          path.moveTo(x0, y0)
+                          var i = 1
+                          while (i < n) {
+                              val px = s.pts[(i - 1) * 2]
+                              val py = s.pts[(i - 1) * 2 + 1]
+                              val cx = s.pts[i * 2]
+                              val cy = s.pts[i * 2 + 1]
+                              path.quadraticTo(px, py, (px + cx) / 2f, (py + cy) / 2f)
+                              i++
+                          }
+                          path.lineTo(s.pts[(n - 1) * 2], s.pts[(n - 1) * 2 + 1])
+                      }
+                      canvas.drawPath(path, paint)
+                      paint.xfermode = null
+                  }
+
+                  override fun onTouchEvent(e: MotionEvent): Boolean {
+                      if (!penOn) return false
+                      when (e.actionMasked) {
+                          MotionEvent.ACTION_DOWN -> begin(e.x, e.y)
+                          MotionEvent.ACTION_MOVE -> extend(e.x, e.y)
+                          MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> end()
+                      }
+                      return true
+                  }
+              }
+
+              /* ------------------------- cluster ------------------------- */
+
+              private inner class Cluster(c: Context) : View(c) {
+                  private val dm = resources.displayMetrics
+                  private val dp: Float = dm.density
+
+                  private val hubR = 20f * dp
+                  private val btnR = 12f * dp
+                  private val ringR = 48f * dp
+                  private val pad = 8f * dp
+                  private val palW = 156f * dp
+                  private val palH = 120f * dp
+                  private val angles = floatArrayOf(90f, 135f, 180f, 225f, 270f)
+                  private val kinds = arrayOf("pen", "eraser", "undo", "redo", "dot")
+
+                  var open = false
+                      private set
+                  private var paletteOpen = false
+
+                  /** مركز الدايرة على الشاشة (بكسل). */
+                  private var hx = 0f
+                  private var hy = 0f
+
+                  private var downX = 0f
+                  private var downY = 0f
+                  private var dragging = false
+                  private var hit = ""
+
+                  private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+
+                  init {
+                      setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+                      val sw = dm.widthPixels.toFloat()
+                      val sh = dm.heightPixels.toFloat()
+                      hx = sw - 36f * dp
+                      hy = min(sh * 0.62f, sh - 160f * dp)
+                      if (hy < 120f * dp) hy = 120f * dp
+                  }
+
+                  fun closedWidth(): Int = (56f * dp).toInt()
+                  fun closedHeight(): Int = (56f * dp).toInt()
+                  private fun openWidth(): Int = (256f * dp).toInt()
+                  private fun openHeight(): Int = (160f * dp).toInt()
+
+                  private fun hubLocalX(): Float = if (open) openWidth() - pad - hubR else closedWidth() / 2f
+                  private fun hubLocalY(): Float = if (open) openHeight() / 2f else closedHeight() / 2f
+
+                  /** يظبط مكان النافذة على الشاشة بحيث مركز الدايرة يفضل زي ما هو. */
+                  fun place(lp: WindowManager.LayoutParams) {
+                      val w = if (open) openWidth() else closedWidth()
+                      val h = if (open) openHeight() else closedHeight()
+                      lp.width = w
+                      lp.height = h
+                      var x = (hx - hubLocalX()).toInt()
+                      var y = (hy - hubLocalY()).toInt()
+                      x = max(0, min(x, dm.widthPixels - w))
+                      y = max(0, min(y, dm.heightPixels - h))
+                      lp.x = x
+                      lp.y = y
+                  }
+
+                  private fun relayout() {
+                      val lp = clusterParams ?: return
+                      place(lp)
+                      try {
+                          wm?.updateViewLayout(this, lp)
+                      } catch (e: Exception) {
+                      }
+                      invalidate()
+                  }
+
+                  private fun setOpen(v: Boolean) {
+                      if (open == v) return
+                      open = v
+                      if (!v) paletteOpen = false
+                      relayout()
+                  }
+
+                  private fun paletteRect(): RectF {
+                      val top = (openHeight() / 2f) - palH / 2f
+                      return RectF(pad, top, pad + palW, top + palH)
+                  }
+
+                  private fun swatchAt(x: Float, y: Float): Int {
+                      val r = paletteRect()
+                      val cell = 20f * dp
+                      val gap = 4f * dp
+                      val gridW = cell * 6 + gap * 5
+                      val gridH = cell * 2 + gap
+                      val left = r.left + (r.width() - gridW) / 2f
+                      val top = r.top + (r.height() - gridH) / 2f
+                      for (i in 0 until 12) {
+                          val col = i % 6
+                          val row = i / 6
+                          val cx = left + col * (cell + gap) + cell / 2f
+                          val cy = top + row * (cell + gap) + cell / 2f
+                          if (hypot(x - cx, y - cy) <= cell / 2f + 3f * dp) return i
+                      }
+                      return -1
+                  }
+
+                  private fun toolAt(x: Float, y: Float): Int {
+                      for (i in kinds.indices) {
+                          val a = Math.toRadians(angles[i].toDouble())
+                          val cx = hubLocalX() + (cos(a) * ringR).toFloat()
+                          val cy = hubLocalY() + (sin(a) * ringR).toFloat()
+                          if (hypot(x - cx, y - cy) <= btnR + 5f * dp) return i
+                      }
+                      return -1
+                  }
+
+                  override fun onTouchEvent(e: MotionEvent): Boolean {
+                      when (e.actionMasked) {
+                          MotionEvent.ACTION_DOWN -> {
+                              downX = e.x
+                              downY = e.y
+                              dragging = false
+                              hit = ""
+                              if (hypot(e.x - hubLocalX(), e.y - hubLocalY()) <= hubR + 8f * dp) {
+                                  hit = "hub"
+                                  return true
+                              }
+                              if (open) {
+                                  val t = toolAt(e.x, e.y)
+                                  if (t >= 0) {
+                                      hit = "tool:$t"
+                                      return true
+                                  }
+                                  if (paletteOpen) {
+                                      val s = swatchAt(e.x, e.y)
+                                      if (s >= 0) {
+                                          hit = "sw:$s"
+                                          return true
+                                      }
+                                      if (paletteRect().contains(e.x, e.y)) {
+                                          hit = "panel"
+                                          return true
+                                      }
+                                  }
+                                  hit = "outside"
+                              }
+                              return true
+                          }
+                          MotionEvent.ACTION_MOVE -> {
+                              if (!dragging && hypot(e.x - downX, e.y - downY) > 8f * dp) dragging = true
+                              if (dragging) {
+                                  hx += e.x - downX
+                                  hy += e.y - downY
+                                  val lp = clusterParams
+                                  if (lp != null) {
+                                      val w = lp.width
+                                      val h = lp.height
+                                      hx = max(hubLocalX(), min(hx, dm.widthPixels - (w - hubLocalX())))
+                                      hy = max(hubLocalY(), min(hy, dm.heightPixels - (h - hubLocalY())))
+                                      lp.x = (hx - hubLocalX()).toInt()
+                                      lp.y = (hy - hubLocalY()).toInt()
+                                      try {
+                                          wm?.updateViewLayout(this, lp)
+                                      } catch (ex: Exception) {
+                                      }
+                                  }
+                              }
+                              return true
+                          }
+                          MotionEvent.ACTION_UP -> {
+                              if (!dragging) tap(hit)
+                              dragging = false
+                              hit = ""
+                              return true
+                          }
+                          MotionEvent.ACTION_CANCEL -> {
+                              dragging = false
+                              hit = ""
+                              return true
+                          }
+                      }
+                      return true
+                  }
+
+                  private fun tap(what: String) {
+                      if (what == "hub") {
+                          if (penOn) {
+                              penOn = false
+                              syncTouch()
+                              invalidate()
+                              return
+                          }
+                          setOpen(!open)
+                          return
+                      }
+                      if (what.startsWith("tool:")) {
+                          val i = what.substringAfter("tool:").toIntOrNull() ?: return
+                          when (kinds[i]) {
+                              "pen" -> {
+                                  tool = "pen"
+                                  penOn = true
+                                  setOpen(false)
+                                  syncTouch()
+                              }
+                              "eraser" -> {
+                                  tool = "eraser"
+                                  penOn = true
+                                  setOpen(false)
+                                  syncTouch()
+                              }
+                              "undo" -> undo()
+                              "redo" -> redo()
+                              "dot" -> paletteOpen = !paletteOpen
+                          }
+                          invalidate()
+                          return
+                      }
+                      if (what.startsWith("sw:")) {
+                          val i = what.substringAfter("sw:").toIntOrNull() ?: return
+                          if (i in colors.indices) {
+                              color = colors[i]
+                              tool = "pen"
+                              paletteOpen = false
+                          }
+                          invalidate()
+                          return
+                      }
+                      if (what == "outside") setOpen(false)
+                  }
+
+                  override fun onDraw(canvas: Canvas) {
+                      super.onDraw(canvas)
+                      val cx = hubLocalX()
+                      val cy = hubLocalY()
+
+                      if (open) {
+                          if (paletteOpen) drawPalette(canvas)
+                          for (i in kinds.indices) {
+                              val a = Math.toRadians(angles[i].toDouble())
+                              val bx = cx + (cos(a) * ringR).toFloat()
+                              val by = cy + (sin(a) * ringR).toFloat()
+                              drawButton(canvas, bx, by, kinds[i])
+                          }
+                      }
+
+                      // الدايرة نفسها
+                      p.reset()
+                      p.isAntiAlias = true
+                      p.style = Paint.Style.FILL
+                      p.color = if (penOn) color else 0xFF142C49.toInt()
+                      canvas.drawCircle(cx, cy, hubR, p)
+                      p.style = Paint.Style.STROKE
+                      p.strokeWidth = 1f * dp
+                      p.color = 0xFF2A4867.toInt()
+                      canvas.drawCircle(cx, cy, hubR - 0.5f * dp, p)
+
+                      drawGlyph(canvas, "pen", cx, cy, 16f * dp, Color.WHITE)
+                  }
+
+                  private fun drawButton(canvas: Canvas, cx: Float, cy: Float, kind: String) {
+                      p.reset()
+                      p.isAntiAlias = true
+                      p.style = Paint.Style.FILL
+                      val active = (kind == "pen" && penOn && tool == "pen") ||
+                          (kind == "eraser" && penOn && tool == "eraser")
+                      p.color = if (active) 0xFFFDECEC.toInt() else 0xFFFDFEFF.toInt()
+                      canvas.drawCircle(cx, cy, btnR, p)
+                      p.style = Paint.Style.STROKE
+                      p.strokeWidth = 1f * dp
+                      p.color = if (active) 0xFFF6D4D4.toInt() else 0xFFE3ECF5.toInt()
+                      canvas.drawCircle(cx, cy, btnR - 0.5f * dp, p)
+                      if (kind == "dot") {
+                          p.reset()
+                          p.isAntiAlias = true
+                          p.style = Paint.Style.FILL
+                          p.color = color
+                          canvas.drawCircle(cx, cy, 7.5f * dp, p)
+                          p.style = Paint.Style.STROKE
+                          p.strokeWidth = 1f * dp
+                          p.color = 0x33203A57
+                          canvas.drawCircle(cx, cy, 7.5f * dp, p)
+                      } else {
+                          val ink = if (kind == "pen" || kind == "eraser") 0xFFE5484D.toInt() else 0xFF102B50.toInt()
+                          drawGlyph(canvas, kind, cx, cy, 16f * dp, ink)
+                      }
+                  }
+
+                  private fun drawPalette(canvas: Canvas) {
+                      val r = paletteRect()
+                      p.reset()
+                      p.isAntiAlias = true
+                      p.style = Paint.Style.FILL
+                      p.color = 0xFFFFFFFF.toInt()
+                      canvas.drawRoundRect(r, 14f * dp, 14f * dp, p)
+                      p.style = Paint.Style.STROKE
+                      p.strokeWidth = 1f * dp
+                      p.color = 0xFFE3ECF5.toInt()
+                      canvas.drawRoundRect(r, 14f * dp, 14f * dp, p)
+
+                      val cell = 20f * dp
+                      val gap = 4f * dp
+                      val gridW = cell * 6 + gap * 5
+                      val gridH = cell * 2 + gap
+                      val left = r.left + (r.width() - gridW) / 2f
+                      val top = r.top + (r.height() - gridH) / 2f
+                      for (i in 0 until 12) {
+                          val col = i % 6
+                          val row = i / 6
+                          val cx = left + col * (cell + gap) + cell / 2f
+                          val cy = top + row * (cell + gap) + cell / 2f
+                          p.reset()
+                          p.isAntiAlias = true
+                          p.style = Paint.Style.FILL
+                          p.color = colors[i]
+                          canvas.drawCircle(cx, cy, cell / 2f, p)
+                          if (colors[i] == color) {
+                              p.style = Paint.Style.STROKE
+                              p.strokeWidth = 2f * dp
+                              p.color = 0xFF1676BD.toInt()
+                              canvas.drawCircle(cx, cy, cell / 2f + 2f * dp, p)
+                          }
+                      }
+                  }
+
+                  private fun drawGlyph(canvas: Canvas, kind: String, cx: Float, cy: Float, size: Float, color: Int) {
+                      val s = size / 2f
+                      p.reset()
+                      p.isAntiAlias = true
+                      p.style = Paint.Style.STROKE
+                      p.strokeCap = Paint.Cap.ROUND
+                      p.strokeJoin = Paint.Join.ROUND
+                      p.strokeWidth = max(1.4f * dp, size * 0.10f)
+                      p.color = color
+                      val path = Path()
+                      when (kind) {
+                          "pen" -> {
+                              path.moveTo(cx - s * 0.8f, cy + s * 0.8f)
+                              path.lineTo(cx - s * 0.45f, cy + s * 0.7f)
+                              path.lineTo(cx + s * 0.8f, cy - s * 0.55f)
+                              path.lineTo(cx + s * 0.4f, cy - s * 0.95f)
+                              path.lineTo(cx - s * 0.85f, cy + s * 0.35f)
+                              path.close()
+                              canvas.drawPath(path, p)
+                          }
+                          "eraser" -> {
+                              path.moveTo(cx - s * 0.85f, cy + s * 0.75f)
+                              path.lineTo(cx + s * 0.85f, cy + s * 0.75f)
+                              canvas.drawPath(path, p)
+                              path.reset()
+                              path.moveTo(cx - s * 0.55f, cy + s * 0.35f)
+                              path.lineTo(cx + s * 0.25f, cy - s * 0.85f)
+                              path.lineTo(cx + s * 0.85f, cy - s * 0.25f)
+                              path.lineTo(cx + s * 0.05f, cy + s * 0.35f)
+                              path.close()
+                              canvas.drawPath(path, p)
+                          }
+                          "undo", "redo" -> {
+                              val dir = if (kind == "undo") -1f else 1f
+                              val arc = RectF(cx - s * 0.8f, cy - s * 0.75f, cx + s * 0.8f, cy + s * 0.85f)
+                              path.addArc(arc, if (kind == "undo") 200f else -20f, if (kind == "undo") -220f else 220f)
+                              canvas.drawPath(path, p)
+                              path.reset()
+                              val ax = cx + dir * s * 0.78f
+                              val ay = cy - s * 0.05f
+                              path.moveTo(ax - dir * s * 0.42f, ay - s * 0.3f)
+                              path.lineTo(ax, ay)
+                              path.lineTo(ax - dir * s * 0.05f, ay + s * 0.45f)
+                              canvas.drawPath(path, p)
+                          }
+                      }
+                  }
+              }
+
+              /* ------------------------- notification ------------------------- */
+
+              private fun notifyChannel() {
+                  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+                  try {
+                      val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                      if (nm.getNotificationChannel(CHANNEL) == null) {
+                          val ch = NotificationChannel(CHANNEL, "القلم العائم", NotificationManager.IMPORTANCE_LOW)
+                          ch.setShowBadge(false)
+                          nm.createNotificationChannel(ch)
+                      }
+                  } catch (e: Exception) {
+                  }
+              }
+
+              private fun startForegroundCompat() {
+                  val stop = PendingIntent.getService(
+                      this, 1,
+                      Intent(this, PenOverlay::class.java).setAction(ACTION_STOP),
+                      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                  )
+                  val n = NotificationCompat.Builder(this, CHANNEL)
+                      .setSmallIcon(R.mipmap.ic_launcher)
+                      .setContentTitle("القلم العائم شغال")
+                      .setContentText("اضغط الدايرة في أي تطبيق تفتح الأدوات.")
+                      .setOngoing(true)
+                      .setPriority(NotificationCompat.PRIORITY_LOW)
+                      .addAction(0, "إيقاف القلم", stop)
+                      .build()
+                  try {
+                      if (Build.VERSION.SDK_INT >= 34) {
+                          startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+                      } else {
+                          startForeground(NOTIF_ID, n)
+                      }
+                  } catch (e: Exception) {
+                      try {
+                          startForeground(NOTIF_ID, n)
+                      } catch (e2: Exception) {
                       }
                   }
               }
