@@ -1324,7 +1324,7 @@ jobs:
                               val py = s.pts[(i - 1) * 2 + 1]
                               val cx = s.pts[i * 2]
                               val cy = s.pts[i * 2 + 1]
-                              path.quadraticTo(px, py, (px + cx) / 2f, (py + cy) / 2f)
+                              path.quadTo(px, py, (px + cx) / 2f, (py + cy) / 2f)
                               i++
                           }
                           path.lineTo(s.pts[(n - 1) * 2], s.pts[(n - 1) * 2 + 1])
