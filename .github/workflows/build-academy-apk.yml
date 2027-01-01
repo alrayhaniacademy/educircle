@@ -352,6 +352,7 @@ jobs:
           import android.widget.Button
           import android.widget.LinearLayout
           import android.widget.TextView
+          import android.widget.Toast
           import com.google.firebase.messaging.FirebaseMessaging
 
           /**
@@ -374,6 +375,14 @@ jobs:
                   const val REQ_SHARE = 33
                   const val REQ_INSTALL = 34
                   const val KEY_CHECK = "last_update_check"
+                  /**
+                   * بيسأل المنصة عن زرار الرجوع:
+                   *   0 = إحنا على الصفحة الرئيسية، مفيش حاجة ترجع لها.
+                   *   1 = رجعت خطوة (شاشة أو نافذة اتقفلت).
+                   *   2 = إحنا جوه المنصة بس مفيش حاجة تتضغط، فما نخرجش.
+                   *   3 = إحنا جوه الحصة، والخروج منها بزرار «مغادرة» بس.
+                   */
+                  const val ECX_BACK_JS = "(function(){try{var a=document.querySelector('.app[data-ecx-screen]');var s=a?String(a.getAttribute('data-ecx-screen')||''):'';if(s==='classroom')return 3;if(window.ECX_BACK&&window.ECX_BACK.go())return 1;if(s&&s!=='home'&&s!=='auth')return 2;return 0}catch(e){return 0}})()"
               }
 
               private var web: WebView? = null
@@ -390,6 +399,8 @@ jobs:
               private var updateBtn: Button? = null
               private var updateUrl: String = ""
               private var pendingInstall: Boolean = false
+              /** وقت آخر ضغطة رجوع على الصفحة الرئيسية (عشان الخروج يحتاج ضغطتين). */
+              private var backArmedAt: Long = 0L
 
               @SuppressLint("SetJavaScriptEnabled")
               override fun onCreate(saved: Bundle?) {
@@ -513,6 +524,53 @@ jobs:
                       pendingInstall = false
                       startUpdate()
                   }
+              }
+
+              /**
+               * زرار الرجوع بتاع التليفون:
+               *  • لو الويب فيو عنده سجل (زي صفحة اتفتحت من إشعار) بيرجع خطوة فيه.
+               *  • غير كده بيسأل المنصة، ولو فيه شاشة أو نافذة مفتوحة بيرجع خطوة.
+               *  • على الصفحة الرئيسية بيظهر تنبيه «دوس رجوع تاني للخروج»،
+               *    والتطبيق بيقفل بس لو الضغطة التانية جت خلال ثانيتين.
+               *  • جوه الحصة ما بيخرجهاش، عشان الخروج منها بزرار «مغادرة».
+               */
+              override fun onBackPressed() {
+                  val view = web
+                  if (view == null) {
+                      finish()
+                      return
+                  }
+                  if (view.canGoBack()) {
+                      backArmedAt = 0L
+                      view.goBack()
+                      return
+                  }
+                  view.evaluateJavascript(ECX_BACK_JS) { result ->
+                      when (ecxBackCode(result)) {
+                          1 -> backArmedAt = 0L
+                          2 -> Unit
+                          3 -> Toast.makeText(this, "للخروج من الحصة استخدم زرار مغادرة", Toast.LENGTH_SHORT).show()
+                          else -> confirmExit()
+                      }
+                  }
+              }
+
+              /** بيقرا كود الرد اللي جاي من الصفحة (0/1/2/3). */
+              private fun ecxBackCode(result: String?): Int {
+                  if (result == null) return 0
+                  return result.trim().replace("\"", "").toIntOrNull() ?: 0
+              }
+
+              /** الضغطة الأولى بتظهر تنبيه، والتانية خلال ثانيتين بتقفل التطبيق. */
+              private fun confirmExit() {
+                  val now = System.currentTimeMillis()
+                  if (now - backArmedAt <= 2000L) {
+                      backArmedAt = 0L
+                      finish()
+                      return
+                  }
+                  backArmedAt = now
+                  Toast.makeText(this, "دوس رجوع تاني للخروج", Toast.LENGTH_SHORT).show()
               }
 
               private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
