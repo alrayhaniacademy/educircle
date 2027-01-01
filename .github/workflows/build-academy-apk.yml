@@ -426,7 +426,7 @@ jobs:
               private var shareUrl: String = ""
 
               /** شريط التحديث اللي فوق الصفحة (مخفي لحد ما يلاقي نسخة أحدث). */
-              private var updateBar: LinearLayout? = null
+              private var updateBar: FrameLayout? = null
               private var updateText: TextView? = null
               private var updateBtn: Button? = null
               private var updateUrl: String = ""
