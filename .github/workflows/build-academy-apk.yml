@@ -1158,20 +1158,7 @@ jobs:
 
               private fun buildWindows() {
                   val w = wm ?: return
-                  if (ink == null) {
-                      val v = InkView(this)
-                      val p = baseParams(
-                          WindowManager.LayoutParams.MATCH_PARENT,
-                          WindowManager.LayoutParams.MATCH_PARENT
-                      )
-                      p.flags = p.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                      try {
-                          w.addView(v, p)
-                          ink = v
-                          inkParams = p
-                      } catch (e: Exception) {
-                      }
-                  }
+                  ensureInk()
                   if (cluster == null) {
                       val c = Cluster(this)
                       val p = baseParams(c.closedWidth(), c.closedHeight())
@@ -1201,37 +1188,86 @@ jobs:
               }
 
               private fun applyVisibility() {
-                  val inkV = ink ?: return
+                  val inkV = ink ?: ensureInk() ?: return
                   val cl = cluster ?: return
-                  val ip = inkParams ?: return
-                  val cp = clusterParams ?: return
                   inkV.visibility = View.VISIBLE
                   cl.visibility = View.VISIBLE
-                  ip.flags = if (!penOn) ip.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                  else ip.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
-                  cp.flags = cp.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+                  syncTouch()
+              }
+
+              /** بيتأكد إن طبقة الحبر موجودة فعلاً على الشاشة. */
+              private fun ensureInk(): InkView? {
+                  val have = ink
+                  if (have != null) return have
+                  val w = wm ?: return null
+                  val v = InkView(this)
+                  val p = baseParams(
+                      WindowManager.LayoutParams.MATCH_PARENT,
+                      WindowManager.LayoutParams.MATCH_PARENT
+                  )
+                  p.flags = p.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                  return try {
+                      w.addView(v, p)
+                      ink = v
+                      inkParams = p
+                      raiseCluster()
+                      v
+                  } catch (e: Exception) {
+                      ink = null
+                      inkParams = null
+                      null
+                  }
+              }
+
+              /** الدايرة لازم تفضل فوق طبقة الحبر. */
+              private fun raiseCluster() {
+                  val w = wm ?: return
+                  val c = cluster ?: return
+                  val cp = clusterParams ?: return
                   try {
-                      wm?.updateViewLayout(inkV, ip)
+                      w.removeView(c)
                   } catch (e: Exception) {
                   }
                   try {
-                      wm?.updateViewLayout(cl, cp)
+                      w.addView(c, cp)
                   } catch (e: Exception) {
                   }
               }
 
-              /** وضع الكتابة اتغيّر: نفتح/نقفل لمس طبقة الحبر. */
+              /**
+               * وضع الكتابة اتغيّر: بنعيد إضافة طبقة الحبر بالأعلام الجديدة.
+               * إعادة الإضافة مضمونة أكتر من تعديل الأعلام على نافذة شغالة.
+               */
               private fun syncTouch() {
-                  val inkV = ink ?: return
-                  val ip = inkParams ?: return
+                  val w = wm ?: return
+                  val v = ensureInk() ?: return
+                  val p = inkParams ?: return
                   val want = penOn
-                  ip.flags = if (want) ip.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
-                  else ip.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                  p.flags = if (want) p.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
+                  else p.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                   try {
-                      wm?.updateViewLayout(inkV, ip)
+                      w.removeView(v)
                   } catch (e: Exception) {
                   }
-                  inkV.invalidate()
+                  var added = false
+                  try {
+                      w.addView(v, p)
+                      added = true
+                  } catch (e: Exception) {
+                      added = false
+                  }
+                  if (!added) {
+                      // لو فشلت، نجرب تحديث النافذة القديمة بدل ما نضيعها
+                      try {
+                          w.addView(v, p)
+                          added = true
+                      } catch (e: Exception) {
+                      }
+                  }
+                  ink = if (added) v else null
+                  inkParams = if (added) p else null
+                  raiseCluster()
+                  v.invalidate()
               }
 
               /* ------------------------- ink ------------------------- */
@@ -1344,31 +1380,41 @@ jobs:
                   }
               }
 
-              /* ------------------------- cluster ------------------------- */
+              /* ------------------------- cluster (مطابق لموديول الويب) ------------------------- */
 
               private inner class Cluster(c: Context) : View(c) {
                   private val dm = resources.displayMetrics
                   private val dp: Float = dm.density
 
-                  private val hubR = 20f * dp
-                  private val btnR = 12f * dp
-                  private val ringR = 48f * dp
-                  private val pad = 8f * dp
-                  private val palW = 156f * dp
-                  private val palH = 120f * dp
-                  private val angles = floatArrayOf(90f, 135f, 180f, 225f, 270f)
-                  private val kinds = arrayOf("pen", "eraser", "undo", "redo", "dot")
+                  // نفس أرقام موديول الويب بالظبط (CSS px == dp)
+                  private val HUB = 40f
+                  private val BTN = 24f
+                  private val R = 48f
+                  private val ANGLES = floatArrayOf(90f, 135f, 180f, 225f, 270f)
+                  private val KINDS = arrayOf("pen", "eraser", "undo", "redo", "dot")
+
+                  private val NAVY = 0xFF142C49.toInt()
+                  private val HUB_BORDER = 0xFF2A4867.toInt()
+                  private val BTN_BG = 0xFFFDFEFF.toInt()
+                  private val BTN_BORDER = 0xFFD9E0E8.toInt()
+                  private val BTN_INK = 0xFF3B4F68.toInt()
+                  private val PEN_BG = 0xFFFDECEC.toInt()
+                  private val PEN_RING = 0xFFF6D4D4.toInt()
+                  private val PEN_INK = 0xFFE5484D.toInt()
+                  private val SW_RING = 0xFFCFDAE6.toInt()
+                  private val PAL_BORDER = 0xFFD9E0E8.toInt()
 
                   var open = false
                       private set
                   private var paletteOpen = false
 
-                  /** مركز الدايرة على الشاشة (بكسل). */
                   private var hx = 0f
                   private var hy = 0f
 
                   private var downX = 0f
                   private var downY = 0f
+                  private var startHx = 0f
+                  private var startHy = 0f
                   private var dragging = false
                   private var hit = ""
 
@@ -1376,34 +1422,60 @@ jobs:
 
                   init {
                       setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-                      val sw = dm.widthPixels.toFloat()
-                      val sh = dm.heightPixels.toFloat()
-                      hx = sw - 36f * dp
-                      hy = min(sh * 0.62f, sh - 160f * dp)
-                      if (hy < 120f * dp) hy = 120f * dp
+                      // نفس مكان الويب: right:12px, bottom:200px
+                      hx = dm.widthPixels - d(12f) - d(20f)
+                      hy = dm.heightPixels - d(200f) - d(20f)
                   }
 
-                  fun closedWidth(): Int = (56f * dp).toInt()
-                  fun closedHeight(): Int = (56f * dp).toInt()
-                  private fun openWidth(): Int = (256f * dp).toInt()
-                  private fun openHeight(): Int = (160f * dp).toInt()
+                  private fun d(v: Float): Float = v * dp
 
-                  private fun hubLocalX(): Float = if (open) openWidth() - pad - hubR else closedWidth() / 2f
-                  private fun hubLocalY(): Float = if (open) openHeight() / 2f else closedHeight() / 2f
+                  /* ---- مقاسات النافذة حسب الحالة (زي عناصر الويب) ---- */
+                  fun closedWidth(): Int = d(48f).toInt()
+                  fun closedHeight(): Int = d(48f).toInt()
 
-                  /** يظبط مكان النافذة على الشاشة بحيث مركز الدايرة يفضل زي ما هو. */
+                  private fun ringW(): Int = d(80f).toInt()
+                  private fun ringH(): Int = d(120f).toInt()
+                  private fun palW(): Int = d(168f).toInt()
+                  private fun palH(): Int = d(244f).toInt()
+
+                  private fun hubLocalX(): Float = when {
+                      paletteOpen -> d(148f)
+                      open -> d(60f)
+                      else -> d(24f)
+                  }
+
+                  private fun hubLocalY(): Float = when {
+                      paletteOpen -> d(184f)
+                      open -> d(60f)
+                      else -> d(24f)
+                  }
+
+                  private fun winW(): Int = when {
+                      paletteOpen -> palW()
+                      open -> ringW()
+                      else -> closedWidth()
+                  }
+
+                  private fun winH(): Int = when {
+                      paletteOpen -> palH()
+                      open -> ringH()
+                      else -> closedHeight()
+                  }
+
+                  /** بيحط النافذة على الشاشة بحيث مركز الدايرة يفضل في نفس النقطة. */
                   fun place(lp: WindowManager.LayoutParams) {
-                      val w = if (open) openWidth() else closedWidth()
-                      val h = if (open) openHeight() else closedHeight()
-                      lp.width = w
-                      lp.height = h
-                      var x = (hx - hubLocalX()).toInt()
-                      var y = (hy - hubLocalY()).toInt()
-                      x = max(0, min(x, dm.widthPixels - w))
-                      y = max(0, min(y, dm.heightPixels - h))
+                      lp.width = winW()
+                      lp.height = winH()
+                      val x = clampX((hx - hubLocalX()).toInt(), lp.width)
+                      val y = clampY((hy - hubLocalY()).toInt(), lp.height)
                       lp.x = x
                       lp.y = y
+                      hx = x + hubLocalX()
+                      hy = y + hubLocalY()
                   }
+
+                  private fun clampX(x: Int, w: Int): Int = max(0, min(x, dm.widthPixels - w))
+                  private fun clampY(y: Int, h: Int): Int = max(0, min(y, dm.heightPixels - h))
 
                   private fun relayout() {
                       val lp = clusterParams ?: return
@@ -1416,53 +1488,73 @@ jobs:
                   }
 
                   private fun setOpen(v: Boolean) {
-                      if (open == v) return
+                      if (open == v) {
+                          if (!v && paletteOpen) {
+                              paletteOpen = false
+                              relayout()
+                          }
+                          return
+                      }
                       open = v
                       if (!v) paletteOpen = false
                       relayout()
                   }
 
+                  /* ---- الأشكال في إحداثيات النافذة ---- */
+
                   private fun paletteRect(): RectF {
-                      val top = (openHeight() / 2f) - palH / 2f
-                      return RectF(pad, top, pad + palW, top + palH)
+                      // right:12px و bottom:84px بالنسبة للدايرة، وعرضها 156 وارتفاعها 120
+                      val right = hubLocalX() + d(20f) - d(12f)
+                      val bottom = hubLocalY() + d(20f) - d(84f)
+                      return RectF(right - d(156f), bottom - d(120f), right, bottom)
+                  }
+
+                  private fun swatchCenter(i: Int): FloatArray {
+                      val r = paletteRect()
+                      val cell = d(28f)
+                      val gap = d(8f)
+                      val gridW = cell * 4 + gap * 3
+                      val gridH = cell * 3 + gap * 2
+                      val left = r.left + (r.width() - gridW) / 2f
+                      val top = r.top + (r.height() - gridH) / 2f
+                      val col = i % 4
+                      val row = i / 4
+                      return floatArrayOf(
+                          left + col * (cell + gap) + cell / 2f,
+                          top + row * (cell + gap) + cell / 2f
+                      )
                   }
 
                   private fun swatchAt(x: Float, y: Float): Int {
-                      val r = paletteRect()
-                      val cell = 20f * dp
-                      val gap = 4f * dp
-                      val gridW = cell * 6 + gap * 5
-                      val gridH = cell * 2 + gap
-                      val left = r.left + (r.width() - gridW) / 2f
-                      val top = r.top + (r.height() - gridH) / 2f
                       for (i in 0 until 12) {
-                          val col = i % 6
-                          val row = i / 6
-                          val cx = left + col * (cell + gap) + cell / 2f
-                          val cy = top + row * (cell + gap) + cell / 2f
-                          if (hypot(x - cx, y - cy) <= cell / 2f + 3f * dp) return i
+                          val c = swatchCenter(i)
+                          if (hypot(x - c[0], y - c[1]) <= d(14f) + d(3f)) return i
                       }
                       return -1
                   }
 
                   private fun toolAt(x: Float, y: Float): Int {
-                      for (i in kinds.indices) {
-                          val a = Math.toRadians(angles[i].toDouble())
-                          val cx = hubLocalX() + (cos(a) * ringR).toFloat()
-                          val cy = hubLocalY() + (sin(a) * ringR).toFloat()
-                          if (hypot(x - cx, y - cy) <= btnR + 5f * dp) return i
+                      for (i in KINDS.indices) {
+                          val a = Math.toRadians(ANGLES[i].toDouble())
+                          val cx = hubLocalX() + (cos(a) * d(R)).toFloat()
+                          val cy = hubLocalY() + (sin(a) * d(R)).toFloat()
+                          if (hypot(x - cx, y - cy) <= d(BTN / 2f) + d(5f)) return i
                       }
                       return -1
                   }
+
+                  /* ---- اللمس ---- */
 
                   override fun onTouchEvent(e: MotionEvent): Boolean {
                       when (e.actionMasked) {
                           MotionEvent.ACTION_DOWN -> {
                               downX = e.x
                               downY = e.y
+                              startHx = hx
+                              startHy = hy
                               dragging = false
                               hit = ""
-                              if (hypot(e.x - hubLocalX(), e.y - hubLocalY()) <= hubR + 8f * dp) {
+                              if (hypot(e.x - hubLocalX(), e.y - hubLocalY()) <= d(HUB / 2f) + d(8f)) {
                                   hit = "hub"
                                   return true
                               }
@@ -1473,9 +1565,9 @@ jobs:
                                       return true
                                   }
                                   if (paletteOpen) {
-                                      val s = swatchAt(e.x, e.y)
-                                      if (s >= 0) {
-                                          hit = "sw:$s"
+                                      val sw = swatchAt(e.x, e.y)
+                                      if (sw >= 0) {
+                                          hit = "sw:$sw"
                                           return true
                                       }
                                       if (paletteRect().contains(e.x, e.y)) {
@@ -1488,21 +1580,28 @@ jobs:
                               return true
                           }
                           MotionEvent.ACTION_MOVE -> {
-                              if (!dragging && hypot(e.x - downX, e.y - downY) > 8f * dp) dragging = true
+                              if (!dragging && hypot(e.x - downX, e.y - downY) > d(8f)) dragging = true
                               if (dragging) {
-                                  hx += e.x - downX
-                                  hy += e.y - downY
-                                  val lp = clusterParams
-                                  if (lp != null) {
-                                      val w = lp.width
-                                      val h = lp.height
-                                      hx = max(hubLocalX(), min(hx, dm.widthPixels - (w - hubLocalX())))
-                                      hy = max(hubLocalY(), min(hy, dm.heightPixels - (h - hubLocalY())))
-                                      lp.x = (hx - hubLocalX()).toInt()
-                                      lp.y = (hy - hubLocalY()).toInt()
-                                      try {
-                                          wm?.updateViewLayout(this, lp)
-                                      } catch (ex: Exception) {
+                                  // موضع مطلق من نقطة الضغط — مفيش تراكم ولا قفز
+                                  val nx = startHx + (e.x - downX)
+                                  val ny = startHy + (e.y - downY)
+                                  if (abs(nx - hx) >= 0.5f || abs(ny - hy) >= 0.5f) {
+                                      hx = nx
+                                      hy = ny
+                                      val lp = clusterParams
+                                      if (lp != null) {
+                                          val cx2 = clampX((hx - hubLocalX()).toInt(), lp.width)
+                                          val cy2 = clampY((hy - hubLocalY()).toInt(), lp.height)
+                                          if (cx2 != lp.x || cy2 != lp.y) {
+                                              lp.x = cx2
+                                              lp.y = cy2
+                                              hx = cx2 + hubLocalX()
+                                              hy = cy2 + hubLocalY()
+                                              try {
+                                                  wm?.updateViewLayout(this, lp)
+                                              } catch (ex: Exception) {
+                                              }
+                                          }
                                       }
                                   }
                               }
@@ -1527,8 +1626,8 @@ jobs:
                       if (what == "hub") {
                           if (penOn) {
                               penOn = false
-                              syncTouch()
                               invalidate()
+                              post { syncTouch() }
                               return
                           }
                           setOpen(!open)
@@ -1536,22 +1635,25 @@ jobs:
                       }
                       if (what.startsWith("tool:")) {
                           val i = what.substringAfter("tool:").toIntOrNull() ?: return
-                          when (kinds[i]) {
+                          when (KINDS[i]) {
                               "pen" -> {
                                   tool = "pen"
                                   penOn = true
                                   setOpen(false)
-                                  syncTouch()
+                                  post { syncTouch() }
                               }
                               "eraser" -> {
                                   tool = "eraser"
                                   penOn = true
                                   setOpen(false)
-                                  syncTouch()
+                                  post { syncTouch() }
                               }
                               "undo" -> undo()
                               "redo" -> redo()
-                              "dot" -> paletteOpen = !paletteOpen
+                              "dot" -> {
+                                  paletteOpen = !paletteOpen
+                                  relayout()
+                              }
                           }
                           invalidate()
                           return
@@ -1562,6 +1664,7 @@ jobs:
                               color = colors[i]
                               tool = "pen"
                               paletteOpen = false
+                              relayout()
                           }
                           invalidate()
                           return
@@ -1569,60 +1672,68 @@ jobs:
                       if (what == "outside") setOpen(false)
                   }
 
+                  /* ---- الرسم ---- */
+
                   override fun onDraw(canvas: Canvas) {
                       super.onDraw(canvas)
                       val cx = hubLocalX()
                       val cy = hubLocalY()
 
+                      if (paletteOpen) drawPalette(canvas)
                       if (open) {
-                          if (paletteOpen) drawPalette(canvas)
-                          for (i in kinds.indices) {
-                              val a = Math.toRadians(angles[i].toDouble())
-                              val bx = cx + (cos(a) * ringR).toFloat()
-                              val by = cy + (sin(a) * ringR).toFloat()
-                              drawButton(canvas, bx, by, kinds[i])
+                          for (i in KINDS.indices) {
+                              val a = Math.toRadians(ANGLES[i].toDouble())
+                              val bx = cx + (cos(a) * d(R)).toFloat()
+                              val by = cy + (sin(a) * d(R)).toFloat()
+                              drawButton(canvas, bx, by, KINDS[i])
                           }
                       }
 
-                      // الدايرة نفسها
+                      // الحلقة الزرقاء/الملونة حوالين الدايرة (box-shadow 0 0 0 2.5px)
+                      p.reset()
+                      p.isAntiAlias = true
+                      p.style = Paint.Style.STROKE
+                      p.strokeWidth = d(2.5f)
+                      p.color = color
+                      canvas.drawCircle(cx, cy, d(HUB / 2f) + d(1.25f), p)
+
+                      // الدايرة
                       p.reset()
                       p.isAntiAlias = true
                       p.style = Paint.Style.FILL
-                      p.color = if (penOn) color else 0xFF142C49.toInt()
-                      canvas.drawCircle(cx, cy, hubR, p)
+                      p.color = if (penOn) color else NAVY
+                      canvas.drawCircle(cx, cy, d(HUB / 2f), p)
                       p.style = Paint.Style.STROKE
-                      p.strokeWidth = 1f * dp
-                      p.color = 0xFF2A4867.toInt()
-                      canvas.drawCircle(cx, cy, hubR - 0.5f * dp, p)
+                      p.strokeWidth = d(1f)
+                      p.color = HUB_BORDER
+                      canvas.drawCircle(cx, cy, d(HUB / 2f) - d(0.5f), p)
 
-                      drawGlyph(canvas, "pen", cx, cy, 16f * dp, Color.WHITE)
+                      drawGlyph(canvas, "pen", cx, cy, d(16f), 0xFFFFFFFF.toInt(), d(1.8f))
                   }
 
                   private fun drawButton(canvas: Canvas, cx: Float, cy: Float, kind: String) {
+                      val isPen = kind == "pen"
+                      val isEraser = kind == "eraser"
                       p.reset()
                       p.isAntiAlias = true
                       p.style = Paint.Style.FILL
-                      val active = (kind == "pen" && penOn && tool == "pen") ||
-                          (kind == "eraser" && penOn && tool == "eraser")
-                      p.color = if (active) 0xFFFDECEC.toInt() else 0xFFFDFEFF.toInt()
-                      canvas.drawCircle(cx, cy, btnR, p)
+                      p.color = if (isPen) PEN_BG else BTN_BG
+                      canvas.drawCircle(cx, cy, d(BTN / 2f), p)
                       p.style = Paint.Style.STROKE
-                      p.strokeWidth = 1f * dp
-                      p.color = if (active) 0xFFF6D4D4.toInt() else 0xFFE3ECF5.toInt()
-                      canvas.drawCircle(cx, cy, btnR - 0.5f * dp, p)
+                      p.strokeWidth = d(1f)
+                      p.color = if (isPen) PEN_RING else BTN_BORDER
+                      canvas.drawCircle(cx, cy, d(BTN / 2f) - d(0.5f), p)
+
                       if (kind == "dot") {
                           p.reset()
                           p.isAntiAlias = true
                           p.style = Paint.Style.FILL
                           p.color = color
-                          canvas.drawCircle(cx, cy, 7.5f * dp, p)
-                          p.style = Paint.Style.STROKE
-                          p.strokeWidth = 1f * dp
-                          p.color = 0x33203A57
-                          canvas.drawCircle(cx, cy, 7.5f * dp, p)
+                          canvas.drawCircle(cx, cy, d(7.5f), p)
                       } else {
-                          val ink = if (kind == "pen" || kind == "eraser") 0xFFE5484D.toInt() else 0xFF102B50.toInt()
-                          drawGlyph(canvas, kind, cx, cy, 16f * dp, ink)
+                          val ink = if (isPen || isEraser) PEN_INK else BTN_INK
+                          val w = if (isEraser) d(1.7f) else d(1.8f)
+                          drawGlyph(canvas, kind, cx, cy, d(16f), ink, w)
                       }
                   }
 
@@ -1632,80 +1743,105 @@ jobs:
                       p.isAntiAlias = true
                       p.style = Paint.Style.FILL
                       p.color = 0xFFFFFFFF.toInt()
-                      canvas.drawRoundRect(r, 14f * dp, 14f * dp, p)
+                      canvas.drawRoundRect(r, d(14f), d(14f), p)
                       p.style = Paint.Style.STROKE
-                      p.strokeWidth = 1f * dp
-                      p.color = 0xFFE3ECF5.toInt()
-                      canvas.drawRoundRect(r, 14f * dp, 14f * dp, p)
+                      p.strokeWidth = d(1f)
+                      p.color = PAL_BORDER
+                      canvas.drawRoundRect(r, d(14f), d(14f), p)
 
-                      val cell = 20f * dp
-                      val gap = 4f * dp
-                      val gridW = cell * 6 + gap * 5
-                      val gridH = cell * 2 + gap
-                      val left = r.left + (r.width() - gridW) / 2f
-                      val top = r.top + (r.height() - gridH) / 2f
                       for (i in 0 until 12) {
-                          val col = i % 6
-                          val row = i / 6
-                          val cx = left + col * (cell + gap) + cell / 2f
-                          val cy = top + row * (cell + gap) + cell / 2f
+                          val c = swatchCenter(i)
                           p.reset()
                           p.isAntiAlias = true
                           p.style = Paint.Style.FILL
                           p.color = colors[i]
-                          canvas.drawCircle(cx, cy, cell / 2f, p)
+                          canvas.drawCircle(c[0], c[1], d(14f), p)
                           if (colors[i] == color) {
+                              // .ecxInkSw.on: حلقة بيضا 2px وحوالينها لون التحديد 4px
                               p.style = Paint.Style.STROKE
-                              p.strokeWidth = 2f * dp
-                              p.color = 0xFF1676BD.toInt()
-                              canvas.drawCircle(cx, cy, cell / 2f + 2f * dp, p)
+                              p.strokeWidth = d(2f)
+                              p.color = 0xFFFFFFFF.toInt()
+                              canvas.drawCircle(c[0], c[1], d(14f) + d(1f), p)
+                              p.color = colors[i]
+                              canvas.drawCircle(c[0], c[1], d(14f) + d(3f), p)
+                          } else {
+                              p.style = Paint.Style.STROKE
+                              p.strokeWidth = d(1f)
+                              p.color = SW_RING
+                              canvas.drawCircle(c[0], c[1], d(14f) - d(0.5f), p)
                           }
                       }
                   }
 
-                  private fun drawGlyph(canvas: Canvas, kind: String, cx: Float, cy: Float, size: Float, color: Int) {
-                      val s = size / 2f
+                  /** أيقونات موديول الويب نفسها، مرسومة في مربع 24×24 ومكبّرة لحجم الزر. */
+                  private fun drawGlyph(canvas: Canvas, kind: String, cx: Float, cy: Float, box: Float, ink: Int, width: Float) {
+                      fun gx(v: Float): Float = cx - box / 2f + v / 24f * box
+                      fun gy(v: Float): Float = cy - box / 2f + v / 24f * box
+
                       p.reset()
                       p.isAntiAlias = true
                       p.style = Paint.Style.STROKE
                       p.strokeCap = Paint.Cap.ROUND
                       p.strokeJoin = Paint.Join.ROUND
-                      p.strokeWidth = max(1.4f * dp, size * 0.10f)
-                      p.color = color
+                      p.strokeWidth = width * (box / d(16f))
+                      p.color = ink
+
                       val path = Path()
                       when (kind) {
                           "pen" -> {
-                              path.moveTo(cx - s * 0.8f, cy + s * 0.8f)
-                              path.lineTo(cx - s * 0.45f, cy + s * 0.7f)
-                              path.lineTo(cx + s * 0.8f, cy - s * 0.55f)
-                              path.lineTo(cx + s * 0.4f, cy - s * 0.95f)
-                              path.lineTo(cx - s * 0.85f, cy + s * 0.35f)
+                              path.moveTo(gx(4f), gy(20f))
+                              path.lineTo(gx(8.2f), gy(19f))
+                              path.lineTo(gx(20f), gy(7.2f))
+                              path.quadTo(gx(20f), gy(4.2f), gx(17f), gy(4.2f))
+                              path.lineTo(gx(5.2f), gy(16f))
                               path.close()
+                              canvas.drawPath(path, p)
+                              path.reset()
+                              path.moveTo(gx(14.6f), gy(5.4f))
+                              path.lineTo(gx(17.6f), gy(8.4f))
                               canvas.drawPath(path, p)
                           }
                           "eraser" -> {
-                              path.moveTo(cx - s * 0.85f, cy + s * 0.75f)
-                              path.lineTo(cx + s * 0.85f, cy + s * 0.75f)
+                              path.moveTo(gx(8f), gy(20f))
+                              path.lineTo(gx(19f), gy(20f))
                               canvas.drawPath(path, p)
                               path.reset()
-                              path.moveTo(cx - s * 0.55f, cy + s * 0.35f)
-                              path.lineTo(cx + s * 0.25f, cy - s * 0.85f)
-                              path.lineTo(cx + s * 0.85f, cy - s * 0.25f)
-                              path.lineTo(cx + s * 0.05f, cy + s * 0.35f)
+                              path.moveTo(gx(6.2f), gy(13.6f))
+                              path.lineTo(gx(12.6f), gy(7.2f))
+                              path.quadTo(gx(14.2f), gy(5.6f), gx(15.7f), gy(7.2f))
+                              path.lineTo(gx(18.4f), gy(9.9f))
+                              path.quadTo(gx(19.9f), gy(11.5f), gx(18.4f), gy(13f))
+                              path.lineTo(gx(13.4f), gy(18f))
+                              path.lineTo(gx(9.4f), gy(18f))
+                              path.lineTo(gx(6.2f), gy(14.8f))
+                              path.quadTo(gx(5.4f), gy(14f), gx(6.2f), gy(13.6f))
                               path.close()
                               canvas.drawPath(path, p)
                           }
-                          "undo", "redo" -> {
-                              val dir = if (kind == "undo") -1f else 1f
-                              val arc = RectF(cx - s * 0.8f, cy - s * 0.75f, cx + s * 0.8f, cy + s * 0.85f)
-                              path.addArc(arc, if (kind == "undo") 200f else -20f, if (kind == "undo") -220f else 220f)
+                          "undo" -> {
+                              path.moveTo(gx(9f), gy(7f))
+                              path.lineTo(gx(4f), gy(12f))
+                              path.lineTo(gx(9f), gy(17f))
                               canvas.drawPath(path, p)
                               path.reset()
-                              val ax = cx + dir * s * 0.78f
-                              val ay = cy - s * 0.05f
-                              path.moveTo(ax - dir * s * 0.42f, ay - s * 0.3f)
-                              path.lineTo(ax, ay)
-                              path.lineTo(ax - dir * s * 0.05f, ay + s * 0.45f)
+                              path.moveTo(gx(4f), gy(12f))
+                              path.lineTo(gx(13.5f), gy(12f))
+                              path.quadTo(gx(18.5f), gy(12f), gx(18.5f), gy(17f))
+                              path.quadTo(gx(18.5f), gy(22f), gx(13.5f), gy(22f))
+                              path.lineTo(gx(10f), gy(22f))
+                              canvas.drawPath(path, p)
+                          }
+                          "redo" -> {
+                              path.moveTo(gx(15f), gy(7f))
+                              path.lineTo(gx(20f), gy(12f))
+                              path.lineTo(gx(15f), gy(17f))
+                              canvas.drawPath(path, p)
+                              path.reset()
+                              path.moveTo(gx(20f), gy(12f))
+                              path.lineTo(gx(10.5f), gy(12f))
+                              path.quadTo(gx(5.5f), gy(12f), gx(5.5f), gy(17f))
+                              path.quadTo(gx(5.5f), gy(22f), gx(10.5f), gy(22f))
+                              path.lineTo(gx(14f), gy(22f))
                               canvas.drawPath(path, p)
                           }
                       }
